@@ -9,10 +9,11 @@
 # - `flock` n'est pas utilisé : supercronic empêche déjà la concurrence d'un job
 #   donné, et l'API tracke les jobs via /ingestion/jobs.
 
-# Lancement quotidien à 02:00 — appelle l'API qui tracke le job dans /ingestion/jobs.
+# Lancement quotidien à 04:00 — après la publication du R151 de fin de mois, qu'Enedis
+# dépose vers 03:15 depuis l'automne 2026 (auparavant vers 01:00). Appelle l'API qui tracke le job dans /ingestion/jobs.
 # S'authentifie avec la clé du consommateur "scheduler" du trousseau API (ADR-0046 §4),
 # injectée dans l'env du conteneur par l'entrypoint depuis secrets.env.
-0 2 * * * curl --fail --silent --show-error --max-time 60 -X POST -H "X-API-Key:${API__TROUSSEAU__scheduler__KEY}" -H "Content-Type: application/json" -d '{"mode":"all"}' http://api:8001/ingestion/run
+0 4 * * * curl --fail --silent --show-error --max-time 60 -X POST -H "X-API-Key:${API__TROUSSEAU__scheduler__KEY}" -H "Content-Type: application/json" -d '{"mode":"all"}' http://api:8001/ingestion/run
 
-# Sauvegarde quotidienne à 03:30 (après la fenêtre d'ingestion typique)
-30 3 * * * /app/deploy/docker/backup_duckdb.sh
+# Sauvegarde quotidienne à 06:00 (après la fenêtre d'ingestion typique)
+0 6 * * * /app/deploy/docker/backup_duckdb.sh

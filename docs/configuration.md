@@ -127,7 +127,7 @@ procédure : [docs/deploiement.md](deploiement.md).
 | `docker-compose.yml` | services `api`/`ingestion-scheduler`/`caddy` ; `env_file: ../../config.env` (clair) + `environment:` (`DUCKDB__PATH=/data/...`, `SOPS_AGE_KEY_FILE`, `SECRETS_ENV_FILE` — `TZ=Europe/Paris` posé uniquement sur `ingestion-scheduler`) ; volumes secrets `age.key` (RO) et `providers/<slug>/secrets.env` (RO, chiffré) ; volume `duckdb_data` |
 | `entrypoint.sh` | `electricore-entrypoint` : déchiffre `secrets.env` dans l'environnement du process (`sops exec-env`, jamais de clair sur disque) puis `exec` la commande — échec dur si secrets/clé absents (`ELECTRICORE_DECRYPT=off` en échappatoire dev/test) |
 | `smoke.sh` | fumée d'une image déjà buildée : importabilité (entrypoint contourné) + déchiffrement réel via fixtures SOPS de test |
-| `crontab` (copié de `crontab.example`) | planning : `/ingestion/run all` à 02:00 via l'API, backup à 03:30 |
+| `crontab` (copié de `crontab.example`) | planning : `/ingestion/run all` à 04:00 via l'API, backup à 06:00 |
 | `Caddyfile` (copié de `.example`) | reverse proxy TLS |
 | `backup_duckdb.sh` | sauvegarde quotidienne de la base |
 | `Dockerfile` | image unique, `uv sync --extra ingestion --extra dbt` |

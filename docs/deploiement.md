@@ -355,8 +355,8 @@ Le script affiche un récap en fin d'exécution :
   /health          curl https://edn.electricore.fr/health
   SSH              ssh edn@edn.electricore.fr
   Logs             sudo -u edn docker compose -f /srv/edn/deploy/docker/docker-compose.yml logs -f
-  Backups          /srv/edn/backups/ (rotation 14 snapshots, cron 03:30 Europe/Paris)
-  Ingestion nocturne     02:00 Europe/Paris
+  Backups          /srv/edn/backups/ (rotation 14 snapshots, cron 06:00 Europe/Paris)
+  Ingestion nocturne     04:00 Europe/Paris
 ```
 
 Vérifs manuelles complémentaires :
@@ -631,13 +631,13 @@ il sert surtout à réduire le bruit des scanners dans les logs.
 
 Le durcissement installe `unattended-upgrades` et active les **correctifs de
 sécurité** automatiques (`/etc/apt/apt.conf.d/20auto-upgrades`), avec un
-**redémarrage automatique à 04:30** Europe/Paris
+**redémarrage automatique à 06:30** Europe/Paris
 (`/etc/apt/apt.conf.d/52electricore-unattended`,
-`Automatic-Reboot "true"` + `Automatic-Reboot-Time "04:30"`).
+`Automatic-Reboot "true"` + `Automatic-Reboot-Time "06:30"`).
 
-Pourquoi 04:30 et pourquoi rebooter :
+Pourquoi 06:30 et pourquoi rebooter :
 
-- **Après le backup de 03:30** (cf. [Sauvegarde](#sauvegarde-et-restauration)) :
+- **Après le backup de 06:00** (cf. [Sauvegarde](#sauvegarde-et-restauration)) :
   on ne reboote jamais au milieu d'un snapshot.
 - **Sans reboot, les patchs kernel/openssl restent dormants.** Le redémarrage
   nocturne les applique réellement.
@@ -675,7 +675,7 @@ durcissement a posé :
 
 - retire le drop-in sshd → **SSH root rétabli** (défaut de l'image) ;
 - retire la jail fail2ban (laisse le paquet installé) ;
-- retire la conf unattended-upgrades (auto-reboot 04:30 désactivé).
+- retire la conf unattended-upgrades (auto-reboot 06:30 désactivé).
 
 Le user admin `ops` est **conservé** par défaut ; `--purge-ops` le supprime aussi
 (sudoers + compte + home).
@@ -856,7 +856,7 @@ n'est (re)téléchargeable depuis le SFTP.
 
 ### Sauvegarde automatique
 
-Le scheduler crée un snapshot complet chaque nuit à 03:30 (Europe/Paris) — voir
+Le scheduler crée un snapshot complet chaque nuit à 06:00 (Europe/Paris) — voir
 [`deploy/docker/crontab.example`](https://github.com/Energie-De-Nantes/electricore/blob/main/deploy/docker/crontab.example) et
 [`deploy/docker/backup_duckdb.sh`](https://github.com/Energie-De-Nantes/electricore/blob/main/deploy/docker/backup_duckdb.sh).
 
@@ -957,10 +957,11 @@ d'ingestion) prend un verrou exclusif sur le fichier pendant l'écriture. Concr�
   3 fois (1 s d'écart) avant de renvoyer une erreur. La plupart des écritures DLT
   sont courtes (checkpoints).
 - Si une requête tombe pile sur un long checkpoint, le client reçoit un `500` —
-  relancer après 30 s. C'est pour cela qu'on planifie l'ingestion à 02:00.
+  relancer après 30 s. C'est pour cela qu'on planifie l'ingestion la nuit, à 04:00 : après la publication
+  du R151 de fin de mois (déposé par Enedis vers 03:15).
 
 Pour ajuster la fenêtre d'ingestion, éditer l'horaire dans
-`/srv/<slug>/deploy/docker/crontab` (`0 2 * * *` = 02:00 Europe/Paris, le TZ du
+`/srv/<slug>/deploy/docker/crontab` (`0 4 * * *` = 04:00 Europe/Paris, le TZ du
 conteneur est fixé via `docker-compose.yml`).
 
 ## Migration depuis l'ancien layout `/opt/electricore/`
@@ -1231,7 +1232,7 @@ ajouter `<slug>` au groupe gid 1000 : sur l'hôte ce gid peut appartenir à autr
 `<slug>` y seraient enfermées, #734).
 
 Si c'est le **conteneur** qui échoue (`Permission denied` au mkdir du snapshot dans
-le log du cron 03:30), le dossier a été rendu à `<slug>` : relancer le reconfigure,
+le log du cron 06:00), le dossier a été rendu à `<slug>` : relancer le reconfigure,
 ou `sudo chown 1000:1000 /srv/<slug>/backups`.
 
 ### Le script `install.sh` s'arrête sur "OS non supporté"
