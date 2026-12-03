@@ -376,8 +376,8 @@ ${kiosque_recap}  /health          curl https://${OPT_DOMAIN}/health
 ${ssh_recap}
   Logs             sudo -u ${OPT_SLUG} docker compose -f ${DOCKER_DIR}/docker-compose.yml logs -f
   Stop/Start       sudo -u ${OPT_SLUG} docker compose -f ${DOCKER_DIR}/docker-compose.yml {down,up -d}
-  Backups          ${HOME_DIR}/backups/ (rotation 14 snapshots, cron 03:30 Europe/Paris)
-  Ingestion nocturne  02:00 Europe/Paris (cf. ${DOCKER_DIR}/crontab)
+  Backups          ${HOME_DIR}/backups/ (rotation 14 snapshots, cron 06:00 Europe/Paris)
+  Ingestion nocturne  04:00 Europe/Paris (cf. ${DOCKER_DIR}/crontab)
 
   Étapes suivantes recommandées :
     - Configurer un offsite des backups (rclone vers un cloud — cf. docs/deploiement.md)

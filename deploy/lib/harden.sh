@@ -430,9 +430,9 @@ setup_fail2ban() {
 # Fichiers apt.conf.d. Override pour les tests.
 UNATTENDED_PERIODIC="${UNATTENDED_PERIODIC:-/etc/apt/apt.conf.d/20auto-upgrades}"
 UNATTENDED_OVERRIDE="${UNATTENDED_OVERRIDE:-/etc/apt/apt.conf.d/52electricore-unattended}"
-# Après le backup de 03:30 (cf. crontab) : un patch kernel/openssl en attente
+# Après le backup de 06:00 (cf. crontab) : un patch kernel/openssl en attente
 # s'applique vraiment, et la stack revient seule (restart: unless-stopped).
-UNATTENDED_REBOOT_TIME="${UNATTENDED_REBOOT_TIME:-04:30}"
+UNATTENDED_REBOOT_TIME="${UNATTENDED_REBOOT_TIME:-06:30}"
 
 # render_unattended_periodic
 # Active la maj des listes de paquets + l'application unattended. Pur, testable.
@@ -468,7 +468,7 @@ setup_unattended_upgrades() {
     render_unattended_override > "$UNATTENDED_OVERRIDE"
     chmod 0644 "$UNATTENDED_OVERRIDE"
     systemctl enable apt-daily-upgrade.timer >/dev/null 2>&1 || true
-    log_ok "unattended-upgrades : maj sécurité + reboot auto ${UNATTENDED_REBOOT_TIME} (après backup 03:30)"
+    log_ok "unattended-upgrades : maj sécurité + reboot auto ${UNATTENDED_REBOOT_TIME} (après backup 06:00)"
 }
 
 # ─── Orchestrateur ──────────────────────────────────────────────────────────
@@ -556,7 +556,7 @@ remove_unattended_config() {
     [[ -f "$UNATTENDED_OVERRIDE" ]] && { rm -f "$UNATTENDED_OVERRIDE"; removed=1; }
     [[ -f "$UNATTENDED_PERIODIC" ]] && { rm -f "$UNATTENDED_PERIODIC"; removed=1; }
     if [[ "$removed" -eq 1 ]]; then
-        log_ok "conf unattended-upgrades ElectriCore retirée (auto-reboot 04:30 désactivé)"
+        log_ok "conf unattended-upgrades ElectriCore retirée (auto-reboot 06:30 désactivé)"
     else
         log_skip "conf unattended-upgrades ElectriCore absente — rien à retirer"
     fi
