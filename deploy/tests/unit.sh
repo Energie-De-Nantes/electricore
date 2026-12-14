@@ -208,8 +208,7 @@ assert_eq "$(printf 'svc:L:0::no\n' | sshd_preflight_oracle_failed_accounts)" \
 
 echo
 echo "→ harden.sh / sshd_preflight_refuse_if_at_risk (bloque AVANT tout changement, #656)"
-# sshd_preflight_collect est surchargée (même précédent que poll_ingestion_job /
-# _ingestion_call_get_job) : on teste la composition collecte→décision→die, pas le
+# sshd_preflight_collect est surchargée : on teste la composition collecte→décision→die, pas le
 # vrai collecteur (impur, nécessite root+sshd — couvert par l'e2e multipass).
 out=$(sshd_preflight_collect() { printf 'enedis_deposit:P:0:yes:no\n'; }; sshd_preflight_refuse_if_at_risk 2>&1)
 rc=$?
@@ -1110,26 +1109,6 @@ backups_l=$(grep -n 'ensure_backups_dir "\$OPT_SLUG"' "$install_sh" | head -1 | 
     || ko "install.sh n'appelle plus ensure_backups_dir après chown_instance_home → box sans sauvegarde (régression 284aed1)"
 
 echo
-echo "→ ingestion.sh / _ingestion_parse_job_id (clé réelle de l'API = id, pas job_id)"
-# Forme RÉELLE de la réponse POST /ingestion/run (202, IngestionJobResponse, output=null).
-assert_eq "$(_ingestion_parse_job_id '{"id":"abc-123","mode":"test","status":"running","started_at":"2026-06-26T16:56:16","finished_at":null,"error":null,"output":null}')" \
-    "abc-123" "_ingestion_parse_job_id: extrait id sur la réponse POST réelle"
-assert_eq "$(_ingestion_parse_job_id '{"id": "spaced-id","status":"running"}')" \
-    "spaced-id" "_ingestion_parse_job_id: tolère l'espace après :"
-assert_eq "$(_ingestion_parse_job_id '{"job_id":"old-shape"}')" \
-    "" "_ingestion_parse_job_id: ignore l'ancienne clé fictive job_id (régression)"
-assert_eq "$(_ingestion_parse_job_id '{}')" \
-    "" "_ingestion_parse_job_id: champ absent → vide"
-
-echo
-echo "→ ingestion.sh / _ingestion_parse_status"
-assert_eq "$(_ingestion_parse_status '{"status":"completed"}')"  "completed" "_ingestion_parse_status: completed"
-assert_eq "$(_ingestion_parse_status '{"status":"failed"}')"     "failed"    "_ingestion_parse_status: failed"
-assert_eq "$(_ingestion_parse_status '{"status":"running"}')"    "running"   "_ingestion_parse_status: running"
-assert_eq "$(_ingestion_parse_status '{"status": "completed"}')" "completed" "_ingestion_parse_status: tolère l'espace"
-assert_eq "$(_ingestion_parse_status '{}')"                      ""          "_ingestion_parse_status: champ absent → vide"
-
-echo
 echo "→ ingestion.sh / _ingestion_read_scheduler_key (fake sops déchiffre secrets.env)"
 # Sandbox jetable : SRV_BASE pointe un tmp avec age.key + providers/<slug>/secrets.env.
 # Le fake sops émet un dotenv clair contenant la clé du label "scheduler" → on l'extrait.
@@ -1146,33 +1125,24 @@ assert_eq "$(PATH="${FAKE_BIN}:$PATH" SRV_BASE="$ik_root" FAKE_SOPS_FAIL=1 _inge
 rm -rf "$ik_root"
 
 echo
-echo "→ ingestion.sh / poll_ingestion_job"
-# Cas 1 : completed immédiatement → 0
-_ingestion_call_get_job() { echo '{"status":"completed"}'; }
-assert_ok   "poll_ingestion_job: completed → 0" \
-    poll_ingestion_job testslug testkey abc-123 3 0
-
-# Cas 2 : failed immédiatement → 1
-_ingestion_call_get_job() { echo '{"status":"failed"}'; }
-assert_fail "poll_ingestion_job: failed → 1" \
-    poll_ingestion_job testslug testkey abc-123 3 0
-
-# Cas 3 : timeout (toujours running après max_retries) → 1
-_ingestion_call_get_job() { echo '{"status":"running"}'; }
-assert_fail "poll_ingestion_job: timeout → 1" \
-    poll_ingestion_job testslug testkey abc-123 3 0
-
-# Cas 4 : running × 2 puis completed → 0 (état via fichier, survit aux subshells)
-_poll_seq=$(mktemp)
-printf 'running\nrunning\ncompleted\n' > "$_poll_seq"
-_ingestion_call_get_job() {
-    local s; s=$(head -1 "$_poll_seq")
-    { tail -n +2 "$_poll_seq" > "${_poll_seq}.tmp" && mv "${_poll_seq}.tmp" "$_poll_seq"; } 2>/dev/null || true
-    printf '{"status":"%s"}\n' "${s:-running}"
-}
-assert_ok   "poll_ingestion_job: running×2 puis completed → 0" \
-    poll_ingestion_job testslug testkey abc-123 5 0
-rm -f "$_poll_seq" "${_poll_seq}.tmp"
+echo "→ ingestion.sh / run_ingestion_test : base jetable, jamais la prod (F15 perdus, 05/10 et 14/12)"
+# Faux sudo : trace la commande envoyée à la box, rend FAKE_SUDO_RC.
+it_bin=$(mktemp -d); it_log="${it_bin}/sudo.log"
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "%s"\nexit "${FAKE_SUDO_RC:-0}"\n' "$it_log" > "${it_bin}/sudo"
+chmod +x "${it_bin}/sudo"
+assert_ok   "run_ingestion_test: exec réussi → 0" env PATH="${it_bin}:$PATH" bash -c "source '${LIB_DIR}/log.sh'; source '${LIB_DIR}/ingestion.sh'; run_ingestion_test edn"
+assert_fail "run_ingestion_test: exec en échec → 1" env PATH="${it_bin}:$PATH" FAKE_SUDO_RC=1 bash -c "source '${LIB_DIR}/log.sh'; source '${LIB_DIR}/ingestion.sh'; run_ingestion_test edn"
+it_cmd=$(cat "$it_log" 2>/dev/null)
+[[ "$it_cmd" == *"python -m electricore.ingestion test --db /tmp/"* ]] \
+    && ok "run_ingestion_test: ingestion test sur une base --db /tmp jetable" \
+    || ko "run_ingestion_test: pas de --db jetable (got '${it_cmd}')"
+[[ "$it_cmd" == *"DLT_DATA_DIR=/tmp/"* ]] \
+    && ok "run_ingestion_test: état local dlt séparé (DLT_DATA_DIR)" \
+    || ko "run_ingestion_test: état local dlt partagé avec la prod"
+[[ "$it_cmd" != *"/ingestion/run"* ]] \
+    && ok "run_ingestion_test: ne passe plus par l'API (qui écrit dans la base de prod)" \
+    || ko "run_ingestion_test: appelle encore POST /ingestion/run → curseur de prod avancé"
+rm -rf "$it_bin"
 
 echo
 echo "→ Kiosque (#707, ADR-0057) : intégration deploy provider"

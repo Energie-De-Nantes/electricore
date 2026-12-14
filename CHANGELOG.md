@@ -9,6 +9,22 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### 🐛 Corrigé
+
+- **`ingestion <flux> --resync` perdait la table brute** : dlt (`drop_resources`)
+  supprimait `flux_raw.raw_<flux>` sans purger le curseur de listing
+  (`filesystem_raw_<flux>`, namespace épinglé #346) → 0 fichier relu, table jamais
+  recréée (F15 chez Enargia, 14/12). Le runner purge désormais ce curseur lui-même et
+  garde la table : tout est relu, le merge sur `file_name` dédoublonne. Un resync
+  (ciblé ou global) qui ne relit aucun fichier d'un flux fait échouer le job. Le mode
+  global `resync` n'avait pas le défaut.
+- **Le test d'ingestion d'`install.sh` écrivait dans la base de prod** : son mode `test`
+  (2 fichiers par flux, via l'API) avançait le curseur incrémental au-delà des fichiers
+  non pris (deux F15 perdus chez Enargia, 05/10 et 14/12). Il tourne désormais dans le
+  conteneur `api` sur une base jetable (`--db` sous `/tmp`, `DLT_DATA_DIR` à part),
+  effacée ensuite. Après une installation neuve, la base de prod n'existe qu'au premier
+  vrai run (cron de 2 h ou `/ingestion all`).
+
 ## [3.9.0] - 2026-12-14
 
 Déclaration CTA du parc entier sans Odoo (API, bot, Kiosque) et sites locaux derrière
