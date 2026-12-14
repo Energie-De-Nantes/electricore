@@ -304,8 +304,7 @@ sshd_preflight_collect() {
 # refuse aussi, avec un message DÉDIÉ (les remédiations "comptes à risque" ne
 # s'appliquent pas à un oracle en panne). Silencieux (log_ok) sur une box
 # vierge, déjà durcie (no→no) ou couverte (Match/clé). Surchargeable en test en redéfinissant
-# sshd_preflight_collect (même précédent que poll_ingestion_job /
-# _ingestion_call_get_job) et, pour les dates de dernier login, en redéfinissant
+# sshd_preflight_collect et, pour les dates de dernier login, en redéfinissant
 # sshd_preflight_last_password_login.
 sshd_preflight_refuse_if_at_risk() {
     local records
