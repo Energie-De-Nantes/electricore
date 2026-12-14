@@ -1250,6 +1250,14 @@ grep -q "kiosque.electricore.exemple.fr" "$caddyfile_example" \
 grep -q "reverse_proxy kiosque:8765" "$caddyfile_example" \
     && ok "Caddyfile.example : reverse_proxy vers kiosque:8765" \
     || ko "Caddyfile.example : reverse_proxy kiosque absent"
+# Sites locaux : /srv/<slug>/sites n'est pas dans download_config_files, donc survit au
+# reconfigure ; monté en lecture seule et importé par glob depuis le Caddyfile.
+awk '/^  caddy:/,/^volumes:/' "$compose_yml" | grep -q -- '- \.\./\.\./sites:/etc/caddy/sites:ro' \
+    && ok "docker-compose.yml : caddy monte ../../sites en lecture seule" \
+    || ko "docker-compose.yml : caddy ne monte pas ../../sites"
+grep -q '^import /etc/caddy/sites/\*\.caddy$' "$caddyfile_example" \
+    && ok "Caddyfile.example : importe les sites locaux par glob" \
+    || ko "Caddyfile.example : import des sites locaux absent"
 # compose_up RECRÉE caddy après `up -d` : le Caddyfile est bind-monté par inode et
 # sed -i en crée un nouveau — ni `up -d` ni `caddy reload` ne voient le fichier substitué.
 grep -q "up -d --force-recreate caddy" "${LIB_DIR}/stack.sh" \

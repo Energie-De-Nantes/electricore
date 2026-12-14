@@ -59,3 +59,8 @@ kiosque.electricore.exemple.fr {
     # aucune configuration supplémentaire requise.
     reverse_proxy kiosque:8765
 }
+
+# Sites locaux (optionnel) : blocs propres à l'instance, posés à la main dans /srv/<slug>/sites/*.caddy
+# (monté en lecture seule sur /etc/caddy/sites). Ce Caddyfile est régénéré à chaque reconfigure, ce
+# dossier non. Aucun fichier = aucun site en plus (un glob sans correspondance n'est pas une erreur).
+import /etc/caddy/sites/*.caddy

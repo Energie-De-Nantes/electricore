@@ -9,6 +9,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### ✨ Ajouté
+
+- **Sites locaux derrière le Caddy de la stack** : `/srv/<slug>/sites/*.caddy` est monté
+  en lecture seule et importé par le `Caddyfile`, hors des fichiers re-téléchargés au
+  reconfigure. Sert une page propre à une instance (mot de passe, fichiers statiques)
+  sans la perdre au reconfigure suivant. Sans fichier, rien ne change. Voir
+  `docs/deploiement.md`, « Sites locaux ».
+
 ## [3.8.5] - 2026-10-30
 
 Patch de dépendances, sans changement fonctionnel. À déployer sur **edn et Enargia**
