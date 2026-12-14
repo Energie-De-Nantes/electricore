@@ -9,6 +9,24 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [3.9.1] - 2026-12-14
+
+Patch ingestion et installeur, après le reconfigure 3.9.0 d'Enargia. À déployer sur
+**Enargia** (`reconfigure`, puis `f15 --resync` pour relire les F15 perdus le 05/10 et
+le 14/12) et sur **edn** à sa convenance. (#772)
+
+### 🐛 Corrigé
+
+- **`ingestion <flux> --resync` ne supprime plus la table brute sans la recharger** :
+  le resync ciblé retire lui-même les curseurs `filesystem_raw_<flux>` des flux choisis
+  et relit tout sans refresh (merge sur `file_name`, pas de doublon). Un resync qui ne
+  relit aucun fichier d'un flux fait désormais échouer le job.
+- **Le test d'ingestion d'`install.sh` n'écrit plus dans la base de prod** : il tourne
+  dans le conteneur `api` sur une base et un état dlt jetables (`/tmp`), le curseur
+  de prod n'avance plus au-delà des fichiers non pris. Sur une installation neuve, la
+  base de prod n'apparaît qu'au premier vrai run (`/health` : `database.accessible:
+  false` d'ici là).
+
 ### 🐛 Corrigé
 
 - **`ingestion <flux> --resync` perdait la table brute** : dlt (`drop_resources`)
