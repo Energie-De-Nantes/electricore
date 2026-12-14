@@ -9,8 +9,29 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [3.9.0] - 2026-12-14
+
+Déclaration CTA du parc entier sans Odoo (API, bot, Kiosque) et sites locaux derrière
+le Caddy de la stack. À déployer sur **Enargia** (`reconfigure`, sites locaux attendus)
+et sur **edn** à sa convenance. Le Kiosque passe en `kiosque-v0.2.0` (tag à part).
+
 ### ✨ Ajouté
 
+- **Déclaration CTA parc entier, sans Odoo** : `GET /taxes/cta/declaration.arrow`
+  (grain RSC × mois : assiette TURPE fixe recalculée, taux, CTA) et
+  `GET /taxes/cta/declaration.xlsx` (Résumé, Par taux, Détail), au-dessus du même
+  calcul. Sans état : empreinte par ligne et empreinte du trimestre, versionnées, pour
+  repérer un changement en retéléchargeant. Seuls les trimestres terminés se déclarent
+  (422 `precondition` sinon). Client `electricore-client` 0.6.0. Le legacy
+  `/taxes/cta/*` est inchangé. Voir ADR-0058. (#651)
+- **Bot** : `/taxes cta [trimestre]` livre cette déclaration, aussi sur une instance
+  sans ERP ; un trimestre non terminé donne un message clair. `/taxes accise` reste
+  inchangé. (#746)
+- **Kiosque** : app `declaration-cta` (activable par `KIOSQUE__APPS`) — aperçu,
+  empreinte du trimestre et téléchargement du même XLSX que le bot, données par l'API
+  seule. (#708)
+- **Documentation « Trouver la donnée »** : méthode, 17 fiches de besoins, sources
+  Enedis et historiques manquants, avec un test anti-dérive des identifiants cités.
 - **Sites locaux derrière le Caddy de la stack** : `/srv/<slug>/sites/*.caddy` est monté
   en lecture seule et importé par le `Caddyfile`, hors des fichiers re-téléchargés au
   reconfigure. Sert une page propre à une instance (mot de passe, fichiers statiques)
