@@ -225,6 +225,38 @@ d'erreur, l'install **échoue** en listant les manques (un secret malformé remo
 `ConfigurationManquante` du conteneur) : tu corriges les fichiers **dans le dépôt de
 déploiement**, push, et relances le `reconfigure`.
 
+### Sites locaux (optionnel)
+
+Le `Caddyfile` et le `docker-compose.yml` sont re-téléchargés à chaque reconfigure : un
+bloc ajouté à la main y serait perdu. Pour servir autre chose que la stack sur la même
+box (une page statique d'un outil propre à l'instance, par exemple), poser le bloc dans
+`/srv/<slug>/sites/<nom>.caddy` : ce dossier n'est jamais touché par `install.sh`, il est
+monté en lecture seule sur `/etc/caddy/sites` et importé à la fin du `Caddyfile`
+(`import /etc/caddy/sites/*.caddy` ; aucun fichier = aucun site en plus).
+
+```bash
+sudo install -d /srv/<slug>/sites
+sudo install -d -o <compte-qui-écrit> -m 700 /srv/<slug>/sites/<nom>   # les fichiers servis
+docker exec electricore-caddy caddy hash-password                        # mot de passe → hash bcrypt
+sudoedit /srv/<slug>/sites/<nom>.caddy
+```
+
+```
+<nom>.<slug>.electricore.fr {
+    basic_auth {
+        <utilisateur> <hash bcrypt>
+    }
+    root * /etc/caddy/sites/<nom>
+    file_server
+}
+```
+
+Créer le A-record de `<nom>.<slug>.electricore.fr` (même IP, cf.
+[§3](#3-créer-le-a-record-dns)), puis recharger Caddy :
+`docker exec electricore-caddy caddy reload --config /etc/caddy/Caddyfile`. Le premier
+déploiement d'une version qui porte ce montage passe par un reconfigure (Caddy recréé).
+Le conteneur Caddy lit en root : le dossier servi peut rester en `700` à son propriétaire.
+
 ## Provisionner une nouvelle instance
 
 ElectriCore est déployé en **multi-instance** : un VPS dédié par fournisseur
