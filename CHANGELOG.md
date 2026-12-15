@@ -9,6 +9,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### 🐛 Corrigé
+
+- **Une lecture de l'API pendant l'ouverture de la base ne fait plus échouer l'ingestion** :
+  sur un conflit de verrou DuckDB, le landing dlt réessaie 3 fois à 30 s d'intervalle et dbt
+  patiente jusqu'à environ 90 s. L'alerte ne part que si le verrou persiste. Un échec de dbt avant
+  tout modèle (connexion, parsing) affiche désormais sa cause.
+
 ## [3.9.1] - 2026-12-14
 
 Patch ingestion et installeur, après le reconfigure 3.9.0 d'Enargia. À déployer sur

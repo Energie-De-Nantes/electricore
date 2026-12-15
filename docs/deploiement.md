@@ -993,8 +993,12 @@ d'ingestion) prend un verrou exclusif sur le fichier pendant l'écriture. Concr�
 - Si une requête API arrive **pendant** un `pipeline.run()`, l'API retry jusqu'à
   3 fois (1 s d'écart) avant de renvoyer une erreur. La plupart des écritures DLT
   sont courtes (checkpoints).
-- Si une requête tombe pile sur un long checkpoint, le client reçoit un `500` —
+- Si une requête tombe pile sur un long checkpoint, le client reçoit un `503` —
   relancer après 30 s. C'est pour cela qu'on planifie l'ingestion à 02:00.
+- Dans l'autre sens, une lecture API en cours empêche l'ingestion d'ouvrir la base. Elle
+  patiente alors (landing : 3 nouveaux essais à 30 s d'intervalle ; dbt : environ 90 s),
+  le job reste `running`. S'il finit `failed` sur `Could not set lock on file`, une lecture
+  est restée bloquée : redémarrer le conteneur `api`, puis relancer l'ingestion.
 
 Pour ajuster la fenêtre d'ingestion, éditer l'horaire dans
 `/srv/<slug>/deploy/docker/crontab` (`0 2 * * *` = 02:00 Europe/Paris, le TZ du

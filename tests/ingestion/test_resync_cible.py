@@ -12,10 +12,13 @@ ingérer N fichiers, resync → la table contient toujours les N fichiers, sans 
 import io
 import os
 import shutil
+import subprocess
+import sys
 import time
 import zipfile
 from pathlib import Path
 
+import dlt
 import duckdb
 import pytest
 
@@ -24,7 +27,7 @@ from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad
 
 from electricore.config import runtime
-from electricore.ingestion.runner import flux_non_relus, interpreter_flux, lander_brut
+from electricore.ingestion.runner import construire_dbt, flux_non_relus, interpreter_flux, lander_brut
 from electricore.ingestion.transformers.chaine import StatsChaine
 
 _KEY = bytes.fromhex("00112233445566778899aabbccddeeff")
@@ -94,3 +97,111 @@ def test_garde_fou_signale_un_resync_qui_ne_relit_rien():
     assert flux_non_relus(interpreter_flux(["f15", "r64"], None, resync=True), stats) == ["F15"]
     assert flux_non_relus(interpreter_flux(["resync"], None), stats) == ["F15"]
     assert flux_non_relus(interpreter_flux(["f15", "r64"], None), stats) == []  # incrémental : 0 est normal
+
+
+# --- Base verrouillée par un lecteur (incident du 15/12/2026) --------------------------------
+
+
+@pytest.fixture
+def lecteur(env, monkeypatch):
+    """Process tiers qui lit la base, comme l'API ; libère le verrou à la première attente.
+
+    `demarrer()` l'ouvre ; `attentes` reçoit les durées demandées à `time.sleep` verrou tenu.
+    """
+    code = "import duckdb,sys; c=duckdb.connect(sys.argv[1], read_only=True); print('ok', flush=True); sys.stdin.read()"
+    vrai_sleep = time.sleep
+
+    class Lecteur:
+        process = None
+        persistant = False
+        attentes: list[float] = []
+
+        def demarrer(self):
+            self.process = subprocess.Popen(
+                [sys.executable, "-c", code, str(env)], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+            )
+            assert self.process.stdout.readline() == b"ok\n"
+
+        def arreter(self):
+            if self.process:
+                self.process.communicate()
+                self.process = None
+
+    lecteur = Lecteur()
+    lecteur.attentes = []
+
+    def _sleep(duree):
+        if lecteur.process and duree >= 1:
+            lecteur.attentes.append(duree)
+            if not lecteur.persistant:
+                lecteur.arreter()
+        else:
+            vrai_sleep(duree)
+
+    monkeypatch.setattr(time, "sleep", _sleep)
+    yield lecteur
+    lecteur.arreter()
+
+
+def _ajouter_fichier(env: Path, contenu: bytes) -> None:
+    (env.parent / "bucket" / "R63_R64_R65_R66_R67_C68" / "a_R64_9.zip").write_bytes(contenu)
+
+
+@pytest.mark.parametrize("etape", ["sync_destination", "load"])
+def test_verrou_au_landing_reessaie_sans_perdre_les_stats(env, lecteur, monkeypatch, etape):
+    """Au `load`, dlt reprend ses paquets sans ré-extraire : un fichier indéchiffrable doit
+    rester visible dans les stats, sinon l'alerte « flux aveugle » disparaît avec le verrou."""
+    lander_brut(env, interpreter_flux(["r64"], None))
+    _ajouter_fichier(env, b"indechiffrable!!" * 4)
+    # `load` : le lecteur arrive une fois l'extraction finie ; sinon dès l'ouverture.
+    if etape == "load":
+        vrai = dlt.Pipeline.load
+
+        def _load(self, *a, **k):
+            if not lecteur.attentes:
+                lecteur.demarrer()
+            return vrai(self, *a, **k)
+
+        monkeypatch.setattr(dlt.Pipeline, "load", _load)
+    else:
+        lecteur.demarrer()
+
+    stats = lander_brut(env, interpreter_flux(["r64"], None))
+
+    assert lecteur.attentes == [30.0]
+    assert stats["R64"].flux_aveugle()
+    assert _fichiers(env) == _ATTENDUS
+
+
+def test_verrou_persistant_finit_par_echouer(env, lecteur):
+    lander_brut(env, interpreter_flux(["r64"], None))
+    lecteur.persistant = True
+    lecteur.demarrer()
+    with pytest.raises(Exception, match="Could not set lock"):
+        lander_brut(env, interpreter_flux(["r64"], None))
+    assert lecteur.attentes == [30.0] * 3
+
+
+@pytest.mark.parametrize("persistant", [False, True])
+def test_verrou_a_la_connexion_dbt(env, lecteur, capsys, persistant):
+    lander_brut(env, interpreter_flux(["r64"], None))
+    lecteur.persistant = persistant
+    lecteur.demarrer()
+
+    assert construire_dbt(env) is not persistant
+
+    assert lecteur.attentes == ([1, 2, 4, 8, 16] * 3 if persistant else [1])  # ~90 s au pire
+    assert ("Could not set lock" in capsys.readouterr().out) is persistant
+
+
+def test_une_autre_erreur_n_est_pas_reessayee(env, lecteur, monkeypatch):
+    appels = []
+
+    def _run(self, *a, **k):
+        appels.append(1)
+        raise ValueError("boom")
+
+    monkeypatch.setattr(dlt.Pipeline, "run", _run)
+    with pytest.raises(ValueError, match="boom"):
+        lander_brut(env, interpreter_flux(["r64"], None))
+    assert len(appels) == 1
