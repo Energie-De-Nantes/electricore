@@ -9,6 +9,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [3.9.2] - 2026-12-15
+
+Patch ingestion, suite de la 3.9.1. À déployer sur **Enargia** à la place de la 3.9.1
+(`reconfigure`) ; les F15 du 14/12 y ont déjà été rechargés, pas de `--resync` à
+lancer. Sur **edn** à sa convenance. (#776)
+
 ### 🐛 Corrigé
 
 - **Le mode `test` ne fait plus avancer le curseur incrémental** : lancé par le bot ou
