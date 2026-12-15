@@ -73,7 +73,7 @@ def flux_enedis_brut(flux_config: dict, max_files: int = None, stats: dict[str, 
     Args:
         flux_config: Sections de flux.yaml (C15, R15, …) : file_pattern (glob SFTP),
             format (xml/json) et file_regex (fichiers à extraire des zips).
-        max_files: Limitation par flux (smoke tests).
+        max_files: Limitation par flux (smoke tests) ; coupe l'incrémental, le curseur ne bouge pas.
         stats: Dict mutable {flux: StatsChaine} peuplé par flux (escalade per-flux,
             ADR-0037). Un seul StatsChaine par flux est partagé par les trois étages de
             la chaîne (decrypt | unzip | parse). Le caller (runner) le crée et le relit
@@ -97,7 +97,9 @@ def flux_enedis_brut(flux_config: dict, max_files: int = None, stats: dict[str, 
         file_regex = config_flux.get("file_regex", f"*{extension}")
         # Incrémental par défaut ; un flux peut l'éteindre (`incremental: false` dans flux.yaml)
         # pour re-lister tout à chaque run et ne jamais sauter un fichier non atterri (R67/M023).
-        incremental = config_flux.get("incremental", True)
+        # Jamais de curseur sur un passage limité (mode `test`) : il avancerait au listing, au-delà
+        # des fichiers non pris, et le run suivant les sauterait (F15 d'Enargia, 05/10 et 14/12/2026).
+        incremental = config_flux.get("incremental", True) and not max_files
 
         sftp_resource = create_sftp_resource(flux_type, table, file_pattern, sftp_url, max_files, incremental)
         stats_flux = stats.setdefault(flux_type, StatsChaine())

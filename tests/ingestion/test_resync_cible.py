@@ -94,3 +94,13 @@ def test_garde_fou_signale_un_resync_qui_ne_relit_rien():
     assert flux_non_relus(interpreter_flux(["f15", "r64"], None, resync=True), stats) == ["F15"]
     assert flux_non_relus(interpreter_flux(["resync"], None), stats) == ["F15"]
     assert flux_non_relus(interpreter_flux(["f15", "r64"], None), stats) == []  # incrémental : 0 est normal
+
+
+def test_passage_limite_ne_fait_pas_avancer_le_curseur(env):
+    """Mode `test` (bouton du bot, API) sur la base de prod : le run suivant reprend les fichiers non pris."""
+    stats = lander_brut(env, interpreter_flux(["r64"], 1))
+    assert stats["R64"].fichiers == 1 and len(_fichiers(env)) == 1
+
+    lander_brut(env, interpreter_flux(["r64"], None))
+
+    assert _fichiers(env) == _ATTENDUS
