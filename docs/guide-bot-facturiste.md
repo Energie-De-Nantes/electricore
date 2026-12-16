@@ -101,7 +101,8 @@ confronte **Odoo ↔ Enedis** (énergie HP/HC/Base, abonnements). C'est votre su
 
 > ⚠️ Ce classeur est un **document de contrôle**, pas une injection. L'écriture
 > effective dans Odoo se fait ensuite dans le **notebook marimo** `facturation`, avec
-> sa double garde (mode simulation par défaut + bouton « Injecter dans Odoo »). Le bot
+> sa double garde (mode simulation par défaut + bouton « Injecter dans Odoo »), et se
+> bloque si trop d'index de fin de mois manquent : lancez alors `/ingestion`. Le bot
 > ne pousse rien.
 
 ### 3. Calculer les taxes — `/taxes` (Accise TICFE / CTA)
