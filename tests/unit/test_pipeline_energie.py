@@ -59,6 +59,32 @@ def test_calculer_periodes_qualite_pire_gagne():
     assert result["qualite"].to_list() == ["estimée", "estimée", "incalculable"]
 
 
+def test_borne_reelle_sans_aucun_index_rend_les_periodes_incalculables():
+    """#768 : R151 « INCONNU », nature `réel` mais aucun index. Les deux périodes qu'il borne
+    n'ont pas d'énergie : incalculables, pas réelles à 0 kWh — y compris au grain du mois."""
+    from electricore.core.pipelines.facturation import agreger_energies_mensuel
+
+    chrono = _chronologie_un_contrat(natures=["réel"] * 4, niveaux=["2"] * 4).with_columns(
+        pl.when(pl.col("date_releve").dt.month() == 3).then(None).otherwise(pl.col("^index_.*_kwh$")).name.keep()
+    )
+
+    periodes = calculer_periodes_energie(chrono).sort("debut")
+
+    # Relevés : janvier, février, mars (sans index), avril.
+    assert periodes.collect()["qualite"].to_list() == ["réelle", "incalculable", "incalculable"]
+    mensuel = agreger_energies_mensuel(periodes.with_columns(pl.lit(0.0).alias("turpe_variable_eur")))
+    assert mensuel.collect().sort("debut")["qualite"].to_list() == ["réelle", "incalculable", "incalculable"]
+
+
+def test_un_seul_cadran_releve_suffit_a_une_periode_reelle():
+    """Compteur Base : les autres cadrans sont nuls par nature, la période reste réelle."""
+    chrono = _chronologie_un_contrat(natures=["réel"] * 2, niveaux=["2"] * 2).with_columns(
+        pl.lit(None, dtype=pl.Float64).alias(f"index_{c}_kwh") for c in ("hp", "hc", "hph", "hpb", "hch", "hcb")
+    )
+
+    assert calculer_periodes_energie(chrono).collect()["qualite"].to_list() == ["réelle"]
+
+
 def test_calculer_periodes_statut_communication():
     """ADR-0036 : une période d'énergie est COMMUNICANTE ssi ses DEUX bornes sont à niveau
     d'ouverture ≥ 1 ; une borne à niveau 0 (ou absente) la rend non-communicante. Axe
