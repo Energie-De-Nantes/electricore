@@ -388,8 +388,8 @@ Le script affiche un récap en fin d'exécution :
   /health          curl https://edn.electricore.fr/health
   SSH              ssh edn@edn.electricore.fr
   Logs             sudo -u edn docker compose -f /srv/edn/deploy/docker/docker-compose.yml logs -f
-  Backups          /srv/edn/backups/ (rotation 14 snapshots, cron 03:30 Europe/Paris)
-  Ingestion nocturne     02:00 Europe/Paris
+  Backups          /srv/edn/backups/ (rotation 14 snapshots, cron 07:00 Europe/Paris)
+  Ingestion nocturne     05:30 Europe/Paris
 ```
 
 Vérifs manuelles complémentaires :
@@ -664,14 +664,15 @@ il sert surtout à réduire le bruit des scanners dans les logs.
 
 Le durcissement installe `unattended-upgrades` et active les **correctifs de
 sécurité** automatiques (`/etc/apt/apt.conf.d/20auto-upgrades`), avec un
-**redémarrage automatique à 04:30** Europe/Paris
+**redémarrage automatique à 03:00**, heure de l'hôte
 (`/etc/apt/apt.conf.d/52electricore-unattended`,
-`Automatic-Reboot "true"` + `Automatic-Reboot-Time "04:30"`).
+`Automatic-Reboot "true"` + `Automatic-Reboot-Time "03:00"`).
 
-Pourquoi 04:30 et pourquoi rebooter :
+Pourquoi 03:00 et pourquoi rebooter :
 
-- **Après le backup de 03:30** (cf. [Sauvegarde](#sauvegarde-et-restauration)) :
-  on ne reboote jamais au milieu d'un snapshot.
+- **Avant l'ingestion de 05:30 et le backup de 07:00** (cf.
+  [Sauvegarde](#sauvegarde-et-restauration)) : on ne reboote jamais au milieu d'une
+  ingestion ou d'un snapshot, que l'hôte soit à l'heure de Paris ou en UTC.
 - **Sans reboot, les patchs kernel/openssl restent dormants.** Le redémarrage
   nocturne les applique réellement.
 - **Risque faible** : la stack est `restart: unless-stopped` et Docker démarre au
@@ -708,7 +709,7 @@ durcissement a posé :
 
 - retire le drop-in sshd → **SSH root rétabli** (défaut de l'image) ;
 - retire la jail fail2ban (laisse le paquet installé) ;
-- retire la conf unattended-upgrades (auto-reboot 04:30 désactivé).
+- retire la conf unattended-upgrades (auto-reboot 03:00 désactivé).
 
 Le user admin `ops` est **conservé** par défaut ; `--purge-ops` le supprime aussi
 (sudoers + compte + home).
@@ -889,7 +890,7 @@ n'est (re)téléchargeable depuis le SFTP.
 
 ### Sauvegarde automatique
 
-Le scheduler crée un snapshot complet chaque nuit à 03:30 (Europe/Paris) — voir
+Le scheduler crée un snapshot complet chaque matin à 07:00 (Europe/Paris) — voir
 [`deploy/docker/crontab.example`](https://github.com/Energie-De-Nantes/electricore/blob/main/deploy/docker/crontab.example) et
 [`deploy/docker/backup_duckdb.sh`](https://github.com/Energie-De-Nantes/electricore/blob/main/deploy/docker/backup_duckdb.sh).
 
@@ -994,7 +995,8 @@ d'ingestion) prend un verrou exclusif sur le fichier pendant l'écriture. Concr�
   3 fois (1 s d'écart) avant de renvoyer une erreur. La plupart des écritures DLT
   sont courtes (checkpoints).
 - Si une requête tombe pile sur un long checkpoint, le client reçoit un `503` —
-  relancer après 30 s. C'est pour cela qu'on planifie l'ingestion à 02:00.
+  relancer après 30 s. C'est pour cela qu'on planifie l'ingestion à 05:30 : après le
+  dépôt du R151 par Enedis (entre 03:15 et 05:00 selon les saisons) et avant la journée de travail.
 - Dans l'autre sens, une lecture API en cours empêche l'ingestion d'ouvrir la base. Elle
   patiente alors (landing : 3 nouveaux essais à 30 s d'intervalle ; dbt : environ 90 s),
   le job reste `running`. S'il finit `failed` sur `Could not set lock on file`, une lecture
@@ -1002,8 +1004,10 @@ d'ingestion) prend un verrou exclusif sur le fichier pendant l'écriture. Concr�
   fois** (la première relance peut se contenter de charger les fichiers déjà téléchargés).
 
 Pour ajuster la fenêtre d'ingestion, éditer l'horaire dans
-`/srv/<slug>/deploy/docker/crontab` (`0 2 * * *` = 02:00 Europe/Paris, le TZ du
-conteneur est fixé via `docker-compose.yml`).
+`/srv/<slug>/deploy/docker/crontab` (`30 5 * * *` = 05:30 Europe/Paris, le TZ du
+conteneur est fixé via `docker-compose.yml`), puis recréer le conteneur
+`ingestion-scheduler` (`up -d --force-recreate ingestion-scheduler`) : il ne lit ce fichier
+qu'au démarrage. Un `reconfigure` remet l'horaire par défaut.
 
 ## Migration depuis l'ancien layout `/opt/electricore/`
 
@@ -1222,7 +1226,7 @@ sudo -u ${SLUG} -- bash -c \
 
 - Si `error` mentionne `Fichier DuckDB introuvable` : aucune ingestion n'a encore été
   lancée (le test d'installation écrit dans une base jetable, pas dans celle-ci). Attendre
-  le cron de 2 h ou lancer une ingestion `all` (bot `/ingestion`, ou `POST /ingestion/run`).
+  le cron de 5 h 30 ou lancer une ingestion `all` (bot `/ingestion`, ou `POST /ingestion/run`).
 - Si `error` mentionne `Could not set lock` : l'ingestion est en cours d'écriture.
   Réessayer dans quelques secondes.
 - Sinon : `sudo -u <slug> docker compose -f /srv/<slug>/deploy/docker/docker-compose.yml logs api`.
@@ -1275,7 +1279,7 @@ ajouter `<slug>` au groupe gid 1000 : sur l'hôte ce gid peut appartenir à autr
 `<slug>` y seraient enfermées, #734).
 
 Si c'est le **conteneur** qui échoue (`Permission denied` au mkdir du snapshot dans
-le log du cron 03:30), le dossier a été rendu à `<slug>` : relancer le reconfigure,
+le log du cron 07:00), le dossier a été rendu à `<slug>` : relancer le reconfigure,
 ou `sudo chown 1000:1000 /srv/<slug>/backups`.
 
 ### Le script `install.sh` s'arrête sur "OS non supporté"
