@@ -9,6 +9,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [3.10.0] - 2026-12-16
+
+Fiabilise la campagne de facturation de janvier : index de fin de mois reçus plus tôt,
+injection bloquée quand ils manquent. À déployer sur **edn** avant le 2 janvier
+(`reconfigure`, sans `--no-harden`), **puis** `uv tool upgrade electricore` sur tous les
+postes notebooks. Sur **Enargia** à sa convenance : mêmes nouveaux horaires de nuit.
+
 ### ✨ Ajouté
 
 - **Le notebook `facturation` bloque l'injection quand les index manquent en masse** : au-delà
@@ -22,8 +29,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 - **Ingestion à 05:30** (au lieu de 02:00), après le dépôt du R151 par Enedis : la
   borne de fin de mois entre dans la base dès le 2, pas le 3. La sauvegarde passe à 07:00 et
-  le redémarrage automatique à 03:00, avant l'ingestion. Appliqué par `reconfigure` avec une nouvelle version
-  (sans `--no-harden`). (#769)
+  le redémarrage automatique à 03:00, avant l'ingestion. Appliqué par `reconfigure` avec
+  une nouvelle version (sans `--no-harden`). (#769)
 - **Le notebook `facturation` n'écrit plus 0 kWh pour une énergie incalculable** : la ligne
   garde sa quantité Odoo et se corrige en relançant le notebook une fois l'index arrivé.
 
