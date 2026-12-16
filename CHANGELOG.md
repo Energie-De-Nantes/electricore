@@ -9,6 +9,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### 🐛 Corrigé
+
+- **Un relevé sans aucun index ne donne plus une énergie « réelle » à 0 kWh** : une période
+  sans énergie sur aucun cadran (R151 au calendrier `INCONNU`) est désormais `incalculable`,
+  et la commande reste en `draft`. Pour les consommateurs de `/meta-periodes`, les mois
+  concernés passent à `releves_utilises = []` et changent de `source_hash`. (#768)
+
 ## [3.9.2] - 2026-12-15
 
 Patch ingestion, suite de la 3.9.1. À déployer sur **Enargia** à la place de la 3.9.1
