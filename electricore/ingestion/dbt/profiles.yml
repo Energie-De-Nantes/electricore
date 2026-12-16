@@ -9,6 +9,11 @@ electricore_flux:
       # Schéma cible = celui que lisent les loaders core (mêmes noms de tables que
       # l'ex-chemin legacy → bascule transparente pour l'aval, ADR-0020/#134).
       schema: flux_enedis
+      # Un lecteur (requête API) bloque l'ouverture en écriture : 5 essais par
+      # ouverture, attente doublée à chaque fois (1 s → 16 s). Sur verrou persistant dbt rouvre
+      # la base 3 fois : ~90 s en tout, comme le landing (runner._reessayer_si_verrou).
+      retries:
+        connect_attempts: 5
       # Mémoire : 1 thread = un seul vecteur JSON en vol (batch nocturne, lenteur
       # acceptable) ; le pic par vecteur se borne par scan_par_partitions (docs/ingestion.md,
       # piège n° 4, #731). `preserve_insertion_order: false` allège les tris (ordre des
