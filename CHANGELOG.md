@@ -9,6 +9,20 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### ✨ Ajouté
+
+- **Le notebook `facturation` bloque l'injection quand les index manquent en masse** : au-delà
+  de 5 % des commandes communicantes non lissées sans énergie calculable, l'écriture réelle
+  dans Odoo est refusée, sauf case cochée. En dessous, simple avertissement. La simulation
+  reste possible. À récupérer par `uv tool upgrade electricore` sur les postes, **après**
+  avoir déployé le serveur avec #768 (sinon les relevés sans index échappent au compte et sont
+  encore écrits à 0 kWh).
+
+### 🔄 Modifié
+
+- **Le notebook `facturation` n'écrit plus 0 kWh pour une énergie incalculable** : la ligne
+  garde sa quantité Odoo et se corrige en relançant le notebook une fois l'index arrivé.
+
 ### 🐛 Corrigé
 
 - **Une lecture de l'API pendant l'ouverture de la base ne fait plus échouer l'ingestion** :
