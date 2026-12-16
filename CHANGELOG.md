@@ -20,9 +20,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ### 🔄 Modifié
 
-- **Ingestion de nuit à 04:00** (au lieu de 02:00), après le dépôt du R151 par Enedis : la
-  borne de fin de mois entre dans la base dès le 2, pas le 3. La sauvegarde passe à 06:00 et
-  le redémarrage automatique à 06:30. Appliqué par `reconfigure` avec une nouvelle version
+- **Ingestion à 05:30** (au lieu de 02:00), après le dépôt du R151 par Enedis : la
+  borne de fin de mois entre dans la base dès le 2, pas le 3. La sauvegarde passe à 07:00 et
+  le redémarrage automatique à 03:00, avant l'ingestion. Appliqué par `reconfigure` avec une nouvelle version
   (sans `--no-harden`). (#769)
 - **Le notebook `facturation` n'écrit plus 0 kWh pour une énergie incalculable** : la ligne
   garde sa quantité Odoo et se corrige en relançant le notebook une fois l'index arrivé.
