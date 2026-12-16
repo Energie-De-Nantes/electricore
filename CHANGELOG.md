@@ -16,6 +16,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   patiente jusqu'à environ 90 s. L'alerte ne part que si le verrou persiste. Un échec de dbt avant
   tout modèle (connexion, parsing) affiche désormais sa cause.
 
+## [3.9.2] - 2026-12-15
+
+Patch ingestion, suite de la 3.9.1. À déployer sur **Enargia** à la place de la 3.9.1
+(`reconfigure`) ; les F15 du 14/12 y ont déjà été rechargés, pas de `--resync` à
+lancer. Sur **edn** à sa convenance. (#776)
+
+### 🐛 Corrigé
+
+- **Le mode `test` ne fait plus avancer le curseur incrémental** : lancé par le bot ou
+  l'API, il écrit dans la base de prod et prend 2 fichiers par flux, mais marquait tous
+  les autres comme déjà vus. Tout passage limité (`max_files`) relit désormais la liste
+  entière sans toucher au curseur ; le merge sur `file_name` dédoublonne.
+
 ## [3.9.1] - 2026-12-14
 
 Patch ingestion et installeur, après le reconfigure 3.9.0 d'Enargia. À déployer sur

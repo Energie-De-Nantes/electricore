@@ -205,3 +205,13 @@ def test_une_autre_erreur_n_est_pas_reessayee(env, lecteur, monkeypatch):
     with pytest.raises(ValueError, match="boom"):
         lander_brut(env, interpreter_flux(["r64"], None))
     assert len(appels) == 1
+
+
+def test_passage_limite_ne_fait_pas_avancer_le_curseur(env):
+    """Mode `test` (bouton du bot, API) sur la base de prod : le run suivant reprend les fichiers non pris."""
+    stats = lander_brut(env, interpreter_flux(["r64"], 1))
+    assert stats["R64"].fichiers == 1 and len(_fichiers(env)) == 1
+
+    lander_brut(env, interpreter_flux(["r64"], None))
+
+    assert _fichiers(env) == _ATTENDUS

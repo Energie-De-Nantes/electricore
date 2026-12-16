@@ -998,7 +998,8 @@ d'ingestion) prend un verrou exclusif sur le fichier pendant l'écriture. Concr�
 - Dans l'autre sens, une lecture API en cours empêche l'ingestion d'ouvrir la base. Elle
   patiente alors (landing : 3 nouveaux essais à 30 s d'intervalle ; dbt : environ 90 s),
   le job reste `running`. S'il finit `failed` sur `Could not set lock on file`, une lecture
-  est restée bloquée : redémarrer le conteneur `api`, puis relancer l'ingestion.
+  est restée bloquée : redémarrer le conteneur `api`, puis relancer l'ingestion **deux
+  fois** (la première relance peut se contenter de charger les fichiers déjà téléchargés).
 
 Pour ajuster la fenêtre d'ingestion, éditer l'horaire dans
 `/srv/<slug>/deploy/docker/crontab` (`0 2 * * *` = 02:00 Europe/Paris, le TZ du
