@@ -383,7 +383,8 @@ def _():
     Chaque commande d'abonnement reçoit un statut pour le circuit de validation :
 
     - **draft** — le mois n'est pas calculable pour ce point de livraison : la commande
-      est à reprendre à la main ;
+      reste en attente : relancez le notebook quand l'index arrive, sinon reprenez-la à la
+      main ;
     - **populated** — échantillon de contrôle tiré au hasard, à relire avant validation
       (le curseur ci-dessous règle la proportion) ;
     - **checked** — prêt à facturer.
@@ -617,7 +618,9 @@ def _(fact_mois_brut):
                         "1. Vérifiez que les retours de la demande M023 sont arrivés.\n"
                         "2. Lancez une ingestion depuis le bot (`/ingestion`) et attendez la fin.\n"
                         "3. Rechargez cette page.\n\n"
-                        "Si le message persiste, prévenez Virgile."
+                        "Si le message persiste, prévenez Virgile.\n\n"
+                        "Si vous injectez quand même, ne validez pas les factures restées en *draft* : "
+                        "quantité provisoire, TURPE incomplet."
                     ),
                     kind="danger",
                 ),
@@ -628,7 +631,8 @@ def _(fact_mois_brut):
         _vue = mo.callout(
             mo.md(
                 f"{_constat} Cas isolés : leur énergie n'est pas écrite et la commande reste en *draft*. "
-                "Relancez le notebook quand l'index arrive, sinon reprenez-les à la main."
+                "Relancez le notebook quand l'index arrive, sinon reprenez-les à la main. "
+                "**Ne validez pas ces factures telles quelles** : quantité provisoire, TURPE incomplet."
             ),
             kind="warn",
         )

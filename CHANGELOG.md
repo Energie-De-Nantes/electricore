@@ -15,12 +15,20 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   de 5 % des commandes communicantes non lissées sans énergie calculable, l'écriture réelle
   dans Odoo est refusée, sauf case cochée. En dessous, simple avertissement. La simulation
   reste possible. À récupérer par `uv tool upgrade electricore` sur les postes, **après**
-  avoir déployé le serveur avec #768 (sinon les relevés sans index échappent au compte).
+  avoir déployé le serveur avec #768 (sinon les relevés sans index échappent au compte et sont
+  encore écrits à 0 kWh).
 
 ### 🔄 Modifié
 
 - **Le notebook `facturation` n'écrit plus 0 kWh pour une énergie incalculable** : la ligne
   garde sa quantité Odoo et se corrige en relançant le notebook une fois l'index arrivé.
+
+### 🐛 Corrigé
+
+- **Un relevé sans aucun index ne donne plus une énergie « réelle » à 0 kWh** : une période
+  sans énergie sur aucun cadran (R151 au calendrier `INCONNU`) est désormais `incalculable`,
+  et la commande reste en `draft`. Pour les consommateurs de `/meta-periodes`, les mois
+  concernés passent à `releves_utilises = []` et changent de `source_hash`. (#768)
 
 ## [3.9.2] - 2026-12-15
 

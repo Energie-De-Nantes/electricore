@@ -17,14 +17,12 @@ import pytest
 _SOURCE = (Path(__file__).resolve().parents[2] / "notebooks" / "facturation.py").read_text()
 
 
-def _fonction(nom: str, avec_parametre: str | None = None, **espace):
-    """Fonction `nom` du notebook ; `avec_parametre` départage les cellules, toutes nommées `_`."""
+def _fonction(nom: str, contenant: str = "", **espace):
+    """Fonction `nom` du notebook ; `contenant` départage les cellules, toutes nommées `_`."""
     noeud = next(
         n
         for n in ast.parse(_SOURCE).body
-        if isinstance(n, ast.FunctionDef)
-        and n.name == nom
-        and (avec_parametre is None or avec_parametre in [a.arg for a in n.args.args])
+        if isinstance(n, ast.FunctionDef) and n.name == nom and contenant in ast.unparse(n)
     )
     noeud.decorator_list = []
     espace["pl"] = pl
@@ -97,7 +95,7 @@ def test_cellule_d_injection(en_masse, forcer, simulation, ecrit):
     writer = MagicMock()
     case = lambda valeur: SimpleNamespace(value=valeur)  # noqa: E731
     mo = SimpleNamespace(stop=_stop, md=str, callout=lambda *a, **k: None)
-    cellule = _fonction("_", avec_parametre="index_manquants_en_masse", mo=mo, config={})
+    cellule = _fonction("_", contenant="with OdooWriter(", mo=mo, config={})
 
     with contextlib.suppress(_Arret):
         cellule(
@@ -126,15 +124,7 @@ def test_cellule_d_injection(en_masse, forcer, simulation, ecrit):
     ],
 )
 def test_lignes_injectees(categorie, qualite, quantite_enedis, x_lisse, ecrite):
-    cellule = next(
-        n
-        for n in ast.parse(_SOURCE).body
-        if isinstance(n, ast.FunctionDef) and not n.args.args and "filtre_a_injecter =" in ast.unparse(n)
-    )
-    cellule.decorator_list = []
-    espace = {"pl": pl}
-    exec(compile(ast.Module([cellule], []), "facturation.py", "exec"), espace)
-    (filtre,) = espace["_"]()
+    (filtre,) = _fonction("_", contenant="filtre_a_injecter = ")()
 
     ligne = pl.DataFrame(
         [(categorie, qualite, quantite_enedis, x_lisse)],
@@ -147,3 +137,24 @@ def test_lignes_injectees(categorie, qualite, quantite_enedis, x_lisse, ecrite):
         orient="row",
     )
     assert len(ligne.filter(filtre)) == int(ecrite)
+
+    # Les enregistrements envoyés à Odoo passent bien par ce filtre.
+    lignes = ligne.with_columns(invoice_line_ids=pl.lit(7))
+    (records,) = _fonction("_", contenant="lines_records = ")(fact_mois=lignes, filtre_a_injecter=filtre)
+    assert records == ([{"id": 7, "quantity": quantite_enedis}] if ecrite else [])
+
+
+@pytest.mark.parametrize(
+    "commandes,en_masse", [([_OK] * 95 + [_MANQUE] * 5, False), ([_OK] * 90 + [_MANQUE] * 10, True)]
+)
+def test_cellule_de_controle(commandes, en_masse):
+    """Le taux porte sur toute la campagne (`fact_mois_brut`), pas sur le reste à facturer,
+    qui bloquerait à tort la deuxième passe ; la case pour forcer est décochée au départ."""
+    mo = MagicMock()
+    mo.ui.checkbox = lambda label, value: SimpleNamespace(value=value)
+    cellule = _fonction("_", contenant="forcer_injection = ", mo=mo, index_manquants=_fonction("index_manquants"))
+
+    forcer, bloque = cellule(fact_mois_brut=_fact(commandes))
+
+    assert bloque is en_masse
+    assert forcer.value is False
