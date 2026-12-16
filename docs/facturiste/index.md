@@ -46,7 +46,9 @@ l'outil opérateur (`uv tool install "electricore[notebooks]"`), puis lance
 **Le filet de sécurité :** chaque notebook qui écrit dans Odoo (`injection_rsc`,
 `facturation`) garde une **double garde** — mode *simulation* coché par défaut, et
 écriture réelle bloquée derrière le bouton « Injecter dans Odoo ». Rien ne part dans
-Odoo tant que tu n'as pas regardé puis cliqué.
+Odoo tant que tu n'as pas regardé puis cliqué. `facturation` bloque aussi l'écriture
+réelle quand trop d'index de fin de mois manquent : attends les retours de la demande
+d'index de fin de mois (M023), lance une ingestion, puis recharge la page. Une case permet de passer outre.
 
 ## Tes outils aujourd'hui
 

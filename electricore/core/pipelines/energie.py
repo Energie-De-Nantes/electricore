@@ -199,10 +199,19 @@ def _expr_rang_qualite(col: str) -> pl.Expr:
 def expr_qualite_periode() -> pl.Expr:
     """Qualité d'une période d'énergie (ADR-0033) : rollup PIRE-GAGNE de la nature d'index
     de ses deux bornes — réel/corrigé → réelle ; estimé → estimée ; relevé manquant
-    (nature null) → incalculable (incalculable > estimée > réelle)."""
+    (nature null) → incalculable (incalculable > estimée > réelle).
+
+    Sans énergie sur aucun cadran, la période est incalculable quelle que soit la nature :
+    le R151 livre des relevés `réel` sans aucun index (calendrier INCONNU, #768).
+
+    ⚠️ **Prérequis** : énergies brutes par cadran calculées, avant la synthèse des cadrans
+    (`sum_horizontal` y transforme l'absence d'énergie en 0)."""
+    sans_energie = pl.all_horizontal(pl.col(col_energie(c)).is_null() for c in CADRANS)
     pire = pl.max_horizontal(_expr_rang_qualite("nature_index_debut"), _expr_rang_qualite("nature_index_fin"))
     return (
-        pl.when(pire == 0)
+        pl.when(sans_energie)
+        .then(pl.lit("incalculable"))
+        .when(pire == 0)
         .then(pl.lit("réelle"))
         .when(pire == 1)
         .then(pl.lit("estimée"))

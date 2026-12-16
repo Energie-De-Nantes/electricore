@@ -15,7 +15,8 @@
 #   9. Identité box + pull dépôt secrets + validation config.env + box_can_decrypt (ADR-0044)
 #  10. DNS check bloquant
 #  11. docker compose up + wait_for_health
-#  12. Test ingestion (mode test, ~3s) — valide le CONTENU des secrets via le vrai conteneur
+#  12. Test ingestion (mode test, base jetable) — valide le CONTENU des secrets via le vrai
+#      conteneur, sans toucher la base de prod ni son curseur incrémental
 #  13. Récap final
 #
 # Mode reconfigure : si /srv/<slug>/ porte déjà une clé age (ou un legacy .env),
@@ -335,7 +336,7 @@ main() {
             "Voir les logs : sudo -u $OPT_SLUG docker compose -f $DOCKER_DIR/docker-compose.yml logs"
 
         # ─── Étape 12 : test ingestion ───────────────────────────────────────
-        log_step "Test ingestion (mode test, ~3s)"
+        log_step "Test ingestion (mode test, base jetable)"
         if run_ingestion_test "$OPT_SLUG"; then
             log_warn "Échantillon non daté → ne garantit PAS la couverture du trousseau AES ; lancer un resync pour valider la clé courante."
         else

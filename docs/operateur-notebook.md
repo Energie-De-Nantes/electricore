@@ -24,7 +24,8 @@ les RSC, **valide**, puis clique « Injecter dans Odoo ». Aucun git, aucun code
 
 Les notebooks démarrent en **mode simulation** (rien n'est écrit). L'écriture réelle
 exige de décocher la simulation **et** de cliquer le bouton d'injection — deux gestes
-délibérés.
+délibérés. Dans `facturation`, elle est en plus **bloquée** tant que trop d'index de fin de
+mois manquent : le notebook dit quoi faire, et une case permet de passer outre.
 
 ## Pré-requis
 

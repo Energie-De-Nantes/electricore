@@ -150,6 +150,9 @@ services:
       - "443:443/udp"   # HTTP/3
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Sites locaux de l'instance (/srv/<slug>/sites/*.caddy et leurs fichiers), hors des fichiers
+      # re-téléchargés au reconfigure — cf. docs/deploiement.md « Sites locaux ».
+      - ../../sites:/etc/caddy/sites:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

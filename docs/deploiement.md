@@ -63,7 +63,8 @@ Le script :
    **valide le split** (config claire sans secret ; secrets déchiffrables et valides)
    puis **déchiffre** (cf. [Secrets-as-code](#secrets-as-code-sops--age-adr-0044)).
 10. Vérifie le DNS (`<domain>` doit pointer vers l'IP publique du VPS).
-11. Démarre la stack `docker compose up -d`, lance une ingestion test, affiche un récap.
+11. Démarre la stack `docker compose up -d`, lance une ingestion test (base jetable, la
+    base de prod n'est pas touchée), affiche un récap.
 
 > **1er passage** : si la box ne peut pas encore déchiffrer (sa clé age publique n'est
 > pas encore destinataire `.sops.yaml`), le script **imprime ses deux clés publiques et
@@ -224,6 +225,38 @@ cohérent) n'est plus revérifié en bash : c'est la SSOT du registre pydantic
 d'erreur, l'install **échoue** en listant les manques (un secret malformé remonte le
 `ConfigurationManquante` du conteneur) : tu corriges les fichiers **dans le dépôt de
 déploiement**, push, et relances le `reconfigure`.
+
+### Sites locaux (optionnel)
+
+Le `Caddyfile` et le `docker-compose.yml` sont re-téléchargés à chaque reconfigure : un
+bloc ajouté à la main y serait perdu. Pour servir autre chose que la stack sur la même
+box (une page statique d'un outil propre à l'instance, par exemple), poser le bloc dans
+`/srv/<slug>/sites/<nom>.caddy` : ce dossier n'est jamais touché par `install.sh`, il est
+monté en lecture seule sur `/etc/caddy/sites` et importé à la fin du `Caddyfile`
+(`import /etc/caddy/sites/*.caddy` ; aucun fichier = aucun site en plus).
+
+```bash
+sudo install -d /srv/<slug>/sites
+sudo install -d -o <compte-qui-écrit> -m 700 /srv/<slug>/sites/<nom>   # les fichiers servis
+docker exec electricore-caddy caddy hash-password                        # mot de passe → hash bcrypt
+sudoedit /srv/<slug>/sites/<nom>.caddy
+```
+
+```
+<nom>.<slug>.electricore.fr {
+    basic_auth {
+        <utilisateur> <hash bcrypt>
+    }
+    root * /etc/caddy/sites/<nom>
+    file_server
+}
+```
+
+Créer le A-record de `<nom>.<slug>.electricore.fr` (même IP, cf.
+[§3](#3-créer-le-a-record-dns)), puis recharger Caddy :
+`docker exec electricore-caddy caddy reload --config /etc/caddy/Caddyfile`. Le premier
+déploiement d'une version qui porte ce montage passe par un reconfigure (Caddy recréé).
+Le conteneur Caddy lit en root : le dossier servi peut rester en `700` à son propriétaire.
 
 ## Provisionner une nouvelle instance
 
@@ -934,7 +967,11 @@ Le script :
    déchiffre. Si `--version` est fourni, **override local** de `ELECTRICORE_VERSION` dans le
    `config.env` tiré (sinon : version pinée du dépôt). Le tag effectif est affiché au récap.
 4. `docker compose pull` puis `up -d` (recrée les conteneurs avec la nouvelle image).
-5. ingestion test.
+5. ingestion test, sur une **base jetable** (`--db` sous `/tmp` du conteneur `api`, état
+   dlt à part) : la base de prod et son curseur incrémental ne sont pas touchés. Jusqu'à
+   3.9.0, ce test passait par l'API et écrivait dans la base de prod : ses 2 fichiers par
+   flux avançaient le curseur au-delà des fichiers du jour non pris (F15 perdus chez
+   Enargia les 05/10 et 14/12, à relire par `python -m electricore.ingestion f15 --resync`).
 
 ### Rollback
 
@@ -956,13 +993,21 @@ d'ingestion) prend un verrou exclusif sur le fichier pendant l'écriture. Concr�
 - Si une requête API arrive **pendant** un `pipeline.run()`, l'API retry jusqu'à
   3 fois (1 s d'écart) avant de renvoyer une erreur. La plupart des écritures DLT
   sont courtes (checkpoints).
-- Si une requête tombe pile sur un long checkpoint, le client reçoit un `500` —
-  relancer après 30 s. C'est pour cela qu'on planifie l'ingestion la nuit, à 04:00 : après la publication
-  du R151 de fin de mois (déposé par Enedis vers 03:15).
+- Si une requête tombe pile sur un long checkpoint, le client reçoit un `503` —
+  relancer après 30 s. C'est pour cela qu'on planifie l'ingestion la nuit, à 04:00 : après
+  le dépôt du R151 par Enedis (vers 03:15 en décembre 2026, jusqu'à 05:00 début 2026 : à
+  surveiller).
+- Dans l'autre sens, une lecture API en cours empêche l'ingestion d'ouvrir la base. Elle
+  patiente alors (landing : 3 nouveaux essais à 30 s d'intervalle ; dbt : environ 90 s),
+  le job reste `running`. S'il finit `failed` sur `Could not set lock on file`, une lecture
+  est restée bloquée : redémarrer le conteneur `api`, puis relancer l'ingestion **deux
+  fois** (la première relance peut se contenter de charger les fichiers déjà téléchargés).
 
 Pour ajuster la fenêtre d'ingestion, éditer l'horaire dans
 `/srv/<slug>/deploy/docker/crontab` (`0 4 * * *` = 04:00 Europe/Paris, le TZ du
-conteneur est fixé via `docker-compose.yml`).
+conteneur est fixé via `docker-compose.yml`), puis recréer le conteneur
+`ingestion-scheduler` (`up -d --force-recreate ingestion-scheduler`) : il ne lit ce fichier
+qu'au démarrage. Un `reconfigure` remet l'horaire par défaut.
 
 ## Migration depuis l'ancien layout `/opt/electricore/`
 
@@ -1161,17 +1206,18 @@ sudo -u ${SLUG} -- bash -c \
 
 ### 8. ingestion test
 
-La clé d'API du scheduler vit dans le trousseau `API__TROUSSEAU__scheduler__KEY` du
-`secrets.env` chiffré (jamais en clair sur la box) : le cron in-container s'authentifie
-avec, lu depuis l'env du conteneur. Pour un test manuel, utilise une clé du trousseau API
-connue de l'opérateur :
+Sur une base jetable, jamais via l'API : `POST /ingestion/run` en mode `test` écrit dans
+la base de prod et y avance le curseur incrémental au-delà des fichiers non pris.
+`electricore-entrypoint` déchiffre les secrets pour la commande (`docker compose exec`
+n'en hérite pas) ; `DLT_DATA_DIR` sépare l'état local dlt de celui de la prod :
 
 ```bash
-API_KEY=<une_cle_du_trousseau_API>   # ex. API__TROUSSEAU__scheduler__KEY
 sudo -u ${SLUG} -- bash -c \
-    "cd /srv/${SLUG}/deploy/docker && docker compose exec -T ingestion-scheduler \
-     curl -X POST -H 'X-API-Key:${API_KEY}' -H 'Content-Type: application/json' \
-     -d '{\"mode\":\"test\"}' http://api:8001/ingestion/run"
+    "cd /srv/${SLUG}/deploy/docker && docker compose exec -T \
+     -e DLT_DATA_DIR=/tmp/electricore-test-install api sh -c \
+     'rm -rf /tmp/electricore-test-install && mkdir -p /tmp/electricore-test-install && \
+      electricore-entrypoint python -m electricore.ingestion test \
+      --db /tmp/electricore-test-install/test.duckdb; rm -rf /tmp/electricore-test-install'"
 ```
 
 ## Dépannage
@@ -1179,7 +1225,8 @@ sudo -u ${SLUG} -- bash -c \
 ### `/health` retourne `database.accessible: false`
 
 - Si `error` mentionne `Fichier DuckDB introuvable` : aucune ingestion n'a encore été
-  lancée. Lancer manuellement via la commande ingestion test ci-dessus.
+  lancée (le test d'installation écrit dans une base jetable, pas dans celle-ci). Attendre
+  le cron de 4 h ou lancer une ingestion `all` (bot `/ingestion`, ou `POST /ingestion/run`).
 - Si `error` mentionne `Could not set lock` : l'ingestion est en cours d'écriture.
   Réessayer dans quelques secondes.
 - Sinon : `sudo -u <slug> docker compose -f /srv/<slug>/deploy/docker/docker-compose.yml logs api`.

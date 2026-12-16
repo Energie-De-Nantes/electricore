@@ -32,7 +32,8 @@ class PeriodeEnergie(pa.DataFrameModel):
 
     # Verdicts de période jumeaux (axes orthogonaux, ADR-0036). Remplacent l'ancien
     # flag `data_complete` (retiré, ADR-0033 — un booléen ne distinguait pas réel/estimé).
-    # Qualité (ADR-0033) : rollup pire-gagne de la nature d'index des deux bornes.
+    # Qualité (ADR-0033) : rollup pire-gagne de la nature d'index des deux bornes ;
+    # incalculable si aucun cadran n'a d'énergie (#768).
     qualite: pl.Utf8 | None = pa.Field(nullable=True, isin=["réelle", "estimée", "incalculable"])
     # Communication (ADR-0036) : communicante ssi les deux bornes sont à niveau ≥ 1.
     statut_communication: pl.Utf8 | None = pa.Field(nullable=True, isin=["communicante", "non_communicante"])

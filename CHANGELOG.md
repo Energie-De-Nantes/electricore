@@ -9,6 +9,111 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### ✨ Ajouté
+
+- **Le notebook `facturation` bloque l'injection quand les index manquent en masse** : au-delà
+  de 5 % des commandes communicantes non lissées sans énergie calculable, l'écriture réelle
+  dans Odoo est refusée, sauf case cochée. En dessous, simple avertissement. La simulation
+  reste possible. À récupérer par `uv tool upgrade electricore` sur les postes, **après**
+  avoir déployé le serveur avec #768 (sinon les relevés sans index échappent au compte et sont
+  encore écrits à 0 kWh).
+
+### 🔄 Modifié
+
+- **Ingestion de nuit à 04:00** (au lieu de 02:00), après le dépôt du R151 par Enedis : la
+  borne de fin de mois entre dans la base dès le 2, pas le 3. La sauvegarde passe à 06:00 et
+  le redémarrage automatique à 06:30. Appliqué par `reconfigure` avec une nouvelle version
+  (sans `--no-harden`). (#769)
+- **Le notebook `facturation` n'écrit plus 0 kWh pour une énergie incalculable** : la ligne
+  garde sa quantité Odoo et se corrige en relançant le notebook une fois l'index arrivé.
+
+### 🐛 Corrigé
+
+- **Une lecture de l'API pendant l'ouverture de la base ne fait plus échouer l'ingestion** :
+  sur un conflit de verrou DuckDB, le landing dlt réessaie 3 fois à 30 s d'intervalle et dbt
+  patiente jusqu'à environ 90 s. L'alerte ne part que si le verrou persiste. Un échec de dbt avant
+  tout modèle (connexion, parsing) affiche désormais sa cause.
+- **Un relevé sans aucun index ne donne plus une énergie « réelle » à 0 kWh** : une période
+  sans énergie sur aucun cadran (R151 au calendrier `INCONNU`) est désormais `incalculable`,
+  et la commande reste en `draft`. Pour les consommateurs de `/meta-periodes`, les mois
+  concernés passent à `releves_utilises = []` et changent de `source_hash`. (#768)
+
+## [3.9.2] - 2026-12-15
+
+Patch ingestion, suite de la 3.9.1. À déployer sur **Enargia** à la place de la 3.9.1
+(`reconfigure`) ; les F15 du 14/12 y ont déjà été rechargés, pas de `--resync` à
+lancer. Sur **edn** à sa convenance. (#776)
+
+### 🐛 Corrigé
+
+- **Le mode `test` ne fait plus avancer le curseur incrémental** : lancé par le bot ou
+  l'API, il écrit dans la base de prod et prend 2 fichiers par flux, mais marquait tous
+  les autres comme déjà vus. Tout passage limité (`max_files`) relit désormais la liste
+  entière sans toucher au curseur ; le merge sur `file_name` dédoublonne.
+
+## [3.9.1] - 2026-12-14
+
+Patch ingestion et installeur, après le reconfigure 3.9.0 d'Enargia. À déployer sur
+**Enargia** (`reconfigure`, puis `f15 --resync` pour relire les F15 perdus le 05/10 et
+le 14/12) et sur **edn** à sa convenance. (#772)
+
+### 🐛 Corrigé
+
+- **`ingestion <flux> --resync` ne supprime plus la table brute sans la recharger** :
+  le resync ciblé retire lui-même les curseurs `filesystem_raw_<flux>` des flux choisis
+  et relit tout sans refresh (merge sur `file_name`, pas de doublon). Un resync qui ne
+  relit aucun fichier d'un flux fait désormais échouer le job.
+- **Le test d'ingestion d'`install.sh` n'écrit plus dans la base de prod** : il tourne
+  dans le conteneur `api` sur une base et un état dlt jetables (`/tmp`), le curseur
+  de prod n'avance plus au-delà des fichiers non pris. Sur une installation neuve, la
+  base de prod n'apparaît qu'au premier vrai run (`/health` : `database.accessible:
+  false` d'ici là).
+
+### 🐛 Corrigé
+
+- **`ingestion <flux> --resync` perdait la table brute** : dlt (`drop_resources`)
+  supprimait `flux_raw.raw_<flux>` sans purger le curseur de listing
+  (`filesystem_raw_<flux>`, namespace épinglé #346) → 0 fichier relu, table jamais
+  recréée (F15 chez Enargia, 14/12). Le runner purge désormais ce curseur lui-même et
+  garde la table : tout est relu, le merge sur `file_name` dédoublonne. Un resync
+  (ciblé ou global) qui ne relit aucun fichier d'un flux fait échouer le job. Le mode
+  global `resync` n'avait pas le défaut.
+- **Le test d'ingestion d'`install.sh` écrivait dans la base de prod** : son mode `test`
+  (2 fichiers par flux, via l'API) avançait le curseur incrémental au-delà des fichiers
+  non pris (deux F15 perdus chez Enargia, 05/10 et 14/12). Il tourne désormais dans le
+  conteneur `api` sur une base jetable (`--db` sous `/tmp`, `DLT_DATA_DIR` à part),
+  effacée ensuite. Après une installation neuve, la base de prod n'existe qu'au premier
+  vrai run (cron de 2 h ou `/ingestion all`).
+
+## [3.9.0] - 2026-12-14
+
+Déclaration CTA du parc entier sans Odoo (API, bot, Kiosque) et sites locaux derrière
+le Caddy de la stack. À déployer sur **Enargia** (`reconfigure`, sites locaux attendus)
+et sur **edn** à sa convenance. Le Kiosque passe en `kiosque-v0.2.0` (tag à part).
+
+### ✨ Ajouté
+
+- **Déclaration CTA parc entier, sans Odoo** : `GET /taxes/cta/declaration.arrow`
+  (grain RSC × mois : assiette TURPE fixe recalculée, taux, CTA) et
+  `GET /taxes/cta/declaration.xlsx` (Résumé, Par taux, Détail), au-dessus du même
+  calcul. Sans état : empreinte par ligne et empreinte du trimestre, versionnées, pour
+  repérer un changement en retéléchargeant. Seuls les trimestres terminés se déclarent
+  (422 `precondition` sinon). Client `electricore-client` 0.6.0. Le legacy
+  `/taxes/cta/*` est inchangé. Voir ADR-0058. (#651)
+- **Bot** : `/taxes cta [trimestre]` livre cette déclaration, aussi sur une instance
+  sans ERP ; un trimestre non terminé donne un message clair. `/taxes accise` reste
+  inchangé. (#746)
+- **Kiosque** : app `declaration-cta` (activable par `KIOSQUE__APPS`) — aperçu,
+  empreinte du trimestre et téléchargement du même XLSX que le bot, données par l'API
+  seule. (#708)
+- **Documentation « Trouver la donnée »** : méthode, 17 fiches de besoins, sources
+  Enedis et historiques manquants, avec un test anti-dérive des identifiants cités.
+- **Sites locaux derrière le Caddy de la stack** : `/srv/<slug>/sites/*.caddy` est monté
+  en lecture seule et importé par le `Caddyfile`, hors des fichiers re-téléchargés au
+  reconfigure. Sert une page propre à une instance (mot de passe, fichiers statiques)
+  sans la perdre au reconfigure suivant. Sans fichier, rien ne change. Voir
+  `docs/deploiement.md`, « Sites locaux ».
+
 ## [3.8.5] - 2026-10-30
 
 Patch de dépendances, sans changement fonctionnel. À déployer sur **edn et Enargia**

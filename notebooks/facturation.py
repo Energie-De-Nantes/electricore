@@ -78,6 +78,21 @@ with app.setup:
             )
 
 
+@app.function
+def index_manquants(fact: pl.DataFrame) -> tuple[int, int, bool]:
+    """(commandes sans index, commandes attendues, en masse ?).
+
+    Attendues = non lissées et communicantes : les autres sont légitimement incalculables.
+    Communicante ∧ incalculable = *anomalie de communication*, forme 1 (ADR-0036).
+    Seuil 5 % : 54 commandes sur ~700 en novembre 2026 (R64 pas ingéré) contre quelques
+    cas isolés une fois tous les index reçus.
+    """
+    attendues = fact.filter(~pl.col("x_lisse").fill_null(False) & (pl.col("statut_communication") == "communicante"))
+    n_attendues = attendues["sale_order_id"].n_unique()
+    n_manquantes = attendues.filter(pl.col("qualite") == "incalculable")["sale_order_id"].n_unique()
+    return n_manquantes, n_attendues, n_manquantes > 0.05 * n_attendues
+
+
 @app.cell
 def _():
     mo.vstack([config_msg, api_msg])
@@ -204,7 +219,7 @@ def _(mois_input):
     )
 
     mo.md(f"**{len(fact_mois_brut)}** lignes du mois côté serveur · **{len(fact_mois)}** à facturer")
-    return (fact_mois,)
+    return fact_mois, fact_mois_brut
 
 
 @app.cell
@@ -286,8 +301,8 @@ def _():
 
     Le tableau ci-dessous liste les lignes de facture dont la quantité va être remplacée
     par la mesure Enedis : `quantite` = valeur actuellement dans Odoo, `quantite_enedis` =
-    valeur qui sera écrite. Les abonnements lissés et les lignes sans mesure Enedis ne
-    sont pas touchés.
+    valeur qui sera écrite. Les abonnements lissés, les lignes sans mesure Enedis et les
+    énergies incalculables (index manquant) ne sont pas touchés.
 
     **À vérifier avant d'injecter** : les écarts importants entre les deux colonnes, et
     les lignes portant une note de changement de puissance (`memo_puissance`).
@@ -297,7 +312,15 @@ def _():
 
 @app.cell
 def _():
-    filtre_a_injecter = pl.col("quantite_enedis").is_not_null() & ~pl.col("x_lisse").fill_null(False)
+    # Une énergie incalculable arrive à 0 : l'écrire ferait sortir la ligne de `a_facturer`
+    # (quantité > 0), et la commande passerait en checked à 0 kWh une fois les index arrivés.
+    # La ligne garde donc sa quantité Odoo et sera reprise au passage suivant.
+    _energie_incalculable = (pl.col("qualite") == "incalculable") & (pl.col("categorie_produit") != "Abonnements")
+    filtre_a_injecter = (
+        pl.col("quantite_enedis").is_not_null()
+        & ~pl.col("x_lisse").fill_null(False)
+        & ~_energie_incalculable.fill_null(False)
+    )
     return (filtre_a_injecter,)
 
 
@@ -360,14 +383,15 @@ def _():
     Chaque commande d'abonnement reçoit un statut pour le circuit de validation :
 
     - **draft** — le mois n'est pas calculable pour ce point de livraison : la commande
-      est à reprendre à la main ;
+      reste en attente : relancez le notebook quand l'index arrive, sinon reprenez-la à la
+      main ;
     - **populated** — échantillon de contrôle tiré au hasard, à relire avant validation
       (le curseur ci-dessous règle la proportion) ;
     - **checked** — prêt à facturer.
 
     **Quand s'inquiéter** : un nombre de *draft* inhabituellement élevé signale un
     problème de données en amont (ingestion, relevés manquants) — dans ce cas, ne pas
-    injecter et prévenir Virgile.
+    injecter et suivre la section *Index manquants* plus bas.
     """)
     return
 
@@ -563,9 +587,70 @@ def _(fact_mois):
     return (invoices_records,)
 
 
+@app.cell(hide_code=True)
+def _():
+    mo.md(r"""
+    ## Index manquants
+
+    Injecter avant l'arrivée des index de fin de mois laisse des factures sans consommation
+    mesurée. Si trop d'index manquent, l'écriture réelle est **bloquée** ; la simulation reste
+    possible.
+    """)
+    return
+
+
+@app.cell
+def _(fact_mois_brut):
+    # Sur toute la campagne, pas sur le reste à facturer : à la deuxième passe, il ne reste
+    # presque que des incalculables et le taux bloquerait à tort.
+    _n_manquantes, _n_attendues, index_manquants_en_masse = index_manquants(fact_mois_brut)
+    forcer_injection = mo.ui.checkbox(
+        label="Injecter quand même, malgré les index manquants (puis recliquez sur Injecter)", value=False
+    )
+
+    _constat = f"Index manquants pour **{_n_manquantes}** commande(s) sur {_n_attendues} (communicantes, non lissées)."
+    if index_manquants_en_masse:
+        _vue = mo.vstack(
+            [
+                mo.callout(
+                    mo.md(
+                        f"**N'injectez pas encore.** {_constat}\n\n"
+                        "1. Vérifiez que les retours de la demande M023 sont arrivés.\n"
+                        "2. Lancez une ingestion depuis le bot (`/ingestion`) et attendez la fin.\n"
+                        "3. Rechargez cette page.\n\n"
+                        "Si le message persiste, prévenez Virgile.\n\n"
+                        "Si vous injectez quand même, ne validez pas les factures restées en *draft* : "
+                        "quantité provisoire, TURPE incomplet."
+                    ),
+                    kind="danger",
+                ),
+                forcer_injection,
+            ]
+        )
+    elif _n_manquantes:
+        _vue = mo.callout(
+            mo.md(
+                f"{_constat} Cas isolés : leur énergie n'est pas écrite et la commande reste en *draft*. "
+                "Relancez le notebook quand l'index arrive, sinon reprenez-les à la main. "
+                "**Ne validez pas ces factures telles quelles** : quantité provisoire, TURPE incomplet."
+            ),
+            kind="warn",
+        )
+    elif not _n_attendues:
+        _vue = mo.callout(
+            mo.md("Aucune commande communicante non lissée ce mois-ci : arrivée des index non vérifiable."), kind="warn"
+        )
+    else:
+        _vue = mo.md("✅ Tous les index attendus sont arrivés")
+    _vue
+    return forcer_injection, index_manquants_en_masse
+
+
 @app.cell
 def _(
     OdooWriter,
+    forcer_injection,
+    index_manquants_en_masse,
     invoices_records,
     lines_records,
     orders_records,
@@ -573,6 +658,10 @@ def _(
     sim_mode,
 ):
     mo.stop(not run_button.value, mo.md("Vérifiez les données ci-dessus puis cliquez sur **Injecter**."))
+    mo.stop(
+        index_manquants_en_masse and not forcer_injection.value and not sim_mode.value,
+        mo.callout(mo.md("**Rien n'a été écrit** : trop d'index manquent (voir *Index manquants*)."), kind="danger"),
+    )
 
     # Un échec par record n'interrompt plus la boucle : chaque update() rapporte ce
     # qui a réussi / échoué / a été ignoré (sans id) au lieu de stopper net (#571).

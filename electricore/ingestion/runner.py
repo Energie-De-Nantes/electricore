@@ -23,6 +23,7 @@ import logging
 import os
 import sys
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,6 +33,7 @@ import yaml
 
 from electricore.config import runtime
 from electricore.ingestion.config import flux_connus
+from electricore.ingestion.sources.sftp_enedis import ESPACE_ETAT_INCREMENTAL
 from electricore.ingestion.sources.sftp_enedis_brut import flux_enedis_brut
 from electricore.ingestion.transformers.chaine import StatsChaine
 
@@ -92,8 +94,9 @@ def interpreter_flux(flux: list[str], max_files: int | None, resync: bool = Fals
     - sinon     → liste de flux (r151 c15 …), upper-casée vers les clés de flux.yaml.
 
     `resync=True` (drapeau `--resync`) ne vaut que pour la branche liste-de-flux : il
-    purge l'état incrémental des SEULS flux sélectionnés (`drop_resources` scopé au run)
-    pour rejouer un curseur bloqué sans re-télécharger les autres flux. Sans effet sur
+    purge l'état incrémental des SEULS flux sélectionnés pour rejouer un curseur bloqué sans
+    re-télécharger les autres flux. Le marqueur `drop_resources` n'est PAS passé tel quel à
+    dlt : `lander_brut` purge lui-même le curseur et garde la table (merge `file_name`). Sans effet sur
     'all'/'test'/'rebuild'/'resync' (ces modes ont déjà leur propre refresh).
     """
     if flux == ["all"]:
@@ -109,6 +112,29 @@ def interpreter_flux(flux: list[str], max_files: int | None, resync: bool = Fals
         raise ValueError(f"Flux inconnu(s) : {', '.join(inconnus)}. Flux connus : {', '.join(sorted(flux_connus()))}.")
     refresh = "drop_resources" if resync else None
     return PlanRun(selection=[f.upper() for f in flux], max_files=max_files, refresh=refresh)
+
+
+# Un lecteur de la base (requête API) empêche dlt de l'ouvrir en écriture, et dlt ne réessaie pas.
+_VERROU_RELANCES = 3
+_VERROU_ATTENTE_S = 30.0
+
+
+def _reessayer_si_verrou[T](etape: Callable[[], T]) -> T:
+    """Rejoue `etape` tant qu'un autre process verrouille la base ; toute autre erreur remonte.
+
+    Par étape et dans le process, pas en relançant le job : si le verrou tombe au chargement,
+    dlt reprend ses paquets en attente sans ré-extraire, et seules les stats de la première
+    extraction portent encore l'alerte « flux aveugle ». Côté dbt : `retries` de profiles.yml.
+    """
+    for restantes in range(_VERROU_RELANCES, 0, -1):
+        try:
+            return etape()
+        except Exception as exc:  # dlt emballe l'IOException DuckDB dans ses propres types
+            if "could not set lock" not in str(exc).lower():
+                raise
+            _out(f"⏳ Base verrouillée par un lecteur, nouvel essai dans {_VERROU_ATTENTE_S:.0f} s ({restantes} max)")
+            time.sleep(_VERROU_ATTENTE_S)
+    return etape()
 
 
 def lander_brut(db_path: Path, plan: PlanRun) -> dict[str, StatsChaine]:
@@ -128,7 +154,23 @@ def lander_brut(db_path: Path, plan: PlanRun) -> dict[str, StatsChaine]:
         dataset_name="flux_raw",
         progress="log",
     )
-    info = pipeline.run(flux_enedis_brut(config, max_files=plan.max_files, stats=stats), refresh=plan.refresh)
+    refresh = plan.refresh
+    if refresh == "drop_resources":
+        # `--resync` ciblé : dlt `drop_resources` supprime la table `raw_<flux>` mais ne purge
+        # que l'état des resources de la source (`raw_<flux>`), pas le curseur de listing
+        # `filesystem_raw_<flux>` → 0 fichier relu, table perdue (F15, 14/12/2026). On purge
+        # donc nous-mêmes ce curseur, sans toucher à la table : tout est relu, le merge sur
+        # `file_name` dédoublonne. `sync_destination` d'abord : l'état local peut être absent
+        # ou plus ancien que celui rangé dans la base.
+        _reessayer_si_verrou(pipeline.sync_destination)
+        with pipeline.managed_state() as etat:
+            curseurs = etat.get("sources", {}).get(ESPACE_ETAT_INCREMENTAL, {}).get("resources", {})
+            for flux in config:
+                curseurs.pop(f"filesystem_raw_{flux.lower()}", None)
+        refresh = None
+    info = _reessayer_si_verrou(
+        lambda: pipeline.run(flux_enedis_brut(config, max_files=plan.max_files, stats=stats), refresh=refresh)
+    )
     for paquet in info.load_packages:
         for job in paquet.jobs.get("completed_jobs", []):
             _out(f"  landé : {job.job_file_info.table_name}")
@@ -169,6 +211,15 @@ def flux_aveugles(stats: dict[str, StatsChaine]) -> list[str]:
     est toléré.
     """
     return [flux for flux, s in stats.items() if s.flux_aveugle()]
+
+
+def flux_non_relus(plan: PlanRun, stats: dict[str, StatsChaine]) -> list[str]:
+    """Garde-fou resync : flux dont le resync n'a relu AUCUN fichier.
+
+    Un resync purge le curseur pour tout relire ; 0 fichier veut dire curseur non purgé (le
+    bug du 14/12/2026) ou SFTP vide — dans les deux cas un humain doit regarder la table brute.
+    """
+    return [flux for flux, s in stats.items() if plan.refresh and s.fichiers == 0]
 
 
 def _msg_flux_aveugles(aveugles: list[str]) -> str:
@@ -267,6 +318,8 @@ def construire_dbt(db_path: Path) -> bool:
         )
     success = bool(resultat.success)
     if not success:
+        if resultat.exception:  # échec avant tout nœud (connexion, parsing) : `result` est vide
+            _out(f"  ✗ {' '.join(str(resultat.exception).split())}")
         # Surfacer les nœuds en échec : sinon le runner masque l'erreur dbt réelle
         # (OOM, data test, SQL) et le diagnostic exige de relancer dbt à la main.
         try:
@@ -335,6 +388,7 @@ def main() -> None:
     args.db = args.db or chemin_db_defaut()
 
     aveugles: list[str] = []
+    non_relus: list[str] = []
     if plan.rebuild:
         _out(f"↻ Rebuild : re-matérialisation depuis le brut de {args.db} (zéro réseau)")
     else:
@@ -342,6 +396,7 @@ def main() -> None:
         _out(f"🚀 Landing brut → {args.db}")
         stats = lander_brut(args.db, plan)
         aveugles = flux_aveugles(stats)
+        non_relus = flux_non_relus(plan, stats)
         _out(f"⏱️  Landing : {time.time() - debut:.1f}s")
 
     debut = time.time()
@@ -363,7 +418,13 @@ def main() -> None:
     # — quel que soit l'étage resté sombre (déchiffrement, extraction ou linéarisation) — fait
     # échouer le job ; la surveillance bot alerte alors sur un job `failed`. Placé après le dbt
     # build pour que les flux sains continuent de couler malgré le flux aveugle.
+    if non_relus:
+        _out(
+            f"❌ Resync : 0 fichier relu pour {', '.join(non_relus)} "
+            "— curseur non purgé ou SFTP vide, vérifier flux_raw avant tout autre run"
+        )
     if aveugles:
         _out(_msg_flux_aveugles(aveugles))
+    if aveugles or non_relus:
         sys.exit(1)
     _out("✅ Terminé")
