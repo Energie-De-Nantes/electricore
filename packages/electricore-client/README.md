@@ -44,6 +44,9 @@ with client.prestations() as stream:
 resultats = client.resoudre_rsc(["id_affaire_1", "id_affaire_2"])
 par_id = {r.id_affaire: r for r in resultats}   # chaque résultat porte ref ou error
 
+# État Enedis de tous ses contrats, points sans contrat, état du mois (POST RPC)
+etat = client.etat_enedis(toutes_mes_rsc)   # un seul lot ; une valeur None = Enedis ne la donne pas
+
 # Déclaration CTA parc entier en XLSX (octets du document servi par l'API)
 contenu = client.declaration_cta_xlsx("2026-T3")  # trimestre non terminé → PreconditionNonRemplie
 ```

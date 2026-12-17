@@ -4,6 +4,17 @@ Toutes les évolutions notables de ce paquet sont consignées ici.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/) ;
 le versionnage suit [SemVer](https://semver.org/lang/fr/).
 
+## [Unreleased]
+
+### Ajouté
+- Méthode `etat_enedis(rsc)` : POST `/perimetre/etat-enedis` (#783, ADR-0059). Un appel
+  rend l'état Enedis de toutes les RSC de l'appelant, les points en service qu'il n'a pas
+  cités et l'état du dernier mois révolu. Modèles `EtatEnedisRequest`, `EtatEnedis`,
+  `EtatContrat`, `PointSansContrat`, `EtatMois` (contrat v1). Ingestion en cours →
+  `IngestionEnCours` ; base incomplète → `PreconditionNonRemplie`.
+- `PeriodeMeta` (contrat v3 inchangé, champs additifs) : `option_tarifaire`,
+  `date_changement_option`, `nouvelle_option_tarifaire`, `ventilation_hp_hc_complete`.
+
 ## [0.6.0] — 2026-10-31
 
 ### Ajouté

@@ -65,6 +65,7 @@ deux thèmes quand la décision touche vraiment aux deux.
 - [ADR-0027 — Odoo tire les méta-périodes](../adr/0027-endpoint-lecture-meta-periodes-odoo-tire.md) — `GET /facturation/meta-periodes`, cœur read-only, pas de `POST recompute`.
 - [ADR-0030 — Calculateur TURPE variable](../adr/0030-calculateur-turpe-variable-odoo-fournit-assiette.md) — Odoo fournit l'assiette de consommation, electricore livre le montant.
 - [ADR-0048 — Estimation de provision des lissés](../adr/0048-estimation-provision-lisses-coeur-kwh-cold-start-r67.md) — dérivation cœur-pure en kWh, amorcée par R67 (cold-start).
+- [ADR-0059 — L'ERP recopie l'état Enedis](../adr/0059-etat-enedis-recopie-par-l-erp.md) — Enedis est la vérité terrain ; `POST /perimetre/etat-enedis` sert un état, sans rien comparer.
 
 ## Déploiement & secrets
 
