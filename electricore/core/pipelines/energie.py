@@ -219,6 +219,19 @@ def expr_qualite_periode() -> pl.Expr:
     )
 
 
+def expr_ventilation_hp_hc() -> pl.Expr:
+    """Vrai si HP et HC sont tous deux calculables sur la période, directement ou par leurs
+    cadrans saisonniers (#783) : faux quand le compteur ne compte qu'en Base.
+
+    ⚠️ **Prérequis** : énergies brutes par cadran, avant la synthèse des cadrans
+    (`sum_horizontal` y transforme l'absence d'énergie en 0)."""
+    return pl.all_horizontal(
+        pl.col(col_energie(principal)).is_not_null()
+        | pl.all_horizontal(pl.col(col_energie(c)).is_not_null() for c in sous)
+        for principal, sous in SOUS_CADRANS.items()
+    )
+
+
 def _expr_niveau_communicant(col: str) -> pl.Expr:
     """Borne communicante ssi son niveau d'ouverture ≥ 1 (ADR-0036). `niveau` est un
     `xsd:string ∈ {0,1,2}` → cast Int8 ; null (relevé manquant / avant tout C15) → non
@@ -264,6 +277,7 @@ def expr_selectionner_colonnes_finales():
         # Verdicts de période jumeaux (ADR-0033 qualité / ADR-0036 communication).
         pl.col("qualite"),
         pl.col("statut_communication"),
+        pl.col("ventilation_hp_hc_complete"),
     ]
 
     # Ajouter les colonnes contractuelles si présentes
@@ -336,6 +350,7 @@ def calculer_periodes_energie(lf: pl.LazyFrame) -> LazyFrame[PeriodeEnergie]:
             [
                 expr_qualite_periode().alias("qualite"),
                 expr_statut_communication_periode().alias("statut_communication"),
+                expr_ventilation_hp_hc().alias("ventilation_hp_hc_complete"),
             ]
         )
         # Filtrage des périodes valides

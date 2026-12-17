@@ -192,6 +192,8 @@ def agreger_energies_mensuel(periodes: LazyFrame[PeriodeEnergie]) -> LazyFrame[E
     for col in ("qualite", "statut_communication"):
         if col not in schema_cols:
             periodes = periodes.with_columns(pl.lit(None, dtype=pl.Utf8).alias(col))
+    if "ventilation_hp_hc_complete" not in schema_cols:
+        periodes = periodes.with_columns(pl.lit(None, dtype=pl.Boolean).alias("ventilation_hp_hc_complete"))
 
     return (
         periodes.group_by(["ref_situation_contractuelle", "pdl", "mois_annee"])
@@ -224,6 +226,8 @@ def agreger_energies_mensuel(periodes: LazyFrame[PeriodeEnergie]) -> LazyFrame[E
                 .then(pl.lit("communicante"))
                 .otherwise(pl.lit("non_communicante"))
                 .alias("statut_communication"),
+                # HP et HC couvrent le mois ssi chaque sous-période les sépare (#783).
+                pl.col("ventilation_hp_hc_complete").all(ignore_nulls=False),
                 # Nombre TOTAL de sous-périodes d'énergie du mois (>1 ⇒ changement).
                 pl.len().alias("nb_sous_periodes_energie"),
             ]
@@ -231,6 +235,10 @@ def agreger_energies_mensuel(periodes: LazyFrame[PeriodeEnergie]) -> LazyFrame[E
         .with_columns(
             # Flag de changement si plusieurs sous-périodes
             (pl.col("nb_sous_periodes_energie") > 1).alias("has_changement_energie"),
+            # Sans énergie calculable, la question ne se pose pas : vide plutôt que faux.
+            pl.when(pl.col("qualite") != "incalculable")
+            .then(pl.col("ventilation_hp_hc_complete"))
+            .alias("ventilation_hp_hc_complete"),
         )
     )
 

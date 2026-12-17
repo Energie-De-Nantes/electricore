@@ -82,6 +82,8 @@ class EnergieMensuel(pa.DataFrameModel):
     # plein-ou-rien sur le segment actif.
     qualite: pl.Utf8 | None = pa.Field(nullable=True, isin=["réelle", "estimée", "incalculable"])
     statut_communication: pl.Utf8 | None = pa.Field(nullable=True, isin=["communicante", "non_communicante"])
+    # HP et HC séparés sur toute la période (#783) : faux si le compteur ne compte qu'en Base.
+    ventilation_hp_hc_complete: pl.Boolean | None = pa.Field(nullable=True)
 
     class Config:
         strict = False
