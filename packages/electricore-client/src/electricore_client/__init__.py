@@ -21,6 +21,10 @@ from .exceptions import (
 from .headers import EnTetesMeta
 from .models import (
     EstimationProvision,
+    EtatContrat,
+    EtatEnedis,
+    EtatEnedisRequest,
+    EtatMois,
     LigneChronologie,
     LigneEvenement,
     LignePeriodeEnergie,
@@ -29,6 +33,7 @@ from .models import (
     LigneTurpeVariable,
     ObjetReleve,
     PeriodeMeta,
+    PointSansContrat,
     RapportProvision,
     ResolutionRscRequest,
     ResultatResolutionRsc,
@@ -63,5 +68,10 @@ __all__ = [
     "RapportProvision",
     "SortiesRequest",
     "LigneSortie",
+    "EtatEnedisRequest",
+    "EtatEnedis",
+    "EtatContrat",
+    "PointSansContrat",
+    "EtatMois",
     "__version__",
 ]

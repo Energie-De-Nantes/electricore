@@ -82,6 +82,7 @@ def base_prod_dbt(tmp_path_factory):
             "+flux_r64",
             "+flux_r67",
             "+flux_f15_detail",
+            "+chronologie_releves",
             "--project-dir",
             str(PROJET_DBT),
             "--profiles-dir",
@@ -223,3 +224,31 @@ def test_aucune_derive_loader_mart(base_prod_dbt, flux):
         pytest.fail(f"Dérive loader↔mart sur {flux} : {str(exc).splitlines()[0]}")
     finally:
         con.close()
+
+
+def test_etat_enedis_du_xml_a_la_reponse_sans_donnee_personnelle(base_prod_dbt, monkeypatch):
+    """#783 : chemin réel complet (XML → dbt → loaders → service → HTTP). La fixture C15 porte
+    nom, téléphone et adresse : rien n'en sort, sauf le code postal de l'installation."""
+    from electricore_client.models import EtatEnedis
+    from fastapi.testclient import TestClient
+
+    from electricore.api.main import app
+    from electricore.api.security import get_current_api_key
+
+    monkeypatch.setenv("DUCKDB__PATH", str(base_prod_dbt))
+    monkeypatch.setitem(app.dependency_overrides, get_current_api_key, lambda: "test-key")
+    client = TestClient(app)
+
+    cite = client.post("/perimetre/etat-enedis", json={"rsc": ["248912973"]})
+    non_cite = client.post("/perimetre/etat-enedis", json={"rsc": []})
+
+    assert (cite.status_code, non_cite.status_code) == (200, 200), cite.text
+    (contrat,) = EtatEnedis.model_validate(cite.json()).contrats
+    assert (contrat.connue, contrat.puissance_souscrite_kva, contrat.option_tarifaire) == (True, 6.0, "base")
+    assert contrat.statut_communication == "communicante"
+    (point,) = EtatEnedis.model_validate(non_cite.json()).points_sans_contrat
+    assert (point.ref_situation_contractuelle, point.code_postal) == ("248912973", "00000")
+    mois = cite.json()["mois"]
+    assert (mois["dernier_releve_r151"], mois["nb_communicants"]) == ("2024-04-05", 0)
+    for personnel in ("ANONYME", "Anonyme", "0600000000", "EXEMPLE", "LIGNE ADRESSE"):
+        assert personnel not in cite.text + non_cite.text

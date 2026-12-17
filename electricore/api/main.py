@@ -16,6 +16,7 @@ from electricore.api.routers import admin as admin_router
 from electricore.api.routers import affaires as affaires_router
 from electricore.api.routers import chronologie as chronologie_router
 from electricore.api.routers import declaration_cta as declaration_cta_router
+from electricore.api.routers import etat_enedis as etat_enedis_router
 from electricore.api.routers import facturation as facturation_router
 from electricore.api.routers import flux as flux_router
 from electricore.api.routers import ingestion as ingestion_router
@@ -173,6 +174,7 @@ app.include_router(turpe_variable_router.router)
 app.include_router(affaires_router.router)
 app.include_router(rsc_router.router)
 app.include_router(sorties_router.router)
+app.include_router(etat_enedis_router.router)
 app.include_router(provision_router.router)
 
 

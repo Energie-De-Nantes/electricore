@@ -5,15 +5,32 @@ les registres de taux régulés (CTA, Accise) sont les **vrais** CSV versionnés
 mois de test est passé (2025-03), donc les taux en vigueur y sont stables.
 """
 
-from datetime import datetime
+import asyncio
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import polars as pl
+import pytest
 
 from electricore.api.services import meta_periodes_service
 from electricore.core.builds.contexte_mensuel import ContexteMensuel
 
 PARIS = ZoneInfo("Europe/Paris")
+
+
+@pytest.fixture(autouse=True)
+def c15(monkeypatch) -> pl.DataFrame:
+    """Événements C15 derrière l'option du mois (#783) : RSC-1 passe de HP/HC à Base le 15 mars,
+    RSC-2 n'a pas d'option chez Enedis (compteur non communicant)."""
+    df = pl.DataFrame(
+        {
+            "ref_situation_contractuelle": ["RSC-1", "RSC-1", "RSC-2"],
+            "date_evenement": [datetime(2025, *j, 0, 1, tzinfo=PARIS) for j in ((1, 10), (3, 15), (1, 10))],
+            "option_tarifaire": ["hp_hc", "base", None],
+        }
+    )
+    monkeypatch.setattr(meta_periodes_service, "_charger_c15", lambda: df)
+    return df
 
 
 def _contexte_synthetique(releves_utilises: pl.LazyFrame | None = None) -> ContexteMensuel:
@@ -35,6 +52,7 @@ def _contexte_synthetique(releves_utilises: pl.LazyFrame | None = None) -> Conte
             "energie_base_kwh": [None, 420.0],
             "energie_hp_kwh": [312.4, None],
             "energie_hc_kwh": [145.2, None],
+            "ventilation_hp_hc_complete": [False, None],
             "turpe_fixe_eur": [10.0, 0.0],
             "turpe_variable_eur": [18.4, 22.0],
             "has_changement": [False, False],
@@ -109,6 +127,64 @@ def test_meta_periodes_expose_axes_statut(monkeypatch):
     lignes = df.sort("ref_situation_contractuelle")
     assert lignes["qualite"].to_list() == ["réelle", "incalculable"]
     assert lignes["statut_communication"].to_list() == ["communicante", "non_communicante"]
+
+
+def test_meta_periodes_expose_l_option_du_premier_jour_et_son_changement(monkeypatch):
+    """#783 : le mois se facture à l'option du 1er ; le changement et une ventilation HP/HC
+    incomplète sont dits, et la ligne reste un `PeriodeMeta` valide une fois sérialisée."""
+    import json
+
+    from electricore_client.models import PeriodeMeta
+
+    from electricore.api.serializers.jsonl import jsonl_response
+
+    monkeypatch.setattr(meta_periodes_service, "contexte_du_mois", lambda mois=None: _contexte_synthetique())
+    _, df = meta_periodes_service.meta_periodes("2025-03-01")
+
+    lignes = df.sort("ref_situation_contractuelle").drop("releves_utilises").to_dicts()
+    champs = (
+        "option_tarifaire",
+        "date_changement_option",
+        "nouvelle_option_tarifaire",
+        "ventilation_hp_hc_complete",
+    )
+    assert [tuple(ligne[c] for c in champs) for ligne in lignes] == [
+        ("hp_hc", date(2025, 3, 15), "base", False),
+        (None, None, None, None),
+    ]
+
+    reponse = jsonl_response(df, valider=PeriodeMeta.model_validate, headers={})
+
+    async def _corps() -> str:
+        return "".join([m if isinstance(m, str) else m.decode() async for m in reponse.body_iterator])
+
+    servies = [PeriodeMeta.model_validate(json.loads(ligne)) for ligne in asyncio.run(_corps()).splitlines()]
+    assert {p.date_changement_option for p in servies} == {"2025-03-15", None}
+
+
+def test_source_hash_sensible_a_un_changement_d_option(monkeypatch, c15):
+    monkeypatch.setattr(meta_periodes_service, "contexte_du_mois", lambda mois=None: _contexte_synthetique())
+    _, avant = meta_periodes_service.meta_periodes("2025-03-01", rsc=["RSC-1"])
+    monkeypatch.setattr(meta_periodes_service, "_charger_c15", lambda: c15.head(1))
+    _, apres = meta_periodes_service.meta_periodes("2025-03-01", rsc=["RSC-1"])
+    assert avant["source_hash"].item() != apres["source_hash"].item()
+
+
+def test_base_batie_avant_l_option_sert_encore_les_meta_periodes(monkeypatch, c15):
+    """Entre le déploiement et l'ingestion suivante : option vide et averti, pas de panne."""
+    monkeypatch.undo()
+    monkeypatch.setattr(meta_periodes_service, "contexte_du_mois", lambda mois=None: _contexte_synthetique())
+
+    class _Requete:
+        def collect(self):
+            return c15.drop("option_tarifaire")
+
+    avertissements = []
+    monkeypatch.setattr(meta_periodes_service, "c15", _Requete)
+    monkeypatch.setattr(meta_periodes_service.logger, "warning", avertissements.append)
+    _, df = meta_periodes_service.meta_periodes("2025-03-01")
+    assert df["option_tarifaire"].to_list() == [None, None]
+    assert "option_tarifaire" in avertissements[0]
 
 
 def test_meta_periodes_ajoute_cta_eur_et_taux_accise(monkeypatch):
@@ -236,6 +312,7 @@ def test_releves_utilises_expose_tous_les_cadrans_reels(monkeypatch):
             "energie_base_kwh": [None],
             "energie_hp_kwh": [None],
             "energie_hc_kwh": [None],
+            "ventilation_hp_hc_complete": [True],
             "turpe_fixe_eur": [50.0],
             "turpe_variable_eur": [120.0],
             "has_changement": [False],

@@ -1,4 +1,4 @@
-"""Garde-fou : les sorties du périmètre sont ERP-agnostiques (#632, ADR-0016/0052).
+"""Garde-fou : sorties du périmètre et état Enedis sont ERP-agnostiques (#632, #783, ADR-0016/0052).
 
 Le router et le service exposent une projection **electricore-native** du flux C15
 (événements de sortie RES/CFNS) et n'importent **rien** de `electricore.integrations` :
@@ -17,6 +17,8 @@ API_ROOT = Path(__file__).resolve().parents[2] / "electricore" / "api"
 MODULES = [
     API_ROOT / "routers" / "sorties.py",
     API_ROOT / "services" / "sorties_service.py",
+    API_ROOT / "routers" / "etat_enedis.py",
+    API_ROOT / "services" / "etat_enedis_service.py",
 ]
 
 
@@ -45,18 +47,18 @@ def test_sorties_n_importe_pas_integrations(module: Path) -> None:
     )
 
 
-def test_router_sorties_single_source_les_modeles() -> None:
+@pytest.mark.parametrize("nom", ["sorties.py", "etat_enedis.py"])
+def test_router_single_source_les_modeles(nom) -> None:
     """ADR-0043 : le router importe son modèle de `electricore_client`, plus aucune
     définition inline (`class SortiesRequest` dans le router)."""
-    router = API_ROOT / "routers" / "sorties.py"
+    router = API_ROOT / "routers" / nom
     imports = _absolute_imports(router)
     assert any(m == "electricore_client.models" or m.startswith("electricore_client") for m in imports), (
-        "Le router sorties doit importer ses modèles depuis electricore_client (single-source)."
+        f"Le router {nom} doit importer ses modèles depuis electricore_client (single-source)."
     )
 
     tree = ast.parse(router.read_text(encoding="utf-8"))
-    classes = {node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)}
-    inline = classes & {"SortiesRequest", "LigneSortie"}
+    inline = {node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)}
     assert not inline, (
         f"Modèles encore définis inline dans le router : {sorted(inline)} (déménager vers electricore_client)."
     )
