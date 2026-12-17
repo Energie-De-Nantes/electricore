@@ -330,6 +330,16 @@ _Éviter_ : rattrapage, remise à zéro.
 
 ---
 
+## État Enedis
+
+**État Enedis** (d'un contrat) :
+Ce qu'Enedis dit d'une *RSC* à une date : PDL, puissance, option tarifaire, entrée et sortie, segment, compteur, communication. C'est la **vérité terrain** : un ERP le recopie, il ne le corrige pas.
+_Éviter_ : constat, écart, conformité (rien n'est comparé) ; demande du client (ce qu'il voudrait, tant qu'Enedis ne l'a pas fait).
+
+**Point sans contrat** :
+RSC en service au *périmètre* que l'ERP n'a pas citée. Simple différence de listes : ElectriCore ne dit pas si c'est un oubli ou le point d'une autre entité.
+_Éviter_ : oubli, point orphelin.
+
 ## Rôles des dossiers
 
 Voir [ADR-0019](../../docs/adr/0019-roles-loaders-pipelines-builds-integrations.md) pour le cadre complet (règles d'import, garde-fou, alternatives écartées). Vocabulaire canonique :
