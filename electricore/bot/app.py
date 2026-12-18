@@ -9,7 +9,7 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler
 
 from electricore.api.config import settings
 from electricore.bot import surveillance
-from electricore.bot.handlers import facturation, flux, ingestion, perimetre, provision, start, taxes
+from electricore.bot.handlers import facturation, flux, ingestion, perimetre, provision, sante, start, taxes
 from electricore.bot.tasks import create_task
 
 
@@ -19,11 +19,20 @@ async def publier_menu(application: Application) -> None:
 
 
 async def demarrer(application: Application) -> None:
-    """post_init : menu natif + surveillances proactives — jobs d'ingestion (#157), péremption des taux (#186)."""
+    """post_init : menu natif + surveillance proactive des signalements (`GET /sante` à deux cadences, #790)."""
     await publier_menu(application)
     if settings.telegram_notify_chat_id:
-        create_task(surveillance.boucle_surveillance(application.bot, settings.telegram_notify_chat_id))
-        create_task(surveillance.boucle_peremption(application.bot, settings.telegram_notify_chat_id))
+        chat = settings.telegram_notify_chat_id
+        create_task(
+            surveillance.boucle_surveillance(
+                application.bot, chat, surveillance.lire_exploitation, surveillance.INTERVALLE_EXPLOITATION
+            )
+        )
+        create_task(
+            surveillance.boucle_surveillance(
+                application.bot, chat, surveillance.lire_donnee, surveillance.INTERVALLE_DONNEE
+            )
+        )
 
 
 def build_application(token: str) -> Application:
@@ -47,4 +56,6 @@ def build_application(token: str) -> Application:
     application.add_handler(CallbackQueryHandler(facturation.on_callback, pattern="^facturation:"))
     # Domaine /provision (#487) — estimation de provision des lissés (cold-start R67), DuckDB pur.
     application.add_handler(CommandHandler("provision", provision.cmd_provision))
+    # Domaine /sante (#790) — signalements du mois résumés par code, ERP-agnostique.
+    application.add_handler(CommandHandler("sante", sante.cmd_sante))
     return application

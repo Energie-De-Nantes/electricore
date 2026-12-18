@@ -17,6 +17,7 @@ class Sujet:
     mois: dt.date | None = None
     pdl: str | None = None
     flux: str | None = None
+    designation: str | None = None  # ce qui désigne le sujet hors des champs ci-dessus (job, taxe)
 
     def __post_init__(self) -> None:
         if self.type not in SUJETS:

@@ -9,7 +9,7 @@ Vocabulaire : [CONTEXT.md](CONTEXT.md). Décision de surface : [ADR-0022](../../
 
 ## Surface de commandes
 
-Six **domaines** métier + l'aide. Chaque domaine invoqué **sans argument ouvre un
+Sept **domaines** métier + l'aide. Chaque domaine invoqué **sans argument ouvre un
 clavier inline** (découvrable, zéro syntaxe) ; **avec arguments, il agit directement**
 (raccourci power-user). Le menu natif Telegram (☰) est publié au démarrage et
 adapté à l'instance.
@@ -22,6 +22,7 @@ adapté à l'instance.
 | `/taxes` | Accise ⁽ᵉʳᵖ⁾ · CTA (déclaration parc entier, ADR-0058) → trimestre (4 derniers + toutes périodes terminées) | `/taxes accise 2025-T1`, `/taxes cta` |
 | `/facturation` ⁽ᵉʳᵖ⁾ | Documents (choix du mois) · Check Odoo | `/facturation documents 2026-05-01`, `/facturation check` |
 | `/provision` | estimation de provision d'un lissé par PDL (kWh) | `/provision 12345678901234` |
+| `/sante` | signalements du mois résumés par code (ADR-0060) | `/sante` |
 | `/start`, `/help` | — | annonce l'instance servie et la surface |
 
 ⁽ᵉʳᵖ⁾ masqué du menu et dégradé proprement quand aucun ERP n'est configuré
@@ -38,19 +39,31 @@ Comportements notables :
 - **`reset` est retiré** de la surface (déprécié côté runner, alias de `resync`).
 - Les exports partent en **documents XLSX** dans le chat.
 
-## Alertes proactives
+## Santé et alertes proactives
 
-Si `BOT__NOTIFY_CHAT_ID` est défini, le bot surveille les jobs d'ingestion via l'API
-et pousse une alerte 🚨 quand un job passe à `failed` — **y compris ceux lancés
-par le scheduler** (supercronic). Pas d'alerte sur l'historique antérieur au
-démarrage, pas de doublon. Vide = désactivé.
+`/sante` lit `GET /sante` ([ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md))
+et résume les signalements du mois **par code**, avec leur compte ; le bot ne calcule
+rien. Les bornes manquantes (`borne_manquante`) sont groupées par date de borne : un
+groupe de **10 contrats ou plus** à la même date est un flux du mois pas encore reçu
+(compte + dernières dates R64/R151 reçues) ; en deçà, les contrats sont listés (cas
+isolés). Un code que le bot ne connaît pas s'affiche quand même (code + compte).
+Fonctionne sans ERP.
 
-Même canal pour la **péremption des taux régulés** (#186, ADR-0024) : un check
-quotidien compare la dernière entrée en vigueur de chaque fichier de taux aux
-rythmes attendus (heuristiques : TURPE au 1ᵉʳ août, Accise au 1ᵉʳ février et au 1ᵉʳ août,
-CTA sans rythme connu) et pousse un ⚠️ par jalon manqué — warning seulement,
-jamais d'auto-correction. Un changement hors calendrier passe sous le radar
-(Limites d'ADR-0024).
+Si `BOT__NOTIFY_CHAT_ID` est défini, le bot interroge `GET /sante` à **deux cadences** et
+annonce chaque signalement nouveau **une fois** (clé : code + sujet) :
+
+- **exploitation et référentiel, toutes les 60 s** (`?sujet=exploitation`, `?sujet=referentiel` :
+  l'API répond sans calculer le mois, même sur une base sans période) — un message chacun :
+  🚨 job d'ingestion en échec (mode, id court, fin de l'erreur), **y compris ceux lancés par
+  le scheduler** (supercronic) ; ⚠️ taux régulé présumé périmé (taxe, jalon manqué, dernière
+  entrée en vigueur, consigne propre à la taxe — heuristiques d'ADR-0024, warning seulement) ;
+- **donnée (bornes manquantes…), toutes les heures** (appel complet, qui recalcule le contexte
+  du mois en plusieurs secondes) — un seul récapitulatif par passage (compte par code, renvoi
+  vers `/sante`) : à l'arrivée d'un mois, des dizaines de bornes apparaissent d'un coup.
+
+Au démarrage, ce qui est déjà signalé est marqué vu sans annonce. Un envoi raté est
+retenté au passage suivant. Un signalement disparu puis revenu est ré-annoncé (un taux
+mis à jour puis de nouveau périmé l'année suivante). Vide = désactivé.
 
 ## Configuration
 
@@ -84,7 +97,7 @@ bot/
 ├── client.py          # client HTTP async vers l'API (X-API-Key)
 ├── format.py          # rendu HTML (escape) — parse_mode=HTML partout
 ├── livraison.py       # primitives etape()/envoyer_document() — remise d'un livrable (#174)
-├── surveillance.py    # alertes proactives (polling /ingestion/jobs, péremption des taux)
+├── surveillance.py    # alertes proactives (GET /sante à deux cadences, une annonce par signalement)
 ├── tasks.py           # tâches de fond (annulées au shutdown)
 └── handlers/          # un module par domaine de commande
     ├── start.py       # /start, /help — COMMANDES = source de vérité de la surface
@@ -93,7 +106,8 @@ bot/
     ├── perimetre.py
     ├── taxes.py
     ├── facturation.py
-    └── provision.py   # /provision — estimation de provision d'un lissé par PDL (#487, ADR-0048)
+    ├── provision.py   # /provision — estimation de provision d'un lissé par PDL (#487, ADR-0048)
+    └── sante.py       # /sante — signalements du mois résumés par code (#790, ADR-0060)
 ```
 
 Un seul poller Telegram par token : pour tester en local avec le token de prod,

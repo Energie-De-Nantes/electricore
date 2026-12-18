@@ -6,6 +6,7 @@ borne de facturation sans relevé apparié y est une ligne `releve_manquant`, sa
 """
 
 import datetime as dt
+from collections import OrderedDict
 from zoneinfo import ZoneInfo
 
 import polars as pl
@@ -15,7 +16,8 @@ from fastapi.testclient import TestClient
 
 from electricore.api.main import app
 from electricore.api.security import get_current_api_key
-from electricore.api.services import sante_service
+from electricore.api.services import ingestion_service, sante_service
+from electricore.core import peremption
 from electricore.core.builds.contexte_mensuel import ContexteMensuel
 from electricore.core.models.cadrans import CADRANS, col_index
 from electricore.core.pipelines.energie import pipeline_energie
@@ -113,6 +115,7 @@ def test_communicant_a_borne_manquante_signale(http, brancher):
                     "mois": "2026-11-01",
                     "pdl": None,
                     "flux": None,
+                    "designation": None,
                 },
                 "mesures": {
                     "date_borne": "2026-12-01",
@@ -188,3 +191,172 @@ def test_hors_legacy_et_versionne(http, brancher):
 
 def test_refuse_sans_api_key():
     assert TestClient(app).get("/sante").status_code == 401
+
+
+# --- Exploitation : jobs d'ingestion en échec (#789) ---
+
+
+@pytest.fixture(autouse=True)
+def registre_des_jobs(monkeypatch) -> OrderedDict:
+    """Registre des jobs vide : chaque test part sans job, quel que soit l'ordre des tests."""
+    registre = OrderedDict()
+    monkeypatch.setattr(ingestion_service, "_jobs", registre)
+    return registre
+
+
+@pytest.fixture
+def jobs(registre_des_jobs):
+    """Ajoute un job au registre."""
+    registre = registre_des_jobs
+
+    def _job(id: str, status: str, error: str | None = None) -> None:
+        registre[id] = ingestion_service.JobIngestion(
+            id=id,
+            mode="all",
+            status=ingestion_service.StatutIngestion(status),
+            started_at=dt.datetime(2026, 12, 3, 5, 30),
+            error=error,
+        )
+
+    return _job
+
+
+def test_job_en_echec_signale(http, brancher, jobs):
+    brancher(_contrat("RSC-1"))
+    jobs("job-1", "failed", error="début\n" + "x" * 2000 + "\nboom")
+
+    signalements = http.get("/sante", params={"code": "job_ingestion_en_echec"}).json()["signalements"]
+
+    assert len(signalements) == 1
+    s = signalements[0]
+    assert s["sujet"]["type"] == "exploitation"
+    assert s["mesures"]["job_id"] == "job-1"
+    assert s["mesures"]["mode"] == "all"
+    assert s["mesures"]["date"] == "2026-12-03T05:30:00"
+    assert s["mesures"]["erreur"].endswith("boom")
+    assert len(s["mesures"]["erreur"]) == 1000
+
+
+def test_seuls_les_jobs_en_echec_signales_chacun_son_sujet(client, brancher, jobs):
+    brancher(_contrat("RSC-1"))
+    jobs("job-1", "failed", error="boom")
+    jobs("job-2", "completed")
+    jobs("job-3", "running")
+    jobs("job-4", "failed", error="paf")
+
+    signalements = client.sante(sujet="exploitation").signalements
+
+    assert [(s.code, s.sujet.designation) for s in signalements] == [
+        ("job_ingestion_en_echec", "job-1"),
+        ("job_ingestion_en_echec", "job-4"),
+    ]
+
+
+# --- Référentiel : taux régulés présumés périmés (#789) ---
+
+
+@pytest.fixture(autouse=True)
+def registres_des_taux(monkeypatch):
+    """Dernière entrée en vigueur par taxe, à la place des CSV versionnés.
+
+    Par défaut tous à jour (entrés en vigueur aujourd'hui) : le verdict ne dépend pas de la
+    date où tourne la suite.
+    """
+
+    def _poser(derniers_starts: dict[str, dt.date]) -> None:
+        monkeypatch.setattr(peremption, "_derniers_starts_des_csv", lambda: derniers_starts)
+
+    _poser(dict.fromkeys(("TURPE", "Accise", "CTA"), dt.date.today()))
+    return _poser
+
+
+@pytest.mark.parametrize("dernier_start", [dt.date(2000, 1, 1), dt.date.today()])
+def test_taux_perime_dans_les_memes_cas_que_la_peremption_des_taxes(http, brancher, registres_des_taux, dernier_start):
+    brancher(_contrat("RSC-1"))
+    registres_des_taux({"TURPE": dernier_start, "Accise": dernier_start, "CTA": dernier_start})
+
+    attendus = http.get("/taxes/peremption").json()
+    signalements = http.get("/sante", params={"sujet": "referentiel"}).json()["signalements"]
+
+    assert [(s["code"], s["sujet"]["designation"], s["mesures"]) for s in signalements] == [
+        (
+            "taux_perime",
+            a["taxe"],
+            {
+                "taxe": a["taxe"],
+                "attendu_depuis": a["attendu_depuis"],
+                "dernier_start": a["dernier_start"],
+                "consigne": a["consigne"],
+            },
+        )
+        for a in attendus
+    ]
+    assert len(attendus) == (2 if dernier_start.year == 2000 else 0)
+
+
+# --- Les trois familles ensemble (#789) ---
+
+
+def test_filtre_par_sujet_separe_les_familles(client, brancher, jobs, registres_des_taux):
+    brancher(_contrat("RSC-1", recus=(True, True, False)))
+    jobs("job-1", "failed", error="boom")
+    registres_des_taux({"TURPE": dt.date(2000, 1, 1)})
+
+    def codes(**filtres) -> list[str]:
+        return [s.code for s in client.sante(**filtres).signalements]
+
+    assert codes() == ["borne_manquante", "job_ingestion_en_echec", "taux_perime"]
+    assert codes(sujet="contrat_mois") == ["borne_manquante"]
+    assert codes(sujet="exploitation") == ["job_ingestion_en_echec"]
+    assert codes(sujet="referentiel") == ["taux_perime"]
+    assert codes(code="taux_perime") == ["taux_perime"]
+
+
+def test_exploitation_et_referentiel_rendus_quel_que_soit_le_mois(client, brancher, jobs, registres_des_taux):
+    brancher(_contrat("RSC-1"))
+    jobs("job-1", "failed", error="boom")
+    registres_des_taux({"TURPE": dt.date(2000, 1, 1)})
+
+    assert [s.code for s in client.sante(mois="2020-01-01").signalements] == ["job_ingestion_en_echec", "taux_perime"]
+
+
+# --- Sujets qui ne dépendent pas du mois : pas de contexte calculé (#789) ---
+
+
+@pytest.fixture
+def base_sans_periode(monkeypatch):
+    """Le chargement du contexte échoue s'il est appelé : instance neuve, aucune période."""
+
+    def _charger(mois):
+        raise AssertionError("le contexte du mois ne doit pas être chargé")
+
+    monkeypatch.setattr(sante_service, "_charger", _charger)
+
+
+def test_exploitation_repond_sans_charger_le_contexte(http, base_sans_periode, jobs):
+    jobs("job-1", "failed", error="première ingestion ratée")
+
+    reponse = http.get("/sante", params={"sujet": "exploitation"})
+
+    assert reponse.status_code == 200
+    assert reponse.json()["mois"] is None
+    assert [s["code"] for s in reponse.json()["signalements"]] == ["job_ingestion_en_echec"]
+
+
+def test_referentiel_repond_sans_charger_le_contexte(client, base_sans_periode, registres_des_taux):
+    registres_des_taux({"Accise": dt.date(2000, 1, 1)})
+
+    sante = client.sante(sujet="referentiel")
+
+    assert sante.mois is None
+    assert [(s.code, s.sujet.designation) for s in sante.signalements] == [("taux_perime", "Accise")]
+
+
+def test_sans_filtre_une_base_sans_periode_reste_un_503(http, monkeypatch, jobs):
+    vide = pl.LazyFrame()
+    contexte = ContexteMensuel("None", vide, vide, vide, vide, pl.DataFrame())
+    monkeypatch.setattr(sante_service, "_charger", lambda mois: (contexte, {}))
+    jobs("job-1", "failed", error="boom")
+
+    assert http.get("/sante").status_code == 503
+    assert http.get("/sante", params={"sujet": "contrat_mois"}).status_code == 503

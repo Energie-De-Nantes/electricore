@@ -31,6 +31,7 @@ class Sujet(BaseModel):
     mois: date | None = None
     pdl: str | None = None
     flux: str | None = None
+    designation: str | None = None  # ce qui désigne le sujet hors des champs ci-dessus (job, taxe)
 
 
 class Signalement(BaseModel):
@@ -44,10 +45,14 @@ class Signalement(BaseModel):
 
 
 class Sante(BaseModel):
-    """Réponse de `GET /sante`. `signalements` vide : rien à signaler pour `mois`."""
+    """Réponse de `GET /sante`. `signalements` vide : rien à signaler pour `mois`.
+
+    `mois` vaut `None` quand le filtre `sujet` ne demandait que des sujets hors mois
+    (`exploitation`, `referentiel`) : aucun mois n'a été calculé.
+    """
 
     model_config = ConfigDict(extra="ignore")
 
     contract_version: int
-    mois: date
+    mois: date | None
     signalements: list[Signalement]
