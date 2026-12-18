@@ -31,6 +31,7 @@ class Sujet(BaseModel):
     mois: date | None = None
     pdl: str | None = None
     flux: str | None = None
+    designation: str | None = None  # ce qui désigne le sujet hors des champs ci-dessus (job, taxe)
 
 
 class Signalement(BaseModel):
