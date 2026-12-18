@@ -282,7 +282,12 @@ def test_taux_perime_dans_les_memes_cas_que_la_peremption_des_taxes(http, branch
         (
             "taux_perime",
             a["taxe"],
-            {"taxe": a["taxe"], "attendu_depuis": a["attendu_depuis"], "dernier_start": a["dernier_start"]},
+            {
+                "taxe": a["taxe"],
+                "attendu_depuis": a["attendu_depuis"],
+                "dernier_start": a["dernier_start"],
+                "consigne": a["consigne"],
+            },
         )
         for a in attendus
     ]
@@ -313,3 +318,45 @@ def test_exploitation_et_referentiel_rendus_quel_que_soit_le_mois(client, branch
     registres_des_taux({"TURPE": dt.date(2000, 1, 1)})
 
     assert [s.code for s in client.sante(mois="2020-01-01").signalements] == ["job_ingestion_en_echec", "taux_perime"]
+
+
+# --- Sujets qui ne dépendent pas du mois : pas de contexte calculé (#789) ---
+
+
+@pytest.fixture
+def base_sans_periode(monkeypatch):
+    """Le chargement du contexte échoue s'il est appelé : instance neuve, aucune période."""
+
+    def _charger(mois):
+        raise AssertionError("le contexte du mois ne doit pas être chargé")
+
+    monkeypatch.setattr(sante_service, "_charger", _charger)
+
+
+def test_exploitation_repond_sans_charger_le_contexte(http, base_sans_periode, jobs):
+    jobs("job-1", "failed", error="première ingestion ratée")
+
+    reponse = http.get("/sante", params={"sujet": "exploitation"})
+
+    assert reponse.status_code == 200
+    assert reponse.json()["mois"] is None
+    assert [s["code"] for s in reponse.json()["signalements"]] == ["job_ingestion_en_echec"]
+
+
+def test_referentiel_repond_sans_charger_le_contexte(client, base_sans_periode, registres_des_taux):
+    registres_des_taux({"Accise": dt.date(2000, 1, 1)})
+
+    sante = client.sante(sujet="referentiel")
+
+    assert sante.mois is None
+    assert [(s.code, s.sujet.designation) for s in sante.signalements] == [("taux_perime", "Accise")]
+
+
+def test_sans_filtre_une_base_sans_periode_reste_un_503(http, monkeypatch, jobs):
+    vide = pl.LazyFrame()
+    contexte = ContexteMensuel("None", vide, vide, vide, vide, pl.DataFrame())
+    monkeypatch.setattr(sante_service, "_charger", lambda mois: (contexte, {}))
+    jobs("job-1", "failed", error="boom")
+
+    assert http.get("/sante").status_code == 503
+    assert http.get("/sante", params={"sujet": "contrat_mois"}).status_code == 503
