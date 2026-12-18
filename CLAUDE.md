@@ -83,9 +83,9 @@ electricore/
 │
 ├── bot/                       # 🤖 Bot Telegram - UI opérationnelle (voir ADR-0010, ADR-0022)
 │   ├── app.py                 # Assemblage : application, menu natif, surveillance
-│   ├── handlers/              # Un module par domaine (/ingestion, /flux, /perimetre, /taxes, /facturation)
+│   ├── handlers/              # Un module par domaine (/ingestion, /flux, /perimetre, /taxes, /facturation, /provision, /sante)
 │   ├── auth.py                # @require_allowed (allowlist), @require_odoo (no-ERP)
-│   ├── surveillance.py        # Alertes proactives (échec de job d'ingestion)
+│   ├── surveillance.py        # Alertes proactives : signalements de GET /sante (jobs et taux 60 s, donnée 1 h)
 │   └── client.py              # Client HTTP async vers l'API
 │
 └── config/                    # ⚙️ Tariff rules (TURPE, Accise CSV files)

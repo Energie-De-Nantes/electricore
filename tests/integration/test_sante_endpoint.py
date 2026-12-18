@@ -5,6 +5,7 @@ vrai `pipeline_energie`, nourri d'une *Chronologie des relevés* à la forme du 
 borne de facturation sans relevé apparié y est une ligne `releve_manquant`, sans index.
 """
 
+import dataclasses
 import datetime as dt
 from collections import OrderedDict
 from zoneinfo import ZoneInfo
@@ -85,10 +86,16 @@ def brancher(monkeypatch):
             abonnements=vide,
             energie=pipeline_energie(pl.concat(contrats).lazy()),
             releves_utilises=vide,
-            facturation_mensuelle=pl.DataFrame(),
+            # Une méta-période en novembre : seul mois calculé.
+            facturation_mensuelle=pl.DataFrame({"debut": [BORNES[1]]}),
         )
         demandes: list[str | None] = []
-        monkeypatch.setattr(sante_service, "_charger", lambda mois: demandes.append(mois) or (contexte, dates))
+
+        def _charger(mois):
+            demandes.append(mois)
+            return dataclasses.replace(contexte, mois=mois or MOIS.isoformat()), dates
+
+        monkeypatch.setattr(sante_service, "_charger", _charger)
         monkeypatch.setattr(sante_service, "_audit_sequences", lambda: audit)
         return demandes
 
@@ -327,7 +334,22 @@ def test_exploitation_et_referentiel_rendus_quel_que_soit_le_mois(client, branch
     jobs("job-1", "failed", error="boom")
     registres_des_taux({"TURPE": dt.date(2000, 1, 1)})
 
-    assert [s.code for s in client.sante(mois="2020-01-01").signalements] == ["job_ingestion_en_echec", "taux_perime"]
+    assert [s.code for s in client.sante(mois="2026-11-15").signalements] == ["job_ingestion_en_echec", "taux_perime"]
+    assert [s.code for s in client.sante(mois="2020-01-01", sujet="exploitation").signalements] == [
+        "job_ingestion_en_echec"
+    ]
+
+
+@pytest.mark.parametrize("mois", ["2020-01-01", "2026-12-01", "2027-06-01"])
+def test_un_mois_sans_periode_calculee_est_un_503_pas_rien_a_signaler(http, brancher, mois):
+    """Antérieur aux données, courant ou futur : un mois sans période n'est pas un mois sain."""
+    brancher(_contrat("RSC-1"))
+
+    reponse = http.get("/sante", params={"mois": mois})
+
+    assert reponse.status_code == 503
+    assert reponse.headers["X-Error-Kind"] == "precondition"
+    assert "aucune période calculée pour ce mois" in reponse.json()["detail"]
 
 
 # --- Sujets qui ne dépendent pas du mois : pas de contexte calculé (#789) ---
@@ -360,6 +382,16 @@ def test_referentiel_repond_sans_charger_le_contexte(client, base_sans_periode, 
 
     assert sante.mois is None
     assert [(s.code, s.sujet.designation) for s in sante.signalements] == [("taux_perime", "Accise")]
+
+
+def test_flux_repond_sans_charger_le_contexte(http, base_sans_periode, monkeypatch):
+    monkeypatch.setattr(sante_service, "_audit_sequences", lambda: _audit(("R15", "R15|A|B", "trou", "00007")))
+
+    reponse = http.get("/sante", params={"sujet": "flux"})
+
+    assert reponse.status_code == 200
+    assert reponse.json()["mois"] is None
+    assert [s["code"] for s in reponse.json()["signalements"]] == ["sequence_manquante"]
 
 
 def test_sans_filtre_une_base_sans_periode_reste_un_503(http, monkeypatch, jobs):

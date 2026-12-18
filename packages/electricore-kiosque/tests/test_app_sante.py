@@ -11,19 +11,45 @@ import httpx
 import pytest
 from electricore_kiosque import helpers, sante
 
+_TROUS = [{"cle_sequence": "R151|GRD-TEST|0001", "sequences": "00003-00005"}]
+
 _REPONSE = {
     "contract_version": 1,
     "mois": "2026-11-01",
     "signalements": [
         {
             "code": "borne_manquante",
-            "sujet": {"type": "contrat_mois", "ref_situation_contractuelle": "RSC-1", "mois": "2026-11-01"},
-            "mesures": {"borne": "2026-12-01", "dernier_releve_r64": "2026-11-28"},
+            "sujet": {
+                "type": "contrat_mois",
+                "ref_situation_contractuelle": "RSC-1",
+                "mois": "2026-11-01",
+                "pdl": None,
+                "flux": None,
+                "designation": None,
+            },
+            "mesures": {
+                "date_borne": "2026-12-01",
+                "dernier_releve_r64": "2026-11-28",
+                "dernier_releve_r151": "2026-11-29",
+            },
         },
         {
-            "code": "sequence_trouee",
-            "sujet": {"type": "flux", "flux": "R151"},
-            "mesures": {"nb_trous": 3},
+            "code": "sequence_manquante",
+            "sujet": {
+                "type": "flux",
+                "ref_situation_contractuelle": None,
+                "mois": None,
+                "pdl": None,
+                "flux": "R151",
+                "designation": None,
+            },
+            "mesures": {"trous": _TROUS},
+        },
+        {
+            # Code volontairement inconnu : un code futur passe tel quel.
+            "code": "code_futur",
+            "sujet": {"type": "parc", "designation": "parc-test"},
+            "mesures": {"nb": 2},
         },
     ],
 }
@@ -58,12 +84,14 @@ def test_recuperer_sante_rend_le_mois_et_une_ligne_plate_par_signalement() -> No
     assert lignes[0]["code"] == "borne_manquante"
     assert lignes[0]["sujet"] == "contrat_mois"
     assert lignes[0]["ref_situation_contractuelle"] == "RSC-1"
-    assert lignes[0]["borne"] == "2026-12-01"
+    assert lignes[0]["date_borne"] == "2026-12-01"
+    assert lignes[0]["dernier_releve_r151"] == "2026-11-29"
     assert lignes[1]["flux"] == "R151"
-    assert lignes[1]["nb_trous"] == 3
+    assert lignes[1]["trous"] == _TROUS
+    assert (lignes[2]["code"], lignes[2]["designation"], lignes[2]["nb"]) == ("code_futur", "parc-test", 2)
     # Colonnes communes à toutes les lignes (table plate) : absent → None.
-    assert lignes[0].keys() == lignes[1].keys()
-    assert lignes[1]["borne"] is None
+    assert lignes[0].keys() == lignes[1].keys() == lignes[2].keys()
+    assert lignes[1]["date_borne"] is None
 
 
 # =============================================================================
@@ -72,7 +100,7 @@ def test_recuperer_sante_rend_le_mois_et_une_ligne_plate_par_signalement() -> No
 
 _LIGNES = [
     {"code": "borne_manquante", "sujet": "contrat_mois", "ref_situation_contractuelle": "RSC-1", "flux": None},
-    {"code": "sequence_trouee", "sujet": "flux", "ref_situation_contractuelle": None, "flux": "R151"},
+    {"code": "sequence_manquante", "sujet": "flux", "ref_situation_contractuelle": None, "flux": "R151"},
 ]
 
 
@@ -95,7 +123,7 @@ def test_notebook_affiche_les_signalements_du_mois(monkeypatch: pytest.MonkeyPat
     assert "2026-11-01" in texte
     assert "borne_manquante" in texte
     assert "RSC-1" in texte
-    assert "sequence_trouee" in texte
+    assert "sequence_manquante" in texte
 
 
 def test_notebook_rien_a_signaler(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -108,7 +136,7 @@ def test_notebook_rien_a_signaler(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_notebook_filtre_par_sujet(monkeypatch: pytest.MonkeyPatch) -> None:
     texte = _rendu(monkeypatch, filtre_sujet=_FakeWidget("flux"))
 
-    assert "sequence_trouee" in texte
+    assert "sequence_manquante" in texte
     assert "borne_manquante" not in texte
 
 
@@ -116,7 +144,7 @@ def test_notebook_filtre_par_code(monkeypatch: pytest.MonkeyPatch) -> None:
     texte = _rendu(monkeypatch, filtre_code=_FakeWidget("borne_manquante"))
 
     assert "borne_manquante" in texte
-    assert "sequence_trouee" not in texte
+    assert "sequence_manquante" not in texte
 
 
 def test_notebook_demande_le_mois_choisi(monkeypatch: pytest.MonkeyPatch) -> None:

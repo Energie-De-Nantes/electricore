@@ -9,9 +9,9 @@ Vocabulaire : [CONTEXT.md](CONTEXT.md). Décision de surface : [ADR-0022](../../
 
 ## Surface de commandes
 
-Sept **domaines** métier + l'aide. Chaque domaine invoqué **sans argument ouvre un
+Sept **domaines** métier + l'aide. Un domaine à clavier invoqué **sans argument ouvre un
 clavier inline** (découvrable, zéro syntaxe) ; **avec arguments, il agit directement**
-(raccourci power-user). Le menu natif Telegram (☰) est publié au démarrage et
+(raccourci power-user). `/sante` n'a pas de clavier : il répond directement. Le menu natif Telegram (☰) est publié au démarrage et
 adapté à l'instance.
 
 | Domaine | Clavier | Raccourcis |
@@ -22,7 +22,7 @@ adapté à l'instance.
 | `/taxes` | Accise ⁽ᵉʳᵖ⁾ · CTA (déclaration parc entier, ADR-0058) → trimestre (4 derniers + toutes périodes terminées) | `/taxes accise 2025-T1`, `/taxes cta` |
 | `/facturation` ⁽ᵉʳᵖ⁾ | Documents (choix du mois) · Check Odoo | `/facturation documents 2026-05-01`, `/facturation check` |
 | `/provision` | estimation de provision d'un lissé par PDL (kWh) | `/provision 12345678901234` |
-| `/sante` | signalements du mois résumés par code (ADR-0060) | `/sante` |
+| `/sante` | — (répond directement) : signalements du mois résumés par code (ADR-0060) | `/sante` |
 | `/start`, `/help` | — | annonce l'instance servie et la surface |
 
 ⁽ᵉʳᵖ⁾ masqué du menu et dégradé proprement quand aucun ERP n'est configuré
@@ -50,7 +50,9 @@ isolés). Un code que le bot ne connaît pas s'affiche quand même (code + compt
 Fonctionne sans ERP.
 
 Si `BOT__NOTIFY_CHAT_ID` est défini, le bot interroge `GET /sante` à **deux cadences** et
-annonce chaque signalement nouveau **une fois** (clé : code + sujet) :
+annonce chaque signalement nouveau **une fois**, puis de nouveau si ses mesures changent (un
+flux qui gagne un trou, un taux dont le jalon manqué avance). Exception : une borne manquante
+n'est pas ré-annoncée quand seules ses dates de dernier relevé bougent.
 
 - **exploitation et référentiel, toutes les 60 s** (`?sujet=exploitation`, `?sujet=referentiel` :
   l'API répond sans calculer le mois, même sur une base sans période) — un message chacun :

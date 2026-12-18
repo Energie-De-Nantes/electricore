@@ -19,8 +19,8 @@ with app.setup:
 def _():
     mo.md(
         "## Santé\n\n"
-        "Colle ta clé API : la liste des **signalements** du mois, des faits constatés "
-        "sur les données (un code, ce sur quoi il porte, les chiffres mesurés). "
+        "Colle ta clé API : la liste des **signalements** du mois sur les données, chacun "
+        "avec un code, ce sur quoi il porte et les chiffres mesurés. "
         "Aucun n'est plus grave qu'un autre : à toi de juger."
     )
     return

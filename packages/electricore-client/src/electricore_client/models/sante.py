@@ -48,7 +48,7 @@ class Sante(BaseModel):
     """Réponse de `GET /sante`. `signalements` vide : rien à signaler pour `mois`.
 
     `mois` vaut `None` quand le filtre `sujet` ne demandait que des sujets hors mois
-    (`exploitation`, `referentiel`) : aucun mois n'a été calculé.
+    (`exploitation`, `referentiel`, `flux`) : aucun mois n'a été calculé.
     """
 
     model_config = ConfigDict(extra="ignore")

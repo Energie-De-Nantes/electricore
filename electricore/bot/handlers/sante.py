@@ -16,6 +16,8 @@ from electricore.bot.format import escape
 # Au-delà, un groupe de bornes manquantes à la même date est un flux du mois pas encore
 # reçu : on le résume. En deçà, ce sont des cas isolés : on les liste.
 SEUIL_GROUPE = 10
+# Trous listés par flux ; au-delà, un compte.
+TROUS_AFFICHES = 3
 
 
 def _par(cle, elements):
@@ -44,6 +46,17 @@ def _bornes_manquantes(groupe: list[dict]) -> list[str]:
     return lignes
 
 
+def _sequences_manquantes(groupe: list[dict]) -> list[str]:
+    lignes = []
+    for s in groupe:
+        trous = s["mesures"]["trous"]
+        plages = [f"<code>{escape(t['cle_sequence'])}</code> {escape(t['sequences'])}" for t in trous[:TROUS_AFFICHES]]
+        if len(trous) > TROUS_AFFICHES:
+            plages.append(f"+ {len(trous) - TROUS_AFFICHES} autres")
+        lignes.append(f"  • {escape(s['sujet']['flux'])} : " + ", ".join(plages))
+    return lignes
+
+
 def formater_sante(corps: dict) -> str:
     """Texte HTML du résumé des signalements : un bloc par code, avec son compte."""
     lignes = [f"<b>Santé</b> — mois {escape(corps['mois'][:7])}"]
@@ -54,6 +67,8 @@ def formater_sante(corps: dict) -> str:
         lignes.append(f"\n<b>{escape(code)}</b> : {len(groupe)}")
         if code == "borne_manquante":
             lignes += _bornes_manquantes(groupe)
+        elif code == "sequence_manquante":
+            lignes += _sequences_manquantes(groupe)
         elif len(groupe) < SEUIL_GROUPE:
             lignes += [f"  • <code>{escape(_designation(s['sujet']))}</code>" for s in groupe]
     return "\n".join(lignes)

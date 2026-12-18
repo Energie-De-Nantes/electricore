@@ -21,7 +21,7 @@ Validation explicite en deux taps exigée avant une action coûteuse ou risquée
 Liste des commandes publiée à Telegram au démarrage du bot, adaptée à l'instance : les domaines dépendant d'un ERP (`/facturation`) sont masqués quand aucun ERP n'est configuré. `/taxes` reste servi (la CTA s'en passe, #746) : seule son action accise y est masquée et refusée.
 
 **Chat de notification** :
-Chat Telegram destinataire des alertes proactives du bot (signalements nouveaux de `GET /sante`, ADR-0060 : échec d'un job d'ingestion, y compris ceux lancés par le scheduler ; taux régulé présumé périmé ; récapitulatif des signalements de donnée), distinct des réponses aux commandes.
+Chat Telegram destinataire des alertes proactives du bot (signalements nouveaux, ADR-0060 : échec d'un job d'ingestion, y compris ceux lancés par le scheduler ; taux régulé présumé périmé ; récapitulatif des signalements de donnée), distinct des réponses aux commandes.
 
 **Allowlist Telegram** :
 Liste d'identifiants numériques Telegram autorisés à utiliser le bot, configurée via `BOT__ALLOWED_USERS`. Tout autre utilisateur reçoit `⛔ Accès refusé`. Pas de rôles ni de granularité.

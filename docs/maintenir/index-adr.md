@@ -87,6 +87,7 @@ deux thèmes quand la décision touche vraiment aux deux.
 - [ADR-0012 — API read-only sur Odoo](../adr/0012-api-read-only-odoo.md) — l'API n'écrit jamais dans Odoo ; toute écriture reste un acte humain via notebook.
 - [ADR-0022 — Surface du bot par domaines hybrides](../adr/0022-surface-bot-domaines-hybrides.md) — commandes organisées par domaine métier (ingestion, flux, périmètre, taxes, facturation).
 - [ADR-0027 — Odoo tire les méta-périodes](../adr/0027-endpoint-lecture-meta-periodes-odoo-tire.md) — voir aussi thème Facturation & taxes ci-dessus.
+- [ADR-0060 — Les signalements : des faits sans gravité ni mémoire](../adr/0060-signalements-faits-sans-gravite-ni-memoire.md) — `GET /sante`, méta-périodes, bot et Kiosque lisent les mêmes signalements ; le lecteur trie.
 
 ## Documentation & savoir
 

@@ -64,7 +64,10 @@ lancer. Deux réflexes le matin :
 
 - **Les alertes vous trouvent.** Si un job d'ingestion **échoue** (y compris le job
   nocturne), un 🚨 tombe automatiquement dans le chat d'alerte. Un taux régulé
-  probablement **périmé** déclenche un ⚠️. Pas d'alerte = rien de cassé.
+  probablement **périmé** déclenche un ⚠️. Les signalements sur la donnée (une borne de
+  facturation sans relevé, un trou dans les archives d'un flux) arrivent au plus une fois
+  par heure, en un seul récapitulatif ; le détail est dans `/sante`. Pas d'alerte = rien
+  de cassé.
 - **Vérifier la fraîcheur** d'une table : `/flux` puis 📊 sur la table → vous voyez le
   nombre de lignes et **la dernière date de donnée métier**. Pratique avant de
   facturer un mois : la donnée du mois est-elle bien arrivée ?
@@ -175,6 +178,7 @@ HC), la **couverture** disponible (✅ suffisante / ⚠️ insuffisante), la **q
 | `/taxes` | Accise ⁽ᵉʳᵖ⁾ · CTA → trimestre · Millésimes | `/taxes accise 2025-T1`, `/taxes cta` |
 | `/facturation` ⁽ᵉʳᵖ⁾ | 📑 Documents · 🔍 Check Odoo | `/facturation documents 2026-05-01`, `/facturation check` |
 | `/provision` | — | `/provision 12345678901234` |
+| `/sante` | signalements du mois, résumés par code | — |
 | `/start`, `/help` | aide + instance servie | — |
 
 ⁽ᵉʳᵖ⁾ masqué quand aucun Odoo n'est configuré.

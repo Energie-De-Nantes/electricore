@@ -6,20 +6,17 @@ le versionnage suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
-## [0.8.0] — 2026-12-18
-
-### Ajouté
-- `PeriodeMeta.signalements` (contrat v3 inchangé, champ additif, #787, ADR-0060) : les
-  signalements de `GET /sante` dont le sujet est ce contrat sur ce mois, `[]` quand rien.
-  Hors `source_hash` : l'ERP remplace le tableau à chaque tirage, même à empreinte inchangée.
-
 ## [0.7.0] — 2026-12-18
 
 ### Ajouté
 - Méthode `sante(mois, sujet, code)` : GET `/sante` (#786, ADR-0060). Rend les
   *signalements* du mois, des faits sans gravité ni mémoire : un code stable, un sujet
-  (liste fermée `TypeSujet`) et les chiffres mesurés. Premier code : `borne_manquante`.
+  (liste fermée `TypeSujet`) et les chiffres mesurés. Codes : `borne_manquante`,
+  `sequence_manquante`, `job_ingestion_en_echec`, `taux_perime`.
   Modèles `Sante`, `Signalement`, `Sujet` (contrat v1). Un code inconnu se désérialise.
+- `PeriodeMeta.signalements` (contrat v3 inchangé, champ additif, #787, ADR-0060) : les
+  signalements de `GET /sante` dont le sujet est ce contrat sur ce mois, `[]` quand rien.
+  Hors `source_hash` : l'ERP remplace le tableau à chaque tirage, même à empreinte inchangée.
 - Méthode `etat_enedis(rsc)` : POST `/perimetre/etat-enedis` (#783, ADR-0059). Un appel
   rend l'état Enedis de toutes les RSC de l'appelant, les points en service qu'il n'a pas
   cités et l'état du dernier mois révolu. Modèles `EtatEnedisRequest`, `EtatEnedis`,

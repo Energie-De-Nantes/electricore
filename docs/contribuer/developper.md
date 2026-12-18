@@ -222,6 +222,7 @@ que le writer DuckDB relâche le verrou.
 | `GET /releves` · `/info` · `.xlsx` · `.arrow` | Mart canonique des relevés (ADR-0029) |
 | `GET /perimetre/affaires` | Cockpit des affaires SGE ouvertes (X12/X13) |
 | **`POST /perimetre/etat-enedis`** | État Enedis des contrats d'un ERP, points sans contrat, état du mois ([contrat](../contrat-etat-enedis.md)) |
+| **`GET /sante`** | Signalements du mois : faits sans gravité ni mémoire ([contrat](../contrat-sante.md), [ADR-0060](../adr/0060-signalements-faits-sans-gravite-ni-memoire.md)) |
 | `POST /ingestion/run` · `GET /ingestion/jobs` · `/jobs/{id}` | Déclencher et suivre les jobs d'ingestion |
 | `GET /taxes/millesimes` · `/peremption` | Millésimes et péremption des taux régulés (sans ERP) |
 | `GET /taxes/cta/declaration.{arrow,xlsx}` | Déclaration CTA parc entier, avec empreintes ([ADR-0058](../adr/0058-declaration-taxe-nouvelle-architecture.md)) — *sans Odoo* |

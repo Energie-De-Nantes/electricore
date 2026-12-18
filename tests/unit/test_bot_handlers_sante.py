@@ -65,6 +65,24 @@ def test_les_petits_groupes_des_autres_codes_listent_leur_sujet():
     assert "job-abc" in texte and "TURPE" in texte
 
 
+def _flux(flux: str, *sequences: str) -> dict:
+    return {
+        "code": "sequence_manquante",
+        "sujet": {"type": "flux", "flux": flux},
+        "mesures": {"trous": [{"cle_sequence": f"{flux}|GRD-TEST|0001", "sequences": s} for s in sequences]},
+    }
+
+
+def test_les_sequences_manquantes_listent_leurs_plages_par_flux_tronquees_au_dela_de_quelques_trous():
+    beaucoup = [f"{i:05d}" for i in range(1, 20, 2)]
+
+    texte = handlers_sante.formater_sante(_corps([_flux("R15", "00003-00005"), _flux("X12", *beaucoup)]))
+
+    assert "R15" in texte and "00003-00005" in texte and "R15|GRD-TEST|0001" in texte
+    assert beaucoup[0] in texte and beaucoup[-1] not in texte
+    assert "7 autres" in texte
+
+
 class FakeClient:
     def __init__(self, corps: dict | None = None, erreur: Exception | None = None):
         self._corps, self._erreur = corps, erreur

@@ -11,7 +11,7 @@ import polars as pl
 from electricore_client.models import CONTRAT_VERSION_SANTE
 
 from electricore.api.services import ingestion_service
-from electricore.api.services.etat_enedis_service import _base_incomplete
+from electricore.api.services.etat_enedis_service import _PARIS, _base_incomplete
 from electricore.core.builds.contexte_mensuel import ContexteMensuel, contexte_du_mois
 from electricore.core.loaders import audit_sequences, dernieres_dates_releves
 from electricore.core.peremption import avertissements_peremption
@@ -48,7 +48,7 @@ def job_ingestion_en_echec() -> list[Signalement]:
 
 
 def taux_perime() -> list[Signalement]:
-    """Un signalement par taux régulé présumé périmé, à la date du jour (check de `GET /taxes/peremption`)."""
+    """Un signalement par taux régulé présumé périmé, au jour de Paris (vérification de `GET /taxes/peremption`)."""
     return [
         Signalement(
             code="taux_perime",
@@ -60,22 +60,22 @@ def taux_perime() -> list[Signalement]:
                 "consigne": a.consigne,
             },
         )
-        for a in avertissements_peremption(dt.date.today())
+        for a in avertissements_peremption(dt.datetime.now(_PARIS).date())
     ]
 
 
-SUJETS_SANS_MOIS = ("exploitation", "referentiel")
+SUJETS_SANS_MOIS = ("exploitation", "referentiel", "flux")
 
 
 def _audit_sequences() -> pl.DataFrame:
     """Vue d'audit des séquences Enedis (seam IO).
 
-    Absente tant que toutes ses tables brutes n'ont pas atterri (`construire_dbt()`) :
-    rien à lire, donc aucun trou à signaler.
+    Absente (ou base absente) tant que toutes ses tables brutes n'ont pas atterri
+    (`construire_dbt()`) : rien à lire, donc aucun trou à signaler.
     """
     try:
         return audit_sequences().collect()
-    except duckdb.CatalogException:
+    except (duckdb.CatalogException, FileNotFoundError):
         return pl.DataFrame(schema=["flux", "cle_sequence", "type_anomalie", "seq_ou_plage"])
 
 
@@ -87,20 +87,27 @@ def sante(mois: dt.date | None = None, sujet: str | None = None, code: str | Non
             est dans `SUJETS_SANS_MOIS` : rien n'est chargé et l'enveloppe porte `mois=None`.
 
     Raises:
-        HTTPException: aucun mois disponible (503 `precondition`) : pas de « rien à signaler »
-            sur une base sans période.
+        HTTPException: aucune période calculée pour le mois (503 `precondition`) : pas de
+            « rien à signaler » sur une base sans période ni sur un mois hors des données.
     """
-    # Exploitation et référentiel ne dépendent pas du mois : rendus quel que soit `mois`, et sans
-    # charger le contexte quand le filtre ne demande qu'eux (`mois` de l'enveloppe → `None`).
+    # Exploitation, référentiel et flux ne dépendent pas du mois : rendus quel que soit `mois`, et
+    # sans charger le contexte quand le filtre ne demande qu'eux (`mois` de l'enveloppe → `None`).
     trouves = job_ingestion_en_echec() + taux_perime()
     mois_calcule = None
     if sujet not in SUJETS_SANS_MOIS:
         contexte, dernieres_dates = _charger(mois.replace(day=1).isoformat() if mois else None)
-        if contexte.mois == "None":  # `charger()` rend `str(None)` quand aucune période n'existe
-            raise _base_incomplete("aucune période calculée")
         mois_calcule = contexte.mois
+        # `charger()` rend `str(None)` quand aucune période n'existe ; un mois demandé peut n'en avoir aucune.
+        if (
+            mois_calcule == "None"
+            or contexte.facturation_mensuelle.filter(
+                pl.col("debut").dt.truncate("1mo").dt.date() == dt.date.fromisoformat(mois_calcule)
+            ).is_empty()
+        ):
+            raise _base_incomplete("aucune période calculée pour ce mois")
         trouves = signalements(contexte, dernieres_dates) + trouves
-        trouves += sequence_manquante(_audit_sequences())  # sujet flux : rendu quel que soit `mois`
+    if sujet in (None, "flux"):
+        trouves += sequence_manquante(_audit_sequences())
     return {
         "contract_version": CONTRAT_VERSION_SANTE,
         "mois": mois_calcule,

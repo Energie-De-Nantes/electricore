@@ -1,8 +1,10 @@
 """Les vérifications de donnée et leur liste (ADR-0060).
 
-Une vérification est une fonction pure : elle reçoit ce que le service a lu (contexte du
-mois, dernière date de relevé par source) et rend des signalements, aucun quand tout va bien.
-En ajouter une : écrire la fonction, l'inscrire dans `VERIFICATIONS`.
+Une vérification est une fonction pure : elle reçoit ce que le service a lu et rend des
+signalements, aucun quand tout va bien. `VERIFICATIONS` liste celles qui prennent le contexte
+du mois et la dernière date de relevé par source ; en ajouter une : écrire la fonction,
+l'inscrire dans `VERIFICATIONS`. `sequence_manquante` n'y est pas : elle lit la vue d'audit
+des séquences, pas le mois, et le service l'appelle directement.
 """
 
 import datetime as dt

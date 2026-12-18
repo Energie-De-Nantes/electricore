@@ -1,7 +1,8 @@
 """Tests de la surveillance (`electricore/bot/surveillance.py`) — #157, #186, #790.
 
 Le bot lit les signalements de `GET /sante` (pur client HTTP, ADR-0060) et annonce
-dans le chat de notification chaque signalement nouveau, une fois (clé : code + sujet).
+dans le chat de notification chaque signalement nouveau, une fois, puis de nouveau si ses
+mesures changent (sauf `contrat_mois`).
 L'amorçage au démarrage est silencieux ; un envoi raté est retenté.
 """
 
@@ -223,3 +224,51 @@ def test_les_deux_lectures_ne_se_recouvrent_pas():
     textes = [t for _, t in bot.messages]
     assert len(textes) == 3
     assert sum("borne_manquante" in t for t in textes) == 1 and not any("🚨" in t for t in textes[2:])
+
+
+# --- Mesures qui changent : ré-annonce, sauf contrat_mois (dates de dernier relevé quotidiennes) ---
+
+
+def test_un_taux_perime_dont_l_echeance_change_est_reannonce():
+    bot = FakeBot()
+    client = FakeClient([_TAUX_TURPE])
+    vus: set = set()
+
+    _verifier(bot, client, vus)
+    client.signalements = [{**_TAUX_TURPE, "mesures": {**_TAUX_TURPE["mesures"], "attendu_depuis": "2027-02-01"}}]
+    _verifier(bot, client, vus)
+
+    assert len(bot.messages) == 2 and "2027-02-01" in bot.messages[-1][1]
+
+
+def _flux(*sequences: str) -> dict:
+    return {
+        "code": "sequence_manquante",
+        "sujet": {"type": "flux", "flux": "R15"},
+        "mesures": {"trous": [{"cle_sequence": "R15|GRD-TEST|0001", "sequences": s} for s in sequences]},
+    }
+
+
+def test_un_flux_deja_signale_qui_gagne_un_trou_reapparait_au_recapitulatif():
+    bot = FakeBot()
+    client = FakeClient([_flux("00003")])
+    vus: set = set()
+
+    _verifier(bot, client, vus, lire=surveillance.lire_donnee)
+    client.signalements = [_flux("00003", "00007")]
+    _verifier(bot, client, vus, lire=surveillance.lire_donnee)
+
+    assert len(bot.messages) == 2 and "sequence_manquante" in bot.messages[-1][1]
+
+
+def test_une_borne_manquante_dont_seuls_les_derniers_releves_bougent_n_est_pas_reannoncee():
+    bot = FakeBot()
+    client = FakeClient([_borne("RSC-1")])
+    vus: set = set()
+
+    _verifier(bot, client, vus, lire=surveillance.lire_donnee)
+    borne = _borne("RSC-1")
+    client.signalements = [{**borne, "mesures": {**borne["mesures"], "dernier_releve_r64": "2026-11-30"}}]
+    _verifier(bot, client, vus, lire=surveillance.lire_donnee)
+
+    assert len(bot.messages) == 1

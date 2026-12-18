@@ -2,13 +2,14 @@
 
 Le bot reste pur client HTTP et ne calcule rien : il interroge `GET /sante` à deux cadences
 et pousse dans le chat de notification (`BOT__NOTIFY_CHAT_ID`) chaque signalement nouveau,
-une fois (clé : code + sujet). Lecture rapide (`lire_exploitation`) : jobs d'ingestion en
+une fois, puis de nouveau si ses mesures changent (sauf `contrat_mois`, voir `_cle`). Lecture rapide (`lire_exploitation`) : jobs d'ingestion en
 échec (#157), taux régulés présumés périmés (#186), sans calcul du mois. Lecture lente
 (`lire_donnee`) : vérifications de donnée, en un récapitulatif. L'amorçage au démarrage est
 silencieux ; un envoi raté est retenté au passage suivant.
 """
 
 import asyncio
+import json
 import logging
 from collections import Counter
 
@@ -28,8 +29,15 @@ _ANNONCES_UNITAIRES = frozenset({"exploitation", "referentiel"})
 
 
 def _cle(signalement: dict) -> tuple:
-    """Identité d'un signalement : (code, sujet) — ADR-0060."""
-    return signalement["code"], tuple(sorted(signalement["sujet"].items()))
+    """Ce qui a été annoncé : (code, sujet, mesures), pour ré-annoncer un changement réel.
+
+    Sauf `contrat_mois` : (code, sujet) seul, ses mesures portent les dates de dernier relevé,
+    qui bougent chaque jour.
+    """
+    cle = signalement["code"], tuple(sorted(signalement["sujet"].items()))
+    if signalement["sujet"]["type"] == "contrat_mois":
+        return cle
+    return (*cle, json.dumps(signalement["mesures"], sort_keys=True, default=str))
 
 
 async def lire_exploitation(client: ElectriCoreClient) -> list[dict]:

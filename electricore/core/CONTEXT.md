@@ -349,7 +349,7 @@ Question posée à ce qu'ElectriCore sait déjà (flux reçus, relevés, périod
 _Éviter_ : contrôle (collision avec les contrôles de facturation de l'ERP), test, règle.
 
 **Signalement** :
-Fait rendu par une *vérification* quand elle trouve quelque chose : un **code** stable qui dit quoi (`borne_manquante`), un **sujet** qui dit sur quoi, et les **chiffres mesurés**. Il ne porte **aucune gravité** : retenir une facture, alerter ou ignorer est le tri de celui qui le lit ([ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)). Un signalement n'existe que tant que sa cause existe ; « déjà vu » et « déjà traité » appartiennent au lecteur. Son identité est le couple (code, sujet). L'*anomalie de communication* est un signalement parmi d'autres.
+Fait rendu par une *vérification* quand elle trouve quelque chose : un **code** stable qui dit quoi (`borne_manquante`), un **sujet** qui dit sur quoi, et les **chiffres mesurés**. Il ne porte **aucune gravité** : retenir une facture, alerter ou ignorer est le tri de celui qui le lit ([ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)). Un signalement n'existe que tant que sa cause existe ; « déjà vu » et « déjà traité » appartiennent au lecteur. Son identité est le couple (code, sujet). La *borne manquante* couvre la forme 1 de l'*anomalie de communication*.
 _Éviter_ : anomalie (juge, et déjà pris), alerte (c'est ce qu'un lecteur en fait : alerte d'une Période dans l'ERP, alerte du bot), constat, écart ; confondre avec un état (`qualite`, `statut_communication` : toujours présents, une valeur par méta-période, ce ne sont pas des signalements).
 
 **Sujet** (d'un signalement) :
@@ -360,7 +360,7 @@ Ce sur quoi porte le signalement, dans une liste fermée : un **flux**, un **poi
 _Éviter_ : index de fin de mois manquant (la borne de début compte aussi), relevé manquant (c'est le fait brut d'une borne ; le signalement ne porte que sur les communicants).
 
 **Séquence manquante** (code `sequence_manquante`) :
-*Signalement* sur un flux : la vue d'audit des séquences (#645) y voit au moins un trou, un numéro d'archive absent entre deux numéros reçus d'une même clé de séquence. Un seul signalement par flux, qui liste ses trous (clé de séquence, numéro ou plage manquants). Il ne dépend pas du mois : rendu quel que soit le mois demandé.
+*Signalement* sur un flux : il y manque au moins une archive, un numéro absent entre deux numéros reçus d'une même clé de séquence. Un seul signalement par flux, qui liste ses trous (clé de séquence, numéro ou plage manquants). Il ne dépend pas du mois : rendu quel que soit le mois demandé.
 
 ## Rôles des dossiers
 

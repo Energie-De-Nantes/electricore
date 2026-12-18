@@ -175,7 +175,7 @@ relevé apparié ; `mesures.date_borne`, `dernier_releve_r64`, `dernier_releve_r
 "signalements": [
   {
     "code": "borne_manquante",
-    "sujet": { "type": "contrat_mois", "ref_situation_contractuelle": "RSC-A", "mois": "2025-03-01", "pdl": null, "flux": null },
+    "sujet": { "type": "contrat_mois", "ref_situation_contractuelle": "RSC-A", "mois": "2025-03-01", "pdl": null, "flux": null, "designation": null },
     "mesures": { "date_borne": "2025-04-01", "dernier_releve_r64": "2025-03-29", "dernier_releve_r151": "2025-03-30" }
   }
 ]
@@ -184,8 +184,7 @@ relevé apparié ; `mesures.date_borne`, `dernier_releve_r64`, `dernier_releve_r
 **Hors empreinte.** Le tableau n'entre pas dans `source_hash` : un signalement qui apparaît
 ou disparaît ne fait pas croire qu'un fait facturable a changé. Conséquence côté ERP : il
 **remplace le tableau à chaque tirage, sans condition**, même quand `source_hash` est
-inchangé. Ajout
-additif : `contract_version` reste `3`.
+inchangé. Ajout additif : `contract_version` reste `3`.
 
 #### Pourquoi un taux pour l'accise mais des montants pour le reste
 
