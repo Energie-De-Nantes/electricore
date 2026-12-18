@@ -25,7 +25,7 @@ smoke_kiosque_sert() {
     local port="${SMOKE_KIOSQUE_PORT:-18765}"
     local cid
     cid=$("$DOCKER_BIN" run -d --rm \
-        -e KIOSQUE__APPS=exports,declaration-cta \
+        -e KIOSQUE__APPS=exports,declaration-cta,sante \
         -e KIOSQUE__TITRE=Smoke \
         -e KIOSQUE__API_URL=http://smoke.invalid \
         -p "${port}:8765" \
@@ -43,7 +43,7 @@ smoke_kiosque_sert() {
     # Accueil servi → chaque app montée doit répondre aussi (pas seulement démarrer).
     if [[ "$rc" -eq 0 ]]; then
         local app
-        for app in exports declaration-cta; do
+        for app in exports declaration-cta sante; do
             "$CURL_BIN" -sf -o /dev/null "http://127.0.0.1:${port}/${app}" || rc=1
         done
     fi

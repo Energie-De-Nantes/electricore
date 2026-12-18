@@ -23,6 +23,26 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   inchangé, mais **tous les `source_hash` changent une fois** : un ERP qui relit un mois déjà
   tiré le verra comme modifié.
 - `flux_c15` porte `formule_tarifaire_fournisseur` et `code_postal`.
+- **`GET /sante`** (#786, #788, #789, ADR-0060) : les *signalements* du mois, des faits sans
+  gravité ni mémoire, recalculés à chaque appel : un code (`borne_manquante`,
+  `sequence_manquante`, `job_ingestion_en_echec`, `taux_perime`), un sujet, les chiffres
+  mesurés. L'ERP trie ; un code qu'il ne connaît pas reste un fait à montrer. Filtres `mois`,
+  `sujet`, `code`. 503 quand le mois n'a aucune période calculée, plutôt qu'un faux « rien à
+  signaler » ; `?sujet=exploitation`, `referentiel` ou `flux` répondent même sans période.
+- **Méta-périodes : tableau `signalements`** (#787) : les signalements du contrat sur le mois,
+  **hors `source_hash`**. Champ additif, contrat v3 inchangé ; l'ERP remplace le tableau à
+  chaque tirage, même à empreinte inchangée.
+- **Bot : commande `/sante`** (#790) : les signalements du mois résumés par code, sans ERP.
+- **App Kiosque « santé »** (#791) : la liste des signalements d'un mois, filtrable par sujet
+  et par code, exportable.
+
+### 🔄 Modifié
+
+- **Surveillance du bot refondue sur `GET /sante`** (#790) : jobs d'ingestion en échec et taux
+  périmés vérifiés toutes les 60 s, un message chacun ; signalements de donnée toutes les
+  heures, en un seul récapitulatif. Au démarrage, l'existant est marqué vu sans annonce. Un
+  signalement est ré-annoncé quand ses chiffres changent (sauf les bornes manquantes, dont
+  seules les dates de dernier relevé bougent chaque jour).
 
 ## [3.10.0] - 2026-12-16
 

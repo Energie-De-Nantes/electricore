@@ -15,6 +15,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from .sante import Signalement
+
 # Version du contrat (cf. meta_periodes_service.CONTRAT_VERSION). Source unique.
 CONTRAT_VERSION_META_PERIODES = 3
 
@@ -103,6 +105,10 @@ class PeriodeMeta(BaseModel):
 
     # Trace d'index légale (ADR-0038) — imbriquée, requise (peut être vide).
     releves_utilises: list[ObjetReleve] = []
+
+    # Signalements du contrat sur ce mois (#787, ADR-0060) — HORS `source_hash` : l'ERP
+    # remplace le tableau à chaque tirage, même à empreinte inchangée. Vide quand rien.
+    signalements: list[Signalement] = []
 
     # Intégrité de contenu (ADR-0027/0038) — requise.
     source_hash: str

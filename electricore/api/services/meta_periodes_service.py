@@ -11,11 +11,14 @@ facturé, possédé par l'ERP — pas d'`accise_eur` ici). ERP-agnostique : aucu
 `integrations/odoo` (ADR-0016). L'intégrité (`source_hash`) arrive en #229.
 """
 
+import dataclasses
+import datetime as dt
 import logging
 
 import polars as pl
 
 from electricore.api.serializers import empreinte_contenu
+from electricore.api.services import sante_service
 from electricore.core.builds.contexte_mensuel import contexte_du_mois
 from electricore.core.loaders import c15
 from electricore.core.models.cadrans import CADRANS, col_index, famille_cadrans
@@ -190,6 +193,16 @@ def _charger_c15() -> pl.DataFrame:
     return df
 
 
+def _signalements_par_rsc(contexte) -> dict[str, list[dict]]:
+    """Signalements `contrat_mois` du mois, par RSC — le chemin de `GET /sante` (#787, ADR-0060)."""
+    mois = dt.date.fromisoformat(contexte.mois)
+    par_rsc: dict[str, list[dict]] = {}
+    for s in sante_service.signalements(contexte, sante_service._dernieres_dates()):
+        if s.sujet.type == "contrat_mois" and s.sujet.mois == mois:
+            par_rsc.setdefault(s.sujet.ref_situation_contractuelle, []).append(dataclasses.asdict(s))
+    return par_rsc
+
+
 def meta_periodes(mois: str | None = None, rsc: list[str] | None = None) -> tuple[str, pl.DataFrame]:
     """Méta-périodes du mois cible, projetées sur le contrat v1.
 
@@ -233,4 +246,10 @@ def meta_periodes(mois: str | None = None, rsc: list[str] | None = None) -> tupl
     # (reset compteur, correction ±k aux deux bornes). Outille l'upsert non destructif
     # côté Odoo : skip-si-inchangé + détection de dérive sous verrou (ADR-0027/0038).
     hash_source = empreinte_contenu(df, [*COLONNES_CONTRAT, "releves_utilises"])
-    return contexte.mois, df.with_columns(hash_source.alias("source_hash"))
+    df = df.with_columns(hash_source.alias("source_hash"))
+
+    # Signalements du contrat sur le mois (#787, ADR-0060) : ajoutés APRÈS l'empreinte, donc
+    # hors `source_hash` — un signalement qui va et vient n'est pas un fait facturable qui change.
+    par_rsc = _signalements_par_rsc(contexte)
+    signalements = [par_rsc.get(rsc, []) for rsc in df["ref_situation_contractuelle"]]
+    return contexte.mois, df.with_columns(pl.Series("signalements", signalements, dtype=pl.Object))

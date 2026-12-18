@@ -25,6 +25,7 @@ from electricore.api.routers import prestations as prestations_router
 from electricore.api.routers import provision as provision_router
 from electricore.api.routers import releves as releves_router
 from electricore.api.routers import rsc as rsc_router
+from electricore.api.routers import sante as sante_router
 from electricore.api.routers import sorties as sorties_router
 from electricore.api.routers import taxes as taxes_router
 from electricore.api.routers import turpe_variable as turpe_variable_router
@@ -132,6 +133,11 @@ app = FastAPI(
             "description": "Estimation de provision des lissés en kWh (cold-start R67, ADR-0048 ; "
             "authentification requise)",
         },
+        {
+            "name": "sante",
+            "description": "Signalements : faits rendus par les vérifications, sans gravité ni mémoire "
+            "(ADR-0060 ; authentification requise)",
+        },
     ],
 )
 
@@ -176,6 +182,7 @@ app.include_router(rsc_router.router)
 app.include_router(sorties_router.router)
 app.include_router(etat_enedis_router.router)
 app.include_router(provision_router.router)
+app.include_router(sante_router.router)
 
 
 # OpenAPI 3.2.0 : décrit les *sequential media types* (NDJSON) via `itemSchema` — les flux JSONL

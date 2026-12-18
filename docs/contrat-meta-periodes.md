@@ -1,5 +1,5 @@
 ---
-fraicheur: 2026-07-08
+fraicheur: 2026-12-18
 ---
 
 # Contrat — endpoint de lecture des méta-périodes
@@ -82,6 +82,7 @@ GET /facturation/meta-periodes?mois=YYYY-MM-DD&rsc=RSC-A&rsc=RSC-B&limit=500&off
           "index_hc_kwh": 645
         }
       ],
+      "signalements": [],
       "source_hash": "9f2b1c7d4e5a6b08"
     }
   ]
@@ -129,6 +130,7 @@ porte deux lignes.
 | `qualite` | `str` | — | **oui** | Qualité de l'énergie du mois (ADR-0033), rollup *pire-gagne* : `réelle` / `estimée` / `incalculable`. |
 | `statut_communication` | `str` | — | **oui** | Voie de communication du mois (ADR-0036) : `communicante` / `non_communicante`. |
 | `releves_utilises` | `array` | — | non | **Trace d'index légale** (ADR-0038) : relevés bornant le mois (cf. *Relevés utilisés*). `[]` si `qualite = incalculable`. |
+| `signalements` | `array` | — | non | Signalements dont le sujet est ce contrat sur ce mois (cf. *Signalements*). `[]` quand rien. **Hors `source_hash`.** |
 | `source_hash` | `str` (hex) | — | non | Empreinte de contenu de la ligne **et de `releves_utilises`** (cf. *Upsert non destructif*). |
 
 #### Bloc imbriqué `releves_utilises` (trace d'index légale, ADR-0038)
@@ -161,6 +163,29 @@ mois constant** (reset compteur, correction ±k aux deux bornes, calendrier corr
 rétroactivement). C'est ce qui rend `source_hash` = *déclencheur* + `releve_id` = *reprise*
 fidèle à la promesse de régularisation.
 
+#### Tableau `signalements` (santé, ADR-0060)
+
+Les signalements de `GET /sante` dont le sujet est `contrat_mois` pour **cette RSC et ce
+mois**, sous la même forme (`code`, `sujet`, `mesures`). Un signalement est un fait, sans
+gravité ni mémoire : l'ERP décide quoi en faire, et un `code` qu'il ne connaît pas reste un
+fait à montrer. Premier code : `borne_manquante` (une borne de facturation du mois sans
+relevé apparié ; `mesures.date_borne`, `dernier_releve_r64`, `dernier_releve_r151`).
+
+```json
+"signalements": [
+  {
+    "code": "borne_manquante",
+    "sujet": { "type": "contrat_mois", "ref_situation_contractuelle": "RSC-A", "mois": "2025-03-01", "pdl": null, "flux": null, "designation": null },
+    "mesures": { "date_borne": "2025-04-01", "dernier_releve_r64": "2025-03-29", "dernier_releve_r151": "2025-03-30" }
+  }
+]
+```
+
+**Hors empreinte.** Le tableau n'entre pas dans `source_hash` : un signalement qui apparaît
+ou disparaît ne fait pas croire qu'un fait facturable a changé. Conséquence côté ERP : il
+**remplace le tableau à chaque tirage, sans condition**, même quand `source_hash` est
+inchangé. Ajout additif : `contract_version` reste `3`.
+
 #### Pourquoi un taux pour l'accise mais des montants pour le reste
 
 Règle (ADR-0027) : *electricore livre le **montant** € quand il possède l'assiette, le
@@ -188,7 +213,7 @@ ses grilles datées.
   devient orpheline. L'upsert Odoo doit réconcilier — p.ex. *delete-orphan* sur
   `(RSC, mois)`, ou clé `(RSC, mois_annee)` pour les périodes tronquées.
 
-## Signalement partiel / estimé
+## Période partielle ou estimée
 
 Le verdict de qualité porte ce signal (ADR-0033) : une `(RSC, mois)` dont l'énergie n'a
 pu être calculée arrive avec `qualite = "incalculable"` ; une énergie reposant sur des
@@ -205,7 +230,8 @@ outille un upsert qui préserve le travail humain :
 
 1. Odoo stocke le `source_hash` reçu sur chaque `souscription.periode`.
 2. Au re-pull : si le `source_hash` entrant **est identique** → la source n'a pas bougé →
-   **ne rien faire** (les éditions manuelles sont préservées sans condition).
+   **ne rien faire** (les éditions manuelles sont préservées sans condition) — sauf
+   remplacer `signalements`, hors empreinte et rafraîchi à chaque tirage.
 3. Si **différent** et la période est **brouillon** → rafraîchir.
 4. Si **différent** et la période est **verrouillée/éditée** → **ne pas écraser**, mais
    signaler la dérive au facturiste (la donnée Enedis a bougé depuis l'édition).

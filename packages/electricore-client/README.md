@@ -47,6 +47,11 @@ par_id = {r.id_affaire: r for r in resultats}   # chaque résultat porte ref ou 
 # État Enedis de tous ses contrats, points sans contrat, état du mois (POST RPC)
 etat = client.etat_enedis(toutes_mes_rsc)   # un seul lot ; une valeur None = Enedis ne la donne pas
 
+# Signalements du mois : des faits sans gravité, à ranger par code (liste vide = rien à signaler)
+sante = client.sante()                     # filtres : mois=, sujet=, code=
+for s in sante.signalements:                # s.code, s.sujet, s.mesures
+    ...
+
 # Déclaration CTA parc entier en XLSX (octets du document servi par l'API)
 contenu = client.declaration_cta_xlsx("2026-T3")  # trimestre non terminé → PreconditionNonRemplie
 ```

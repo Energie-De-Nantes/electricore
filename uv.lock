@@ -850,7 +850,7 @@ typecheck = [{ name = "mypy", specifier = ">=1.13" }]
 
 [[package]]
 name = "electricore-client"
-version = "0.6.0"
+version = "0.7.0"
 source = { editable = "packages/electricore-client" }
 dependencies = [
     { name = "httpx" },
@@ -880,7 +880,7 @@ test = [{ name = "pytest", specifier = ">=8.2.0" }]
 
 [[package]]
 name = "electricore-kiosque"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/electricore-kiosque" }
 dependencies = [
     { name = "electricore-client", extra = ["arrow"] },

@@ -1,6 +1,6 @@
 [project]
 name = "electricore-kiosque"
-version = "0.2.0"
+version = "0.3.0"
 description = "Kiosque : apps marimo hébergées en lecture seule pour néophytes — voir ADR-0057"
 authors = [
     {name = "Virgile"}
@@ -32,7 +32,7 @@ classifiers = [
 dependencies = [
     "marimo>=0.23.0",  # pre-auth RCE fix (CVE-2026-39987) — même pin que le moteur
     "uvicorn>=0.35.0,<0.36.0",
-    "electricore-client[arrow]>=0.6.0",  # declaration_cta() / declaration_cta_xlsx() (#708)
+    "electricore-client[arrow]>=0.7.0",  # sante() (#791) ; declaration_cta() / declaration_cta_xlsx() (#708)
 ]
 
 [project.scripts]

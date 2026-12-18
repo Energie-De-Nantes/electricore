@@ -256,3 +256,29 @@ def test_etat_enedis_du_xml_a_la_reponse_sans_donnee_personnelle(base_prod_dbt, 
     assert (mois["dernier_releve_r151"], mois["nb_communicants"]) == ("2024-04-05", 0)
     for personnel in ("ANONYME", "Anonyme", "0600000000", "EXEMPLE", "LIGNE ADRESSE"):
         assert personnel not in cite.text + non_cite.text
+
+
+def test_sante_du_xml_a_la_reponse(base_prod_dbt, monkeypatch):
+    """#786 : chemin réel complet (XML → dbt → loaders → vérifications → HTTP). La fixture n'a
+    aucune entrée de contrat, donc aucune période : sans mois ou sur un mois nommé, la santé
+    refuse de répondre « rien à signaler ». Les flux ne dépendent pas du mois : la vraie vue
+    d'audit des séquences répond, `mois` nul."""
+    from electricore_client.models import Sante
+    from fastapi.testclient import TestClient
+
+    from electricore.api.main import app
+    from electricore.api.security import get_current_api_key
+
+    monkeypatch.setenv("DUCKDB__PATH", str(base_prod_dbt))
+    monkeypatch.setitem(app.dependency_overrides, get_current_api_key, lambda: "test-key")
+    client = TestClient(app)
+
+    sans_mois = client.get("/sante")
+    assert (sans_mois.status_code, sans_mois.headers["X-Error-Kind"]) == (503, "precondition"), sans_mois.text
+
+    mois_nomme = client.get("/sante", params={"mois": "2024-10-01"})
+    assert (mois_nomme.status_code, mois_nomme.headers["X-Error-Kind"]) == (503, "precondition"), mois_nomme.text
+
+    flux = client.get("/sante", params={"sujet": "flux"})
+    assert flux.status_code == 200, flux.text
+    assert Sante.model_validate(flux.json()).mois is None

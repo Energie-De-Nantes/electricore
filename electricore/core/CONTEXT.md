@@ -340,6 +340,28 @@ _Éviter_ : constat, écart, conformité (rien n'est comparé) ; demande du clie
 RSC en service au *périmètre* que l'ERP n'a pas citée. Simple différence de listes : ElectriCore ne dit pas si c'est un oubli ou le point d'une autre entité.
 _Éviter_ : oubli, point orphelin.
 
+---
+
+## Santé
+
+**Vérification** :
+Question posée à ce qu'ElectriCore sait déjà (flux reçus, relevés, périodes calculées, taux, exécutions), dont la réponse est une liste de *signalements*, vide quand il n'y a rien à dire. Rejouée à chaque demande : elle ne retient rien d'une fois sur l'autre.
+_Éviter_ : contrôle (collision avec les contrôles de facturation de l'ERP), test, règle.
+
+**Signalement** :
+Fait rendu par une *vérification* quand elle trouve quelque chose : un **code** stable qui dit quoi (`borne_manquante`), un **sujet** qui dit sur quoi, et les **chiffres mesurés**. Il ne porte **aucune gravité** : retenir une facture, alerter ou ignorer est le tri de celui qui le lit ([ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)). Un signalement n'existe que tant que sa cause existe ; « déjà vu » et « déjà traité » appartiennent au lecteur. Son identité est le couple (code, sujet). La *borne manquante* couvre la forme 1 de l'*anomalie de communication*.
+_Éviter_ : anomalie (juge, et déjà pris), alerte (c'est ce qu'un lecteur en fait : alerte d'une Période dans l'ERP, alerte du bot), constat, écart ; confondre avec un état (`qualite`, `statut_communication` : toujours présents, une valeur par méta-période, ce ne sont pas des signalements).
+
+**Sujet** (d'un signalement) :
+Ce sur quoi porte le signalement, dans une liste fermée : un **flux**, un **point** (PDL), un **contrat sur un mois** (RSC, mois), le **parc**, le **référentiel** (taux régulés), l'**exploitation** (exécutions d'ingestion).
+
+**Borne manquante** (code `borne_manquante`) :
+*Signalement* sur un contrat et un mois : le contrat est communicant, et l'une des deux bornes de facturation du mois (le 1er du mois, le 1er du mois suivant) n'a aucun relevé. L'énergie du mois n'est donc pas calculable, alors qu'elle devrait l'être. Il dit la date de la borne sans relevé et la dernière date de relevé reçue par flux (R64, R151), pour distinguer un flux en retard d'un relevé qui ne viendra pas. Un contrat non communicant n'est pas signalé : l'absence de relevé y est attendue. Un contrat lissé l'est : le lissage est une affaire de l'ERP.
+_Éviter_ : index de fin de mois manquant (la borne de début compte aussi), relevé manquant (c'est le fait brut d'une borne ; le signalement ne porte que sur les communicants).
+
+**Séquence manquante** (code `sequence_manquante`) :
+*Signalement* sur un flux : il y manque au moins une archive, un numéro absent entre deux numéros reçus d'une même clé de séquence. Un seul signalement par flux, qui liste ses trous (clé de séquence, numéro ou plage manquants). Il ne dépend pas du mois : rendu quel que soit le mois demandé.
+
 ## Rôles des dossiers
 
 Voir [ADR-0019](../../docs/adr/0019-roles-loaders-pipelines-builds-integrations.md) pour le cadre complet (règles d'import, garde-fou, alternatives écartées). Vocabulaire canonique :
@@ -354,6 +376,9 @@ _Éviter_ : confondre avec « pipeline » au sens DAG scheduling (Airflow, Dagst
 **Build** :
 Producteur de livrable. `core/builds/`. Compose pipelines + loaders pour produire un *bundle dataclass* (`RapportTaxe`, `ContexteMensuel`) ou un side-effect via writer. **Ne peut pas importer `integrations/`** — les sources ERP sont injectées par le caller (typiquement `api/services/`). Anciennement `core/orchestrations/` (renommé pour éviter la collision avec le sens industriel de « orchestration » = scheduling).
 _Éviter_ : orchestration (mot réservé pour le jour où un vrai scheduler est ajouté).
+
+**Santé** (`core/sante/`) :
+Le type `Signalement`, les *vérifications* de donnée (fonctions pures) et leur liste (section *Santé*, [ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)). Toute lecture passe par `core/loaders/` ; n'écrit rien. Aucun autre rôle du cœur ne l'importe.
 
 **Writer** :
 Sink interne (DuckDB, fichiers). `core/writers/`. Symétrique de loader côté écriture. Aucune logique métier.

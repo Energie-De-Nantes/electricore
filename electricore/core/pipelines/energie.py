@@ -278,6 +278,9 @@ def expr_selectionner_colonnes_finales():
         pl.col("qualite"),
         pl.col("statut_communication"),
         pl.col("ventilation_hp_hc_complete"),
+        # Borne sans relevé apparié : lue par la vérification `borne_manquante` (#786).
+        pl.col("releve_manquant_debut"),
+        pl.col("releve_manquant_fin"),
     ]
 
     # Ajouter les colonnes contractuelles si présentes

@@ -37,6 +37,7 @@ from .models.rsc import (
     ResolutionRscRequest,
     ResultatResolutionRsc,
 )
+from .models.sante import CONTRAT_VERSION_SANTE, Sante
 from .models.sorties import (
     CONTRAT_VERSION_SORTIES,
     LigneSortie,
@@ -385,3 +386,28 @@ class ElectricoreClient(_BaseClient):
             self._verifier_version(attendue=CONTRAT_VERSION_ETAT_ENEDIS, servie=int(version_servie))
 
         return EtatEnedis.model_validate(response.json())
+
+    def sante(self, mois: str | None = None, sujet: str | None = None, code: str | None = None) -> Sante:
+        """Signalements du mois — GET `/sante` (#786, ADR-0060).
+
+        Des faits sans gravité : à l'appelant de ranger chaque code (retenir, alerter,
+        ignorer) ; un code inconnu reste un fait à montrer. Rien n'est mémorisé côté
+        serveur : un signalement disparaît avec sa cause.
+
+        Args:
+            mois: `YYYY-MM-DD` ; `None` → dernier mois disponible (rendu dans `Sante.mois`).
+            sujet: ne garder qu'un type de sujet (`contrat_mois`, `flux`, …).
+            code: ne garder qu'un code (`borne_manquante`, …).
+
+        Returns:
+            `Sante` ; `signalements` vide = rien à signaler.
+        """
+        params = {k: v for k, v in (("mois", mois), ("sujet", sujet), ("code", code)) if v is not None}
+        response = self._http.get(f"{self.url}/sante", params=params, headers=self._headers)
+        self._raise_for_status(response)
+
+        version_servie = response.headers.get("X-Contract-Version")
+        if version_servie is not None:
+            self._verifier_version(attendue=CONTRAT_VERSION_SANTE, servie=int(version_servie))
+
+        return Sante.model_validate(response.json())

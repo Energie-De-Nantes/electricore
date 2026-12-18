@@ -24,6 +24,7 @@ from .config import DuckDBConfig, DuckDBLockError, duckdb_readonly_conn
 from .helpers import (
     # API fluide
     affaires,
+    audit_sequences,
     c12,
     c15,
     chronologie_releves,
@@ -68,6 +69,7 @@ __all__ = [
     "spine_contrat",
     "chronologie_releves",
     "dernieres_dates_releves",
+    "audit_sequences",
     "affaires",
     "FluxInconnu",
     # Groupings C15 canoniques (cf. CONTEXT.md)

@@ -33,6 +33,12 @@ def c15(monkeypatch) -> pl.DataFrame:
     return df
 
 
+@pytest.fixture(autouse=True)
+def sans_signalements(monkeypatch):
+    """Les signalements (#787) sont testés à l'endpoint ; ici, le contexte n'a pas d'énergie."""
+    monkeypatch.setattr(meta_periodes_service, "_signalements_par_rsc", lambda contexte: {})
+
+
 def _contexte_synthetique(releves_utilises: pl.LazyFrame | None = None) -> ContexteMensuel:
     """`ContexteMensuel` minimal : `mois` + `facturation_mensuelle` (+ `releves_utilises`).
 
@@ -174,6 +180,7 @@ def test_base_batie_avant_l_option_sert_encore_les_meta_periodes(monkeypatch, c1
     """Entre le déploiement et l'ingestion suivante : formule vide et averti, pas de panne."""
     monkeypatch.undo()
     monkeypatch.setattr(meta_periodes_service, "contexte_du_mois", lambda mois=None: _contexte_synthetique())
+    monkeypatch.setattr(meta_periodes_service, "_signalements_par_rsc", lambda contexte: {})
 
     class _Requete:
         def collect(self):
