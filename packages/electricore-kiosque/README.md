@@ -60,6 +60,14 @@ Un nom absent du catalogue dans `KIOSQUE__APPS` fait échouer le démarrage (mes
   métier (`PreconditionNonRemplie`, distinct d'une indisponibilité), le motif de l'API
   s'affiche tel quel.
 
+- **`sante`** — les **signalements** du mois (#791,
+  [ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)), lus sur
+  `GET /sante` par `electricore-client` (≥ 0.7.0) : choix du mois (défaut : dernier mois
+  disponible, choisi par l'API), filtres **sujet** et **code**, une ligne par signalement
+  (code, sujet, champs du sujet, chiffres mesurés en colonnes), tableau triable +
+  téléchargement natif de `mo.ui.table`. Rien à signaler → message explicite. Présentation
+  pure : aucune gravité, aucun calcul ; un code inconnu du Kiosque s'affiche comme les autres.
+
 ## Lancement local
 
 ```bash

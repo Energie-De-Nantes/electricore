@@ -47,3 +47,13 @@ def test_declaration_cta_au_catalogue_montee_si_listee_absente_sinon() -> None:
         assert client.get("/declaration-cta").status_code == 200
     with TestClient(assembler(CATALOGUE, ["exports"], accueil=_accueil())) as client:
         assert client.get("/declaration-cta").status_code == 404
+
+
+def test_sante_au_catalogue_montee_si_listee_absente_sinon() -> None:
+    """#791 : `sante` se monte quand listée dans `KIOSQUE__APPS`, et seulement alors."""
+    assert Path(CATALOGUE["sante"]).is_file()
+
+    with TestClient(assembler(CATALOGUE, ["sante"], accueil=_accueil())) as client:
+        assert client.get("/sante").status_code == 200
+    with TestClient(assembler(CATALOGUE, ["exports"], accueil=_accueil())) as client:
+        assert client.get("/sante").status_code == 404

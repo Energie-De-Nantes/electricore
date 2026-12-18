@@ -31,3 +31,11 @@ def test_accueil_sans_app_active_le_dit(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setenv("KIOSQUE__TITRE", "Ma structure")
 
     assert "Aucune app active" in _rendu()
+
+
+def test_accueil_ouvre_l_app_sante_quand_listee(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#791 : l'app santé s'ouvre depuis l'accueil (lien), sans changement de l'accueil."""
+    monkeypatch.setenv("KIOSQUE__TITRE", "Ma structure")
+    monkeypatch.setenv("KIOSQUE__APPS", "exports,sante")
+
+    assert 'href="/sante"' in _rendu()

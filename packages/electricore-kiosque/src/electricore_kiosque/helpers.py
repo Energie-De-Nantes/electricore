@@ -225,6 +225,34 @@ def recuperer_declaration_cta(cle: str, *, http_client: httpx.Client | None = No
         return client.declaration_cta().to_dicts()
 
 
+def recuperer_sante(
+    cle: str, *, mois: str | None = None, http_client: httpx.Client | None = None
+) -> tuple[str, list[dict]]:
+    """Signalements du mois (#791, ADR-0060), une ligne plate par signalement.
+
+    Rend `(mois servi, lignes)` — `mois=None` : l'API choisit le dernier mois disponible.
+    Chaque ligne : `code`, `sujet` (son type), les champs du sujet, puis les chiffres
+    mesurés en colonnes ; toutes les lignes ont les mêmes colonnes (absent → `None`).
+    Présentation pure : aucune gravité, aucun tri métier, rien n'est calculé ici.
+
+    Raises:
+        CleApiRefusee, ServiceIndisponible, config.ApiUrlManquante : voir `_traduire_erreurs_api`.
+    """
+    with construire_client(cle, http_client=http_client) as client, _traduire_erreurs_api():
+        sante = client.sante(mois=mois)
+    lignes = [
+        {
+            "code": s.code,
+            "sujet": s.sujet.type,
+            **s.sujet.model_dump(mode="json", exclude={"type"}, exclude_none=True),
+            **s.mesures,
+        }
+        for s in sante.signalements
+    ]
+    colonnes = dict.fromkeys(k for ligne in lignes for k in ligne)
+    return sante.mois.isoformat(), [{k: ligne.get(k) for k in colonnes} for ligne in lignes]
+
+
 def telecharger_declaration_cta(cle: str, trimestre: str, *, http_client: httpx.Client | None = None) -> bytes:
     """Octets du XLSX de déclaration servi par l'API pour `trimestre` — le même document que le bot.
 
