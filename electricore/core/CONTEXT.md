@@ -340,6 +340,21 @@ _Éviter_ : constat, écart, conformité (rien n'est comparé) ; demande du clie
 RSC en service au *périmètre* que l'ERP n'a pas citée. Simple différence de listes : ElectriCore ne dit pas si c'est un oubli ou le point d'une autre entité.
 _Éviter_ : oubli, point orphelin.
 
+---
+
+## Santé
+
+**Vérification** :
+Question posée à ce qu'ElectriCore sait déjà (flux reçus, relevés, périodes calculées, taux, exécutions), dont la réponse est une liste de *signalements*, vide quand il n'y a rien à dire. Rejouée à chaque demande : elle ne retient rien d'une fois sur l'autre.
+_Éviter_ : contrôle (collision avec les contrôles de facturation de l'ERP), test, règle.
+
+**Signalement** :
+Fait rendu par une *vérification* quand elle trouve quelque chose : un **code** stable qui dit quoi (`index_fin_de_mois_manquant`), un **sujet** qui dit sur quoi, et les **chiffres mesurés**. Il ne porte **aucune gravité** : retenir une facture, alerter ou ignorer est le tri de celui qui le lit ([ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)). Un signalement n'existe que tant que sa cause existe ; « déjà vu » et « déjà traité » appartiennent au lecteur. Son identité est le couple (code, sujet). L'*anomalie de communication* est un signalement parmi d'autres.
+_Éviter_ : anomalie (juge, et déjà pris), alerte (c'est ce qu'un lecteur en fait : alerte d'une Période dans l'ERP, alerte du bot), constat, écart ; confondre avec un état (`qualite`, `statut_communication` : toujours présents, une valeur par méta-période, ce ne sont pas des signalements).
+
+**Sujet** (d'un signalement) :
+Ce sur quoi porte le signalement, dans une liste fermée : un **flux**, un **point** (PDL), un **contrat sur un mois** (RSC, mois), le **parc**, le **référentiel** (taux régulés), l'**exploitation** (exécutions d'ingestion).
+
 ## Rôles des dossiers
 
 Voir [ADR-0019](../../docs/adr/0019-roles-loaders-pipelines-builds-integrations.md) pour le cadre complet (règles d'import, garde-fou, alternatives écartées). Vocabulaire canonique :

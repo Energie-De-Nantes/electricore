@@ -188,7 +188,7 @@ ses grilles datées.
   devient orpheline. L'upsert Odoo doit réconcilier — p.ex. *delete-orphan* sur
   `(RSC, mois)`, ou clé `(RSC, mois_annee)` pour les périodes tronquées.
 
-## Signalement partiel / estimé
+## Période partielle ou estimée
 
 Le verdict de qualité porte ce signal (ADR-0033) : une `(RSC, mois)` dont l'énergie n'a
 pu être calculée arrive avec `qualite = "incalculable"` ; une énergie reposant sur des
