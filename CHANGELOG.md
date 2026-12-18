@@ -9,6 +9,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [3.11.0] - 2026-12-18
+
+Deux nouveautés côté API : l'état Enedis des contrats, qu'un ERP recopie, et le module santé
+(`GET /sante`, signalements dans les méta-périodes, `/sante` du bot). Au déploiement : lancer
+un `rebuild` (ou attendre l'ingestion suivante), sans quoi `POST /perimetre/etat-enedis`
+répond 503 ; et **tous les `source_hash` des méta-périodes changent une fois**, un ERP qui
+relit un mois déjà tiré le verra comme modifié.
+
 ### ✨ Ajouté
 
 - **`POST /perimetre/etat-enedis`** (#783, ADR-0059) : un ERP envoie toutes ses RSC et recopie
