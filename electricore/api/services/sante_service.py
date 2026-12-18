@@ -40,31 +40,44 @@ def taux_perime() -> list[Signalement]:
         Signalement(
             code="taux_perime",
             sujet=Sujet(type="referentiel", designation=a.taxe),
-            mesures={"taxe": a.taxe, "attendu_depuis": a.attendu_depuis, "dernier_start": a.dernier_start},
+            mesures={
+                "taxe": a.taxe,
+                "attendu_depuis": a.attendu_depuis,
+                "dernier_start": a.dernier_start,
+                "consigne": a.consigne,
+            },
         )
         for a in avertissements_peremption(dt.date.today())
     ]
+
+
+SUJETS_SANS_MOIS = ("exploitation", "referentiel")
 
 
 def sante(mois: dt.date | None = None, sujet: str | None = None, code: str | None = None) -> dict:
     """Signalements du mois (forme `Sante`), filtrés par type de sujet et par code.
 
     Args:
-        mois: un jour du mois voulu ; `None` → dernier mois disponible.
+        mois: un jour du mois voulu ; `None` → dernier mois disponible. Ignoré quand `sujet`
+            est dans `SUJETS_SANS_MOIS` : rien n'est chargé et l'enveloppe porte `mois=None`.
 
     Raises:
         HTTPException: aucun mois disponible (503 `precondition`) : pas de « rien à signaler »
             sur une base sans période.
     """
-    contexte, dernieres_dates = _charger(mois.replace(day=1).isoformat() if mois else None)
-    if contexte.mois == "None":  # `charger()` rend `str(None)` quand aucune période n'existe
-        raise _base_incomplete("aucune période calculée")
-    signalements = [s for verification in VERIFICATIONS for s in verification(contexte, dernieres_dates)]
-    # Exploitation et référentiel ne dépendent pas du mois : rendus quel que soit `mois`.
-    signalements += job_ingestion_en_echec() + taux_perime()
+    # Exploitation et référentiel ne dépendent pas du mois : rendus quel que soit `mois`, et sans
+    # charger le contexte quand le filtre ne demande qu'eux (`mois` de l'enveloppe → `None`).
+    signalements = job_ingestion_en_echec() + taux_perime()
+    mois_calcule = None
+    if sujet not in SUJETS_SANS_MOIS:
+        contexte, dernieres_dates = _charger(mois.replace(day=1).isoformat() if mois else None)
+        if contexte.mois == "None":  # `charger()` rend `str(None)` quand aucune période n'existe
+            raise _base_incomplete("aucune période calculée")
+        mois_calcule = contexte.mois
+        signalements = [s for v in VERIFICATIONS for s in v(contexte, dernieres_dates)] + signalements
     return {
         "contract_version": CONTRAT_VERSION_SANTE,
-        "mois": contexte.mois,
+        "mois": mois_calcule,
         "signalements": [
             dataclasses.asdict(s)
             for s in signalements
