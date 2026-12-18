@@ -394,3 +394,18 @@ def dernieres_dates_releves(database_path: str | Path | None = None) -> DuckDBQu
         validator=None,
     )
     return DuckDBQuery(config=config, database_path=database_path)
+
+
+def audit_sequences(database_path: str | Path | None = None) -> DuckDBQuery:
+    """Vue d'audit des séquences Enedis (#645), une ligne par anomalie (#788).
+
+    Example:
+        >>> audit_sequences().collect().filter(pl.col("type_anomalie") == "trou")
+    """
+    config = FluxDescriptor(
+        flux_name="AUDIT_SEQUENCES",
+        base_sql="SELECT * FROM flux_enedis.audit_sequences",
+        transform=None,
+        validator=None,
+    )
+    return DuckDBQuery(config=config, database_path=database_path)

@@ -58,4 +58,26 @@ def borne_manquante(contexte: ContexteMensuel, dernieres_dates: dict[str, dt.dat
     ]
 
 
+def sequence_manquante(audit: pl.DataFrame) -> list[Signalement]:
+    """Flux dont une séquence d'archives Enedis a un trou, lu dans la vue `audit_sequences` (#788).
+
+    Un signalement par flux (identité (code, sujet), ADR-0060), qui liste ses trous. Ne
+    dépend pas du mois : hors `VERIFICATIONS`, qui prennent le contexte mensuel.
+    """
+    trous = audit.filter(pl.col("type_anomalie") == "trou").sort("flux", "cle_sequence", "seq_ou_plage")
+    return [
+        Signalement(
+            code="sequence_manquante",
+            sujet=Sujet(type="flux", flux=flux),
+            mesures={
+                "trous": [
+                    {"cle_sequence": cle, "sequences": seq}
+                    for cle, seq in lignes.select("cle_sequence", "seq_ou_plage").iter_rows()
+                ]
+            },
+        )
+        for (flux,), lignes in trous.group_by("flux", maintain_order=True)
+    ]
+
+
 VERIFICATIONS: tuple[Verification, ...] = (borne_manquante,)
