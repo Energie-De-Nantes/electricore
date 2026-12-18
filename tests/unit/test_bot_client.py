@@ -132,3 +132,23 @@ def test_verrou_duckdb_affiche_ingestion_en_cours_dans_le_chat(monkeypatch):
     _, _, texte, _ = bot.edits[-1]
     assert "Ingestion en cours" in texte
     assert "503 Service Unavailable" not in texte
+
+
+def test_get_sante_obtient_les_signalements_via_l_api(monkeypatch):
+    """La surveillance et `/sante` lisent les signalements par GET /sante (#790)."""
+    corps = {
+        "contract_version": 1,
+        "mois": "2026-11-01",
+        "signalements": [
+            {"code": "taux_perime", "sujet": {"type": "referentiel", "designation": "TURPE"}, "mesures": {}}
+        ],
+    }
+    monkeypatch.setattr("electricore.api.routers.sante.sante", lambda **_: corps)
+    app.dependency_overrides[get_current_api_key] = lambda: "test-key"
+    bot_client = ElectriCoreClient(transport=httpx.ASGITransport(app=app))
+    try:
+        reponse = asyncio.run(bot_client.get_sante())
+    finally:
+        app.dependency_overrides.clear()
+
+    assert [s["code"] for s in reponse["signalements"]] == ["taux_perime"]

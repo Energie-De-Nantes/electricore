@@ -129,9 +129,9 @@ class ElectriCoreClient:
         """Millésimes des taux régulés (TURPE, Accise, CTA) — #185, ADR-0024."""
         return await self._get_json("/taxes/millesimes")
 
-    async def get_peremption(self) -> list[dict]:
-        """Avertissements de péremption des taux régulés — #186, ADR-0024."""
-        return await self._get_json("/taxes/peremption")
+    async def get_sante(self) -> dict:
+        """Signalements du mois (`GET /sante`, ADR-0060) — recalcule le contexte du mois, d'où le budget lourd."""
+        return await self._get_json("/sante", timeout=TIMEOUT_LOURD)
 
     async def get_provision_estimation(self, pdl: str) -> dict:
         """Estimation de provision d'un lissé (cold-start R67, en kWh) — #487, ADR-0048."""

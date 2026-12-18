@@ -22,6 +22,7 @@ COMMANDES: list[tuple[str, str]] = [
     ("taxes", "Déclaration CTA (et accise TICFE avec ERP), par trimestre"),
     ("facturation", "Documents et contrôles pré-facturation"),
     ("provision", "Estimation de provision d'un lissé par PDL"),
+    ("sante", "Signalements du mois : bornes manquantes, jobs en échec, taux périmés"),
 ]
 
 # Domaines masqués quand aucun ERP n'est configuré (#159, P2.5). `/taxes` n'en est
