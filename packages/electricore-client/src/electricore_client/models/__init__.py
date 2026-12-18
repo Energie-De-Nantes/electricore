@@ -35,6 +35,7 @@ from .rsc import (
     ResolutionRscRequest,
     ResultatResolutionRsc,
 )
+from .sante import CONTRAT_VERSION_SANTE, Sante, Signalement, Sujet, TypeSujet
 from .sorties import (
     CONTRAT_VERSION_SORTIES,
     LigneSortie,
@@ -78,4 +79,9 @@ __all__ = [
     "PointSansContrat",
     "EtatMois",
     "CONTRAT_VERSION_ETAT_ENEDIS",
+    "Sante",
+    "Signalement",
+    "Sujet",
+    "TypeSujet",
+    "CONTRAT_VERSION_SANTE",
 ]

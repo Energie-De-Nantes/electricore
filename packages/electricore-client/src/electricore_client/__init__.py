@@ -38,12 +38,15 @@ from .models import (
     ResolutionRscRequest,
     ResultatResolutionRsc,
     ResultatTurpeVariable,
+    Sante,
+    Signalement,
     SortiesRequest,
+    Sujet,
     TurpeVariableRequest,
 )
 from .streaming import JsonlStream
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 __all__ = [
     "ElectricoreClient",
@@ -73,5 +76,8 @@ __all__ = [
     "EtatContrat",
     "PointSansContrat",
     "EtatMois",
+    "Sante",
+    "Signalement",
+    "Sujet",
     "__version__",
 ]

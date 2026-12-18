@@ -1,6 +1,6 @@
 """Garde-fous des règles d'import par rôle (ADR-0019, issues #109, #144 ; ADR-0023, issue #178).
 
-Cinq règles enforced par analyse statique (`ast`) :
+Six règles enforced par analyse statique (`ast`) :
 
 1. `core/pipelines/**` : n'importe pas `core.loaders`, `core.builds`,
    `integrations.*`, `api.*`. (Transformations pures.)
@@ -20,6 +20,9 @@ Cinq règles enforced par analyse statique (`ast`) :
 5. `core/pipelines/abonnements.py` ↔ `core/pipelines/energie.py` : aucun import
    dans aucun sens (ADR-0023, #178). Les périodisations sont indépendantes ;
    les formules partagées vivent dans `core/pipelines/periodes.py`.
+
+6. `core/sante/**` (ADR-0060, #786) : lit par `core.loaders` — n'importe ni `duckdb`,
+   ni `core.writers`, ni ERP, ni `api`. Aucun autre rôle du cœur n'importe `core.sante`.
 
 Pour chaque violation : fichier, ligne, import/annotation fautif + message ADR.
 
@@ -263,4 +266,38 @@ def test_integrations_core_imports_whitelist() -> None:
         + "\n".join(violations)
         + "\nL'assemblage descend en core/builds/, le wire-up monte en api/services/.\n"
         + "Voir docs/adr/0019-roles-loaders-pipelines-builds-integrations.md"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Règle 6 : core/sante/** lit par les loaders, n'écrit rien, n'est importé par aucun rôle
+# ---------------------------------------------------------------------------
+
+SANTE_ROOT = ELECTRICORE / "core" / "sante"
+SANTE_FORBIDDEN = ("duckdb", "electricore.core.writers", "electricore.integrations", "electricore.api")
+SANTE_MODULE = "electricore.core.sante"
+
+
+def test_sante_lit_par_les_loaders_et_reste_une_feuille() -> None:
+    """Règle 6 ADR-0019/ADR-0060 (#786) : `core/sante/` ne lit pas DuckDB en direct,
+    n'écrit rien, n'importe aucun ERP ; aucun autre rôle du cœur ne l'importe."""
+    fichiers_sante = _py_files(SANTE_ROOT)
+    assert fichiers_sante, "core/sante/ introuvable"
+
+    violations: list[str] = []
+    for py_file in fichiers_sante:
+        for lineno, module in _absolute_imports(py_file):
+            if any(module == p or module.startswith(p + ".") for p in SANTE_FORBIDDEN):
+                violations.append(_fmt(py_file, lineno, f"import interdit: {module}"))
+    for py_file in _py_files(ELECTRICORE / "core"):
+        if SANTE_ROOT in py_file.parents:
+            continue
+        for lineno, module in _absolute_imports(py_file):
+            if module == SANTE_MODULE or module.startswith(SANTE_MODULE + "."):
+                violations.append(_fmt(py_file, lineno, f"un rôle du cœur importe la santé: {module}"))
+
+    assert not violations, (
+        "Violations règle 6 ADR-0019 (core/sante/) :\n"
+        + "\n".join(violations)
+        + "\nVoir docs/adr/0019-roles-loaders-pipelines-builds-integrations.md (addendum #786)"
     )

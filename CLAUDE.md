@@ -70,6 +70,7 @@ electricore/
 │   ├── models/                # Pandera validation schemas (Enedis only)
 │   ├── loaders/               # Data loading & query builders
 │   │   └── duckdb/            # DuckDBQuery builder (c15, r151, releves, etc.)
+│   ├── sante/                 # Signalement + vérifications de donnée (ADR-0060)
 │   └── writers/               # Data export (ERP-agnostique, vide pour l'instant)
 │
 ├── integrations/              # 🔌 INTEGRATIONS - Adaptateurs ERP (ADR-0016)

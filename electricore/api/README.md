@@ -50,6 +50,7 @@ API__TROUSSEAU__bot__KEY=une-autre-cle-pour-le-bot
 - `GET /perimetre/affaires` - Cockpit des affaires SGE ouvertes (X12/X13)
 - `POST /perimetre/sorties` - Sorties du périmètre par lot de RSC (RPC typé, ADR-0052)
 - `POST /perimetre/etat-enedis` - État Enedis des contrats d'un ERP, points sans contrat, état du mois (RPC typé, ADR-0059)
+- `GET /sante` - Signalements du mois : faits sans gravité ni mémoire, filtres `sujet`/`code`/`mois` (ADR-0060)
 - `GET /admin/api-keys` - Configuration des clés API
 
 Pour la liste exhaustive et à jour (schémas, paramètres, exemples) : `/docs`.
@@ -120,7 +121,7 @@ electricore/api/
 ├── decorators.py    # Décorateurs transverses (gestion d'erreurs)
 ├── routers/         # Un router par domaine (issue #82) :
 │                    #   admin, affaires, chronologie, etat_enedis, facturation, flux, ingestion,
-│                    #   meta_periodes, prestations, provision, releves, rsc, sorties,
+│                    #   meta_periodes, prestations, provision, releves, rsc, sante, sorties,
 │                    #   taxes, turpe_variable — liste vivante : electricore/api/routers/
 ├── serializers/     # Sérialisation des réponses (Arrow, XLSX)
 ├── services/        # Services métier : duckdb, ingestion, taxes, facturation, check_facturation

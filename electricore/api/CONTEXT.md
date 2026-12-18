@@ -30,6 +30,9 @@ Endpoint qui lit le vieil Odoo en XML-RPC, tag OpenAPI `legacy` ([#584](https://
 `POST /perimetre/etat-enedis` — l'ERP envoie toutes ses RSC et **recopie** leur *état Enedis* (cf. [core/CONTEXT.md](../core/CONTEXT.md)), avec les *points sans contrat* et l'état du dernier mois révolu ([ADR-0059](../../docs/adr/0059-etat-enedis-recopie-par-l-erp.md)). Rien n'est comparé ni mémorisé. Base incomplète ou ingestion en cours → 503 typé, jamais un état partiel. Contrat : [docs/contrat-etat-enedis.md](../../docs/contrat-etat-enedis.md).
 _Éviter_ : contrôle, vérification (l'endpoint rend un état, il ne juge pas).
 
+**Endpoint santé** :
+`GET /sante` — rend les *signalements* du mois (cf. section *Santé* de [core/CONTEXT.md](../core/CONTEXT.md), [ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)) : le service joue la liste des *vérifications*, rien n'est mémorisé. Filtres par type de sujet, code et mois (défaut : dernier mois disponible). Liste vide = rien à signaler. Hors tag `legacy`, sans Odoo.
+
 **Endpoint prestations** :
 `GET /facturation/prestations` — pull-tout **sans état** des lignes F15 `unite='UNITE'` (prestations et indemnités ponctuelles), la file « à refacturer » qu'Odoo tire (souscriptions_odoo#37). ERP-agnostique (zéro `integrations/odoo`). Pas de fenêtre temporelle ni de pagination (volume faible) : la dédup vit chez le consommateur, par `reference` — une **référence de contenu electricore** (sha256 tronqué du contenu canonique de la ligne construit en Python pur, pas une référence Enedis : le F15 n'a aucun identifiant de ligne). Réponse en JSONL streamé (ADR-0043), modèle `PrestationF15` single-sourcé dans `electricore_client`. Contrat figé : [docs/contrat-prestations.md](../../docs/contrat-prestations.md) (assiette, exclusions, fusion forcée par l'idempotence, preuve `Num_Sequence` inutilisable, limite de collision même-PDL/même-jour).
 

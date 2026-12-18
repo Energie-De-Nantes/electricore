@@ -6,7 +6,13 @@ le versionnage suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-18
+
 ### Ajouté
+- Méthode `sante(mois, sujet, code)` : GET `/sante` (#786, ADR-0060). Rend les
+  *signalements* du mois, des faits sans gravité ni mémoire : un code stable, un sujet
+  (liste fermée `TypeSujet`) et les chiffres mesurés. Premier code : `borne_manquante`.
+  Modèles `Sante`, `Signalement`, `Sujet` (contrat v1). Un code inconnu se désérialise.
 - Méthode `etat_enedis(rsc)` : POST `/perimetre/etat-enedis` (#783, ADR-0059). Un appel
   rend l'état Enedis de toutes les RSC de l'appelant, les points en service qu'il n'a pas
   cités et l'état du dernier mois révolu. Modèles `EtatEnedisRequest`, `EtatEnedis`,

@@ -13,7 +13,7 @@ Sans cadre explicite, chaque refactor perpétue ou aggrave l'ambiguïté. Le mom
 
 ## Décision
 
-**Cinq rôles dans `core/`, plus `integrations/<erp>/` côté ERP et `api/` côté transport.** Vocabulaire et règles d'import figés ci-dessous.
+**Cinq rôles dans `core/` (six depuis l'addendum #786), plus `integrations/<erp>/` côté ERP et `api/` côté transport.** Vocabulaire et règles d'import figés ci-dessous.
 
 ### Vocabulaire et responsabilités
 
@@ -23,6 +23,7 @@ Sans cadre explicite, chaque refactor perpétue ou aggrave l'ambiguïté. Le mom
 | `core/loaders/` | **Sources internes** (DuckDB, fichiers, configs) | identifiants (chemins, filtres) | `LazyFrame[Schema core]` ou query builders | oui (DuckDB, fichiers) | `core/models/` |
 | `core/pipelines/` | **Transformations pures** (suite d'opérations) | N frames Pandera-typés | 1 frame Pandera-typé | **non** | `core/models/` |
 | `core/builds/` | **Producteurs de livrables** (bundles dataclass, side-effects) | frames fournis par caller OU appels à `core/loaders/` | dataclass (`RapportTaxe`, `ContexteMensuel`) ou side-effect via writer | possible (via loaders) | `core/models/`, `core/pipelines/`, `core/loaders/`, `core/writers/` |
+| `core/sante/` | **Vérifications de santé** (ajout [ADR-0060](0060-signalements-faits-sans-gravite-ni-memoire.md), voir addendum) | frames et bundles fournis par le caller | liste de `Signalement` | **non** (le caller lit par `core/loaders/`) | `core/models/`, `core/loaders/`, `core/pipelines/`, `core/builds/` |
 | `core/writers/` | **Sinks internes** (DuckDB, fichiers) | `DataFrame` | side-effect | oui | `core/models/` |
 | `integrations/<erp>/` | **Sources et sinks ERP** | requêtes ERP | `LazyFrame[Schema core]` (lecture) / side-effect (écriture) | oui (ERP) | `core/models/`, `core/loaders/` (rare) |
 | `api/routers/` | **Transport HTTP** (FastAPI, query params, sérialisation) | requête HTTP | réponse HTTP | non (délègue) | tout `core/`, `integrations/<erp>/`, `api/services/` |
@@ -144,3 +145,21 @@ supprimé. Le garde-fou `tests/architecture/test_imports_par_role.py` gagne une
 **règle 4 en whitelist** : `integrations/<erp>/` ne peut importer de
 `electricore.core` que `core.models` et `core.loaders` (calque exact de la
 table ci-dessus, pendant inverse de `test_core_purity`).
+
+## Addendum (décembre 2026, issue #786)
+
+**Sixième rôle du cœur : `core/sante/`** ([ADR-0060](0060-signalements-faits-sans-gravite-ni-memoire.md)).
+Il porte le type `Signalement`, les *vérifications* de donnée et leur liste. Une vérification
+est une fonction pure : elle reçoit ce que le caller a lu (contexte du mois, dates de
+relevés) et rend des signalements. Elle n'est ni un pipeline (elle ne rend pas un frame
+typé) ni un build (elle n'assemble pas un livrable).
+
+- **Peut importer** : `core/models/`, `core/loaders/`, `core/pipelines/`, `core/builds/`.
+- **N'importe pas** : `duckdb` (toute lecture passe par `core/loaders/`), `core/writers/`
+  (la santé n'écrit rien : pas de mémoire), ni ERP ni `api/` (déjà interdits à tout `core/`
+  par [ADR-0016](0016-core-erp-agnostique.md)).
+- **N'est importé par aucun autre rôle du cœur** : la santé regarde les autres, pas l'inverse.
+  `api/services/` joue la liste et y joint les vérifications d'exploitation.
+
+Le garde-fou `tests/architecture/test_imports_par_role.py` gagne une **règle 6** qui porte
+ces trois points.
