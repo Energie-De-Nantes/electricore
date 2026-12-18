@@ -9,6 +9,25 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [3.11.1] - 2026-12-18
+
+Correctif du module santé : les mesures de `borne_manquante` se lisaient comme une
+contradiction (« borne du 1er décembre sans relevé, dernier R64 le 1er décembre »), car la
+dernière date de chaque flux portait sur tout le parc, pas sur le contrat. Aucune action au
+déploiement.
+
+### 🐛 Corrigé
+
+- **Mesures de `borne_manquante` renommées et complétées** (`GET /sante`, tableau
+  `signalements` des méta-périodes) : `dates_bornes` liste **toutes** les bornes du mois sans
+  relevé (avant, seule la première quand les deux manquaient) et remplace `date_borne` ;
+  `dernier_releve_contrat` donne la date du dernier relevé de ce contrat, `null` s'il n'en a
+  aucun ; `dernier_releve_r64` et `dernier_releve_r151` deviennent `dernier_releve_r64_parc`
+  et `dernier_releve_r151_parc`. Contrat v1 inchangé (les mesures sont propres à chaque code).
+- **Bot `/sante`** : un contrat aux deux bornes manquantes compte dans chaque groupe, les
+  dates de flux disent « parc », les cas isolés montrent leur dernier relevé.
+- **App Kiosque « santé »** : les bornes manquantes s'affichent jointes par une virgule.
+
 ## [3.11.0] - 2026-12-18
 
 Deux nouveautés côté API : l'état Enedis des contrats, qu'un ERP recopie, et le module santé

@@ -173,7 +173,12 @@ def _borne(rsc: str, date_borne: str = "2026-12-01") -> dict:
     return {
         "code": "borne_manquante",
         "sujet": {"type": "contrat_mois", "ref_situation_contractuelle": rsc, "mois": "2026-11-01"},
-        "mesures": {"date_borne": date_borne, "dernier_releve_r64": "2026-11-28", "dernier_releve_r151": "2026-11-29"},
+        "mesures": {
+            "dates_bornes": [date_borne],
+            "dernier_releve_contrat": "2026-11-01",
+            "dernier_releve_r64_parc": "2026-11-28",
+            "dernier_releve_r151_parc": "2026-11-29",
+        },
     }
 
 
@@ -268,7 +273,7 @@ def test_une_borne_manquante_dont_seuls_les_derniers_releves_bougent_n_est_pas_r
 
     _verifier(bot, client, vus, lire=surveillance.lire_donnee)
     borne = _borne("RSC-1")
-    client.signalements = [{**borne, "mesures": {**borne["mesures"], "dernier_releve_r64": "2026-11-30"}}]
+    client.signalements = [{**borne, "mesures": {**borne["mesures"], "dernier_releve_r64_parc": "2026-11-30"}}]
     _verifier(bot, client, vus, lire=surveillance.lire_donnee)
 
     assert len(bot.messages) == 1

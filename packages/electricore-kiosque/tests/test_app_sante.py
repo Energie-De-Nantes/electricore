@@ -28,9 +28,10 @@ _REPONSE = {
                 "designation": None,
             },
             "mesures": {
-                "date_borne": "2026-12-01",
-                "dernier_releve_r64": "2026-11-28",
-                "dernier_releve_r151": "2026-11-29",
+                "dates_bornes": ["2026-11-01", "2026-12-01"],
+                "dernier_releve_contrat": "2026-10-01",
+                "dernier_releve_r64_parc": "2026-11-28",
+                "dernier_releve_r151_parc": "2026-11-29",
             },
         },
         {
@@ -84,14 +85,15 @@ def test_recuperer_sante_rend_le_mois_et_une_ligne_plate_par_signalement() -> No
     assert lignes[0]["code"] == "borne_manquante"
     assert lignes[0]["sujet"] == "contrat_mois"
     assert lignes[0]["ref_situation_contractuelle"] == "RSC-1"
-    assert lignes[0]["date_borne"] == "2026-12-01"
-    assert lignes[0]["dernier_releve_r151"] == "2026-11-29"
+    assert lignes[0]["dates_bornes"] == "2026-11-01, 2026-12-01", "liste de dates jointe : lisible et exportable"
+    assert lignes[0]["dernier_releve_contrat"] == "2026-10-01"
+    assert lignes[0]["dernier_releve_r151_parc"] == "2026-11-29"
     assert lignes[1]["flux"] == "R151"
     assert lignes[1]["trous"] == _TROUS
     assert (lignes[2]["code"], lignes[2]["designation"], lignes[2]["nb"]) == ("code_futur", "parc-test", 2)
     # Colonnes communes à toutes les lignes (table plate) : absent → None.
     assert lignes[0].keys() == lignes[1].keys() == lignes[2].keys()
-    assert lignes[1]["date_borne"] is None
+    assert lignes[1]["dates_bornes"] is None
 
 
 # =============================================================================

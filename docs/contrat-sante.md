@@ -44,7 +44,12 @@ Client Python (`electricore-client` ≥ 0.7.0) : `ElectricoreClient.sante(mois, 
         "flux": null,
         "designation": null
       },
-      "mesures": { "date_borne": "2026-12-01", "dernier_releve_r64": "2026-11-20", "dernier_releve_r151": "2026-11-28" }
+      "mesures": {
+        "dates_bornes": ["2026-11-01", "2026-12-01"],
+        "dernier_releve_contrat": "2026-10-01",
+        "dernier_releve_r64_parc": "2026-12-01",
+        "dernier_releve_r151_parc": "2026-12-17"
+      }
     }
   ]
 }
@@ -67,7 +72,7 @@ L'identité d'un signalement est le couple (`code`, `sujet`).
 
 | Code | Sujet | `mesures` |
 |---|---|---|
-| `borne_manquante` | `contrat_mois` | `date_borne` : borne de facturation du mois sans relevé (la première si les deux manquent) ; `dernier_releve_r64`, `dernier_releve_r151` : dernière date reçue par flux, `null` si jamais reçu. |
+| `borne_manquante` | `contrat_mois` | `dates_bornes` : liste triée des bornes de facturation du mois sans relevé (le 1er du mois, le 1er du mois suivant : une ou deux dates) ; `dernier_releve_contrat` : date du dernier relevé de ce contrat (relevé C15 ou borne de facturation appariée, toutes sources), `null` s'il n'en a aucun — depuis quand la donnée manque ; `dernier_releve_r64_parc`, `dernier_releve_r151_parc` : dernière date reçue par flux **sur tout le parc**, pas pour ce contrat, `null` si jamais reçu — un flux en retard ou un relevé qui ne viendra pas. |
 | `sequence_manquante` | `flux` | `trous` : liste de `{cle_sequence, sequences}`, le numéro ou la plage d'archives manquants. Un signalement par flux. |
 | `job_ingestion_en_echec` | `exploitation` (`designation` : id du job) | `job_id`, `mode`, `date`, `erreur` (fin du message). Perdu au redémarrage de l'API. |
 | `taux_perime` | `referentiel` (`designation` : taxe) | `taxe`, `attendu_depuis`, `dernier_start`, `consigne` — mêmes cas que `GET /taxes/peremption`. |

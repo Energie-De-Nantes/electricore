@@ -258,6 +258,24 @@ def test_etat_enedis_du_xml_a_la_reponse_sans_donnee_personnelle(base_prod_dbt, 
         assert personnel not in cite.text + non_cite.text
 
 
+def test_derniers_releves_contrats_ignore_les_bornes_sans_releve(base_prod_dbt):
+    """Dernier relevé par contrat = max des lignes de la chronologie qui ont une source."""
+    from electricore.core.loaders import chronologie_releves, derniers_releves_contrats
+
+    chronologie = chronologie_releves(base_prod_dbt).collect()
+    attendu = dict(
+        chronologie.filter(pl.col("source").is_not_null())
+        .group_by("ref_situation_contractuelle")
+        .agg(pl.col("date_releve").max())
+        .iter_rows()
+    )
+    assert attendu
+    derniers = dict(derniers_releves_contrats(base_prod_dbt).collect().iter_rows())
+    assert derniers == attendu
+    # Jour civil de Paris : `_jour()` d'une borne du 1er à minuit ne doit pas glisser à la veille.
+    assert {str(d.tzinfo) for d in derniers.values()} == {"Europe/Paris"}
+
+
 def test_sante_du_xml_a_la_reponse(base_prod_dbt, monkeypatch):
     """#786 : chemin réel complet (XML → dbt → loaders → vérifications → HTTP). La fixture n'a
     aucune entrée de contrat, donc aucune période : sans mois ou sur un mois nommé, la santé

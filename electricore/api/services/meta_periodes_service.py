@@ -197,7 +197,7 @@ def _signalements_par_rsc(contexte) -> dict[str, list[dict]]:
     """Signalements `contrat_mois` du mois, par RSC — le chemin de `GET /sante` (#787, ADR-0060)."""
     mois = dt.date.fromisoformat(contexte.mois)
     par_rsc: dict[str, list[dict]] = {}
-    for s in sante_service.signalements(contexte, sante_service._dernieres_dates()):
+    for s in sante_service.signalements(contexte, *sante_service._lectures()):
         if s.sujet.type == "contrat_mois" and s.sujet.mois == mois:
             par_rsc.setdefault(s.sujet.ref_situation_contractuelle, []).append(dataclasses.asdict(s))
     return par_rsc

@@ -32,6 +32,8 @@ DATES = {
     "flux_R64": dt.datetime(2026, 11, 20, tzinfo=PARIS),
     "flux_C15": dt.datetime(2026, 12, 2, tzinfo=PARIS),
 }
+# Dernier relevé reçu par contrat (RSC-1 seulement) : les autres n'en ont aucun.
+DERNIERS = {"RSC-1": dt.datetime(2026, 11, 1, tzinfo=PARIS)}
 
 
 def _contrat(rsc: str, *, niveau: str = "2", recus: tuple[bool, bool, bool] = (True, True, True)) -> pl.DataFrame:
@@ -78,7 +80,7 @@ AUDIT_SAIN = _audit(("C15", "C15|GRD-F139|0327", "queue_inverifiable", "00042"))
 
 @pytest.fixture
 def brancher(monkeypatch):
-    def _brancher(*contrats: pl.DataFrame, dates=DATES, audit=AUDIT_SAIN):
+    def _brancher(*contrats: pl.DataFrame, dates=DATES, derniers=DERNIERS, audit=AUDIT_SAIN):
         vide = pl.LazyFrame()
         contexte = ContexteMensuel(
             mois=MOIS.isoformat(),
@@ -93,7 +95,7 @@ def brancher(monkeypatch):
 
         def _charger(mois):
             demandes.append(mois)
-            return dataclasses.replace(contexte, mois=mois or MOIS.isoformat()), dates
+            return dataclasses.replace(contexte, mois=mois or MOIS.isoformat()), dates, derniers
 
         monkeypatch.setattr(sante_service, "_charger", _charger)
         monkeypatch.setattr(sante_service, "_audit_sequences", lambda: audit)
@@ -135,9 +137,10 @@ def test_communicant_a_borne_manquante_signale(http, brancher):
                     "designation": None,
                 },
                 "mesures": {
-                    "date_borne": "2026-12-01",
-                    "dernier_releve_r64": "2026-11-20",
-                    "dernier_releve_r151": "2026-11-28",
+                    "dates_bornes": ["2026-12-01"],
+                    "dernier_releve_contrat": "2026-11-01",
+                    "dernier_releve_r64_parc": "2026-11-20",
+                    "dernier_releve_r151_parc": "2026-11-28",
                 },
             }
         ],
@@ -155,17 +158,17 @@ def test_mois_sain_rend_une_liste_vide(client, brancher):
     assert (sante.mois, sante.signalements) == (MOIS, [])
 
 
-def test_un_signalement_par_contrat_date_de_la_premiere_borne_manquante(client, brancher):
+def test_un_signalement_par_contrat_avec_toutes_ses_bornes_manquantes(client, brancher):
     brancher(
         _contrat("RSC-1", recus=(True, False, True)),
         _contrat("RSC-2", recus=(True, False, False)),
         _contrat("RSC-3", recus=(True, True, False)),
     )
     signalements = client.sante().signalements
-    assert [(s.sujet.ref_situation_contractuelle, s.mesures["date_borne"]) for s in signalements] == [
-        ("RSC-1", "2026-11-01"),
-        ("RSC-2", "2026-11-01"),
-        ("RSC-3", "2026-12-01"),
+    assert [(s.sujet.ref_situation_contractuelle, s.mesures["dates_bornes"]) for s in signalements] == [
+        ("RSC-1", ["2026-11-01"]),
+        ("RSC-2", ["2026-11-01", "2026-12-01"]),
+        ("RSC-3", ["2026-12-01"]),
     ]
 
 
@@ -174,10 +177,11 @@ def test_borne_manquante_d_un_autre_mois_non_signalee(client, brancher):
     assert client.sante().signalements == []
 
 
-def test_source_jamais_recue_rend_une_date_nulle(client, brancher):
-    brancher(_contrat("RSC-1", recus=(True, True, False)), dates={})
+def test_source_ou_contrat_jamais_recu_rend_une_date_nulle(client, brancher):
+    brancher(_contrat("RSC-1", recus=(True, True, False)), dates={}, derniers={})
     mesures = client.sante().signalements[0].mesures
-    assert (mesures["dernier_releve_r64"], mesures["dernier_releve_r151"]) == (None, None)
+    assert (mesures["dernier_releve_r64_parc"], mesures["dernier_releve_r151_parc"]) == (None, None)
+    assert mesures["dernier_releve_contrat"] is None
 
 
 def test_filtres_par_sujet_et_par_code(client, brancher):
