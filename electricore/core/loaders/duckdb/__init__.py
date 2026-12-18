@@ -27,6 +27,7 @@ from .helpers import (
     c12,
     c15,
     chronologie_releves,
+    dernieres_dates_releves,
     f12_detail,
     f15_detail,
     flux,
@@ -66,6 +67,7 @@ __all__ = [
     "releves",
     "spine_contrat",
     "chronologie_releves",
+    "dernieres_dates_releves",
     "affaires",
     "FluxInconnu",
     # Groupings C15 canoniques (cf. CONTEXT.md)

@@ -64,6 +64,13 @@ models:
           Enedis (xsd:string ∈ {0,1,2}), porté au niveau PRM. Communicant ⇔ niveau ≥ 1.
       - name: date_changement_niveau_ouverture_services
         description: Date de bascule du niveau d'ouverture aux services (xsd:date).
+      - name: formule_tarifaire_fournisseur
+        description: >
+          Formule tarifaire fournisseur du calendrier fournisseur de la situation (#783) : `base`,
+          `hp_hc`, ou vide si Enedis ne donne pas de calendrier (compteur non communicant)
+          ou si sa structure n'est ni l'une ni l'autre.
+      - name: code_postal
+        description: Code postal de l'installation, seul champ d'adresse extrait (#783).
 
   - name: flux_r15
     description: >

@@ -9,6 +9,21 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### ✨ Ajouté
+
+- **`POST /perimetre/etat-enedis`** (#783, ADR-0059) : un ERP envoie toutes ses RSC et recopie
+  ce qu'Enedis en dit (puissance, formule tarifaire fournisseur, entrée, sortie, compteur…). Le même appel rend les
+  points en service qu'il n'a pas cités et l'état du dernier mois révolu : part de contrats
+  incalculables, dernière date reçue du R151 et du R64. Ni nom, ni coordonnées, ni adresse,
+  sauf le code postal de l'installation. 503 tant que la base est incomplète, ce qui est le
+  cas **entre le déploiement et l'ingestion suivante** (un `rebuild` suffit).
+- **Méta-périodes : la formule tarifaire fournisseur du mois** (#783), celle du premier jour de la période,
+  avec la date et la nouvelle formule si elle change ensuite. `ventilation_hp_hc_complete` dit
+  quand le compteur n'a pas séparé HP et HC sur tout le mois. Champs additifs, contrat v3
+  inchangé, mais **tous les `source_hash` changent une fois** : un ERP qui relit un mois déjà
+  tiré le verra comme modifié.
+- `flux_c15` porte `formule_tarifaire_fournisseur` et `code_postal`.
+
 ## [3.10.0] - 2026-12-16
 
 Fiabilise la campagne de facturation de janvier : index de fin de mois reçus plus tôt,

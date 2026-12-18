@@ -282,3 +282,48 @@ def test_expr_calculer_energie_cadran():
 
 if __name__ == "__main__":
     pytest.main([__file__])
+
+
+def _mois_avec_changement_de_compteur(index_avant: dict, index_apres: dict) -> pl.DataFrame:
+    """Mars 2024 coupé au 15 par un événement C15 (relevé avant, relevé après), agrégé au mois."""
+    from electricore.core.pipelines.facturation import agreger_energies_mensuel
+
+    dates = [datetime(2024, 3, j, tzinfo=PARIS) for j in (1, 15, 15)] + [datetime(2024, 4, 1, tzinfo=PARIS)]
+    chrono = _chronologie_un_contrat(natures=["réel"] * 4, niveaux=["2"] * 4, dates=dates).with_columns(
+        pl.Series("ordre_index", [False, False, True, False]),
+        *[
+            pl.Series(
+                f"index_{c}_kwh",
+                [index_avant.get(c, (None, None))[0], index_avant.get(c, (None, None))[1]]
+                + [index_apres.get(c, (None, None))[0], index_apres.get(c, (None, None))[1]],
+                dtype=pl.Int64,
+            )
+            for c in ("base", "hp", "hc", "hph", "hpb", "hch", "hcb")
+        ],
+    )
+    periodes = calculer_periodes_energie(chrono).with_columns(pl.lit(0.0).alias("turpe_variable_eur"))
+    return agreger_energies_mensuel(periodes).collect()
+
+
+def test_compteur_qui_ne_separe_plus_hp_hc_est_signale():
+    """#783 : après le changement le compteur ne compte plus qu'en Base. HP et HC ne couvrent
+    que le début du mois, et c'est dit ; la Base couvre tout le mois."""
+    mois = _mois_avec_changement_de_compteur({"hp": (0, 100), "hc": (0, 50)}, {"base": (0, 70)})
+
+    assert mois["ventilation_hp_hc_complete"].to_list() == [False]
+    assert mois["qualite"].to_list() == ["réelle"]
+    assert mois.select("energie_base_kwh", "energie_hp_kwh", "energie_hc_kwh").row(0) == (220.0, 100.0, 50.0)
+
+
+def test_ventilation_complete_quand_le_compteur_passe_de_deux_a_quatre_cadrans():
+    quatre = {"hph": (0, 0), "hpb": (0, 60), "hch": (0, 0), "hcb": (0, 10)}
+    mois = _mois_avec_changement_de_compteur({"hp": (0, 100), "hc": (0, 50)}, quatre)
+
+    assert mois["ventilation_hp_hc_complete"].to_list() == [True]
+    assert mois.select("energie_hp_kwh", "energie_hc_kwh").row(0) == (160.0, 60.0)
+
+
+def test_ventilation_sans_objet_quand_le_mois_est_incalculable():
+    assert _mois_avec_changement_de_compteur({"hp": (0, 100), "hc": (0, 50)}, {})[
+        "ventilation_hp_hc_complete"
+    ].to_list() == [None]

@@ -105,8 +105,9 @@ plutôt qu'un script refait à chaque fois).
 
 - **Statut** : lu (C15, C12), calculé (situation propagée jour par jour).
 - **Où** : `flux_c15` (C5), `flux_c12` (C2-C4, quatre puissances), mart `spine_contrat`.
-- **Accès** : `GET /flux/c15?prm=…`, `GET /flux/c12?prm=…` · loaders `c15()`, `c12()`,
-  `spine_contrat()`.
+- **Accès** : `POST /perimetre/etat-enedis` ([contrat](../contrat-etat-enedis.md)), client
+  `ElectricoreClient.etat_enedis()` pour tout un parc · `GET /flux/c15?prm=…`,
+  `GET /flux/c12?prm=…` · loaders `c15()`, `c12()`, `spine_contrat()`.
 - **Pièges** : `flux_c12` n'alimente pas encore la chaîne de facturation (C4 à
   construire) ; le C15 donne l'identifiant du calendrier distributeur, pas le détail des
   plages heures creuses ; une photo de tout le périmètre à une date passe par un C68
@@ -139,7 +140,8 @@ plutôt qu'un script refait à chaque fois).
   facturation sont des notions du fournisseur : ERP ou logiciel de facturation.
 - **Pièges** : données personnelles — à exposer avec les mêmes précautions que le reste
   de l'API (authentification, pas de copie hors instance) ; le titulaire est celui de la
-  RSC, il change avec elle.
+  RSC, il change avec elle. Seul le code postal de l'installation est extrait (`code_postal`
+  de `flux_c15`).
 
 ## Montants et taxes
 

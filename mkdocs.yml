@@ -71,6 +71,7 @@ nav:
       - TURPE en standalone: turpe-usage-standalone.md
       - Query builder Odoo: odoo-query-builder.md
       - Contrats d'intégration:
+          - État Enedis des contrats: contrat-etat-enedis.md
           - Méta-périodes: contrat-meta-periodes.md
           - Prestations F15: contrat-prestations.md
           - Résolution RSC: contrat-rsc.md

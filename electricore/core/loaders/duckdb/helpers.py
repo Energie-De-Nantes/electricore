@@ -376,3 +376,21 @@ def chronologie_releves(database_path: str | Path | None = None) -> DuckDBQuery:
         validator=ChronologieReleves,
     )
     return DuckDBQuery(config=config, database_path=database_path)
+
+
+def dernieres_dates_releves(database_path: str | Path | None = None) -> DuckDBQuery:
+    """Dernière date de relevé reçue par source (`flux_R151`, `flux_R64`, `flux_C15`) (#783).
+
+    Agrégée dans DuckDB : le mart `releves` compte des centaines de milliers de lignes.
+    R151 y est déjà harmonisé en début de journée (ADR-0003), donc comparable à R64.
+
+    Example:
+        >>> dict(dernieres_dates_releves().collect().iter_rows())
+    """
+    config = FluxDescriptor(
+        flux_name="DERNIERES_DATES_RELEVES",
+        base_sql="SELECT source, max(date_releve) AS date_releve FROM flux_enedis.releves GROUP BY source",
+        transform=None,
+        validator=None,
+    )
+    return DuckDBQuery(config=config, database_path=database_path)

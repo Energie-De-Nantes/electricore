@@ -15,6 +15,11 @@ from .models.chronologie import (
     LigneReleve,
     valider_ligne_chronologie,
 )
+from .models.etat_enedis import (
+    CONTRAT_VERSION_ETAT_ENEDIS,
+    EtatEnedis,
+    EtatEnedisRequest,
+)
 from .models.meta_periodes import (
     CONTRAT_VERSION_META_PERIODES,
     PeriodeMeta,
@@ -350,3 +355,33 @@ class ElectricoreClient(_BaseClient):
 
         corps = response.json()
         return [LigneSortie.model_validate(r) for r in corps["sorties"]]
+
+    def etat_enedis(self, rsc: list[str]) -> EtatEnedis:
+        """État Enedis de **toutes** les RSC de l'appelant, en un seul appel — **POST RPC** (#783).
+
+        Enedis est la vérité terrain (ADR-0059) : l'appelant recopie, rien n'est comparé.
+        Une RSC inconnue revient avec `connue = False` ; une valeur qu'Enedis ne donne pas
+        est `None`, et l'appelant garde la sienne.
+
+        Envoyer toutes ses RSC d'un coup : `points_sans_contrat` est la différence entre le
+        périmètre en service et ce lot, un lot partiel la fausserait.
+
+        Args:
+            rsc: toutes les `ref_situation_contractuelle` de l'appelant.
+
+        Raises:
+            IngestionEnCours: ingestion en cours, à réessayer dans quelques minutes.
+            PreconditionNonRemplie: base incomplète — jamais un état partiel.
+        """
+        response = self._http.post(
+            f"{self.url}/perimetre/etat-enedis",
+            content=EtatEnedisRequest(rsc=list(rsc)).model_dump_json(),
+            headers={**self._headers, "Content-Type": "application/json"},
+        )
+        self._raise_for_status(response)
+
+        version_servie = response.headers.get("X-Contract-Version")
+        if version_servie is not None:
+            self._verifier_version(attendue=CONTRAT_VERSION_ETAT_ENEDIS, servie=int(version_servie))
+
+        return EtatEnedis.model_validate(response.json())

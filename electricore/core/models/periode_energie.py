@@ -37,6 +37,8 @@ class PeriodeEnergie(pa.DataFrameModel):
     qualite: pl.Utf8 | None = pa.Field(nullable=True, isin=["réelle", "estimée", "incalculable"])
     # Communication (ADR-0036) : communicante ssi les deux bornes sont à niveau ≥ 1.
     statut_communication: pl.Utf8 | None = pa.Field(nullable=True, isin=["communicante", "non_communicante"])
+    # HP et HC séparés sur toute la période (#783) : faux si le compteur ne compte qu'en Base.
+    ventilation_hp_hc_complete: pl.Boolean | None = pa.Field(nullable=True)
 
     # Énergies consommées par cadran en kWh (optionnelles selon le type de compteur)
     energie_base_kwh: pl.Float64 | None = pa.Field(nullable=True)

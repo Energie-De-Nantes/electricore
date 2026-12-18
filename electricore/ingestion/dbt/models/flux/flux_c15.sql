@@ -29,6 +29,9 @@ with flat as (
         prm ->> '$.Situation_Contractuelle[0].Ref_Situation_Contractuelle'   as ref_situation_contractuelle,
         cast(prm ->> '$.Situation_Contractuelle[0].Structure_Tarifaire[0].Puissance_Souscrite' as double) as puissance_souscrite_kva,
         prm ->> '$.Situation_Contractuelle[0].Structure_Tarifaire[0].Formule_Tarifaire_Acheminement' as formule_tarifaire_acheminement,
+        prm ->> '$.Situation_Contractuelle[0].Structure_Tarifaire[0].Id_Calendrier' as id_calendrier_situation,
+        -- Seul champ extrait de l'adresse d'installation (#783, ADR-0059) : ni rue, ni commune.
+        prm ->> '$.Adresse_Installation[0].Code_Postal'                     as code_postal,
         prm ->> '$.Dispositif_De_Comptage[0].Compteur[0].Type'              as type_compteur,
         prm ->> '$.Dispositif_De_Comptage[0].Compteur[0].Num_Serie'         as num_compteur,
         cast(prm ->> '$.Date_Derniere_Modification_FTA' as date)            as date_derniere_modification_fta,
@@ -64,6 +67,30 @@ classes as (
         t2.classe
     from donnees,
         unnest(cast(donnee -> '$.Classe_Temporelle_Distributeur' as json[])) as t2(classe)
+),
+
+-- Formule tarifaire fournisseur d'un calendrier fournisseur (#783, ADR-0059), lue sur les classes que
+-- ses relevés portent : son identifiant est propre à chaque fournisseur et son libellé est
+-- une saisie libre. Toute autre structure (Tempo, saisons…) et tout calendrier jamais vu
+-- sur un relevé restent sans formule : vide, pas deviné.
+classes_fournisseur as (
+    select
+        donnee ->> '$.Id_Calendrier'         as id_calendrier_situation,
+        t3.classe ->> '$.Id_Classe_Temporelle' as classe
+    from donnees,
+        unnest(cast(donnee -> '$.Classe_Temporelle' as json[])) as t3(classe)
+),
+
+formules_fournisseur as (
+    select
+        id_calendrier_situation,
+        case
+            when bool_and(classe = 'BASE') then 'base'
+            when bool_and(classe in ('HP', 'HC', 'HPSEM', 'HCSEM', 'HPWE', 'HCWE')) then 'hp_hc'
+        end as formule_tarifaire_fournisseur
+    from classes_fournisseur
+    where id_calendrier_situation is not null
+    group by id_calendrier_situation
 ),
 
 -- Extraction en colonnes VARCHAR nommées AVANT tout filtre/cast : le prédicat ne
@@ -119,14 +146,16 @@ releves_agg as (
 )
 
 select
-    * exclude (prm_id, file_name, modification_date),
+    * exclude (prm_id, file_name, modification_date, id_calendrier_situation),
     -- Forme résiduelle descendue du loader (ADR-0042, #397) : `c15()` devient un SELECT *.
     -- Les dates sont déjà bien typées (date_evenement/avant/apres = TIMESTAMPTZ offset ;
     -- date_changement_niveau / date_derniere_modification_fta = DATE), rien à ré-ancrer.
     'flux_C15' as source,
     'kWh'      as unite,
     'kWh'      as precision
-from flat left join releves_agg using (prm_id)
+from flat
+left join releves_agg using (prm_id)
+left join formules_fournisseur using (id_calendrier_situation)
 -- Renvoi d'événement C15 (glossaire ingestion, #740) : Enedis ré-émet parfois un
 -- événement déjà publié avec la situation *au moment de l'extraction* (MES renvoyée
 -- « RESILIE »). Ce n'est pas une correction → la PREMIÈRE publication fait foi, à
