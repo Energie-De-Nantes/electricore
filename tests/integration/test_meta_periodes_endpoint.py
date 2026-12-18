@@ -219,3 +219,107 @@ def test_meta_periodes_propage_mois_et_rsc(monkeypatch, meta_periodes_synthetiqu
 
     assert response.status_code == 200
     assert appels == [("2026-05-01", ["RSC-1", "RSC-2"])]
+
+
+# --- Signalements (#787, ADR-0060) : le vrai service, seams IO seulement -------------------
+
+NOVEMBRE, DECEMBRE = datetime(2026, 11, 1, tzinfo=PARIS), datetime(2026, 12, 1, tzinfo=PARIS)
+
+
+@pytest.fixture
+def brancher_contexte(monkeypatch):
+    """Branche un `ContexteMensuel` de novembre 2026 derrière `/facturation/meta-periodes` et
+    `/sante` ; `fin_manquante` liste les contrats communicants dont la borne du 1er décembre
+    n'a pas de relevé apparié."""
+    from electricore.api.services import meta_periodes_service, sante_service
+    from electricore.core.builds.contexte_mensuel import ContexteMensuel
+
+    app.dependency_overrides[get_current_api_key] = lambda: "test-key"
+
+    def _brancher(fin_manquante: tuple[str, ...] = ()):
+        rscs = ["RSC-1", "RSC-2"]
+        energie = pl.LazyFrame(
+            {
+                "ref_situation_contractuelle": rscs,
+                "debut": [NOVEMBRE] * 2,
+                "fin": [DECEMBRE] * 2,
+                "statut_communication": ["communicante"] * 2,
+                "releve_manquant_debut": [False] * 2,
+                "releve_manquant_fin": [rsc in fin_manquante for rsc in rscs],
+            }
+        )
+        facturation = pl.DataFrame(
+            {
+                "ref_situation_contractuelle": rscs,
+                "pdl": ["00000000000001", "00000000000002"],
+                "mois_annee": ["2026-11"] * 2,
+                "debut": [NOVEMBRE] * 2,
+                "fin": [DECEMBRE] * 2,
+                "nb_jours": [30, 30],
+                "puissance_moyenne_kva": [6.0, 9.0],
+                "formule_tarifaire_acheminement": ["BTINFCU4"] * 2,
+                "energie_base_kwh": [120.0, 340.0],
+                "energie_hp_kwh": [None, None],
+                "energie_hc_kwh": [None, None],
+                "ventilation_hp_hc_complete": [None, None],
+                "turpe_fixe_eur": [10.0, 12.0],
+                "turpe_variable_eur": [5.0, 7.0],
+                "has_changement": [False, False],
+                "qualite": ["estimée", "réelle"],
+                "statut_communication": ["communicante"] * 2,
+            },
+            schema_overrides={"energie_hp_kwh": pl.Float64, "energie_hc_kwh": pl.Float64},
+        )
+        vide = pl.LazyFrame()
+        contexte = ContexteMensuel(
+            mois="2026-11-01",
+            historique_enrichi=vide,
+            abonnements=vide,
+            energie=energie,
+            releves_utilises=vide,
+            facturation_mensuelle=facturation,
+        )
+        dates = {"flux_R151": datetime(2026, 11, 28, tzinfo=PARIS)}
+        c15 = pl.DataFrame(
+            {
+                "ref_situation_contractuelle": rscs,
+                "date_evenement": [NOVEMBRE] * 2,
+                "formule_tarifaire_fournisseur": ["base"] * 2,
+            }
+        )
+        monkeypatch.setattr(meta_periodes_service, "contexte_du_mois", lambda mois=None: contexte)
+        monkeypatch.setattr(meta_periodes_service, "_charger_c15", lambda: c15)
+        monkeypatch.setattr(sante_service, "_charger", lambda mois: (contexte, dates))
+        monkeypatch.setattr(sante_service, "_dernieres_dates", lambda: dates)
+        return TestClient(app)
+
+    yield _brancher
+    app.dependency_overrides.clear()
+
+
+def _par_rsc(response) -> dict[str, dict]:
+    return {ligne["ref_situation_contractuelle"]: ligne for ligne in _lignes(response)}
+
+
+def test_signalements_du_contrat_voyagent_dans_sa_meta_periode(brancher_contexte):
+    """Mêmes signalements que `GET /sante` pour ce contrat et ce mois ; vide quand rien."""
+    http = brancher_contexte(fin_manquante=("RSC-1",))
+
+    periodes = _par_rsc(http.get("/facturation/meta-periodes"))
+    sante = http.get("/sante").json()["signalements"]
+
+    assert len(sante) == 1
+    assert periodes["RSC-1"]["signalements"] == sante
+    assert periodes["RSC-2"]["signalements"] == []
+
+
+def test_signalement_hors_source_hash(brancher_contexte):
+    """Un signalement qui apparaît ne change ni l'empreinte ni les verdicts servis."""
+    sans = _par_rsc(brancher_contexte().get("/facturation/meta-periodes"))
+    response = brancher_contexte(fin_manquante=("RSC-1",)).get("/facturation/meta-periodes")
+    avec = _par_rsc(response)
+
+    assert avec["RSC-1"]["signalements"] and not sans["RSC-1"]["signalements"]
+    assert response.headers["X-Contract-Version"] == "3"
+    for champ in ("source_hash", "qualite", "statut_communication"):
+        assert avec["RSC-1"][champ] == sans["RSC-1"][champ]

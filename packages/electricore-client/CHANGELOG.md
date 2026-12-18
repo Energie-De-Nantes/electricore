@@ -6,6 +6,13 @@ le versionnage suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-18
+
+### Ajouté
+- `PeriodeMeta.signalements` (contrat v3 inchangé, champ additif, #787, ADR-0060) : les
+  signalements de `GET /sante` dont le sujet est ce contrat sur ce mois, `[]` quand rien.
+  Hors `source_hash` : l'ERP remplace le tableau à chaque tirage, même à empreinte inchangée.
+
 ## [0.7.0] — 2026-12-18
 
 ### Ajouté
