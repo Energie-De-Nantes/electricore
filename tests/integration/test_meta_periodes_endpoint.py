@@ -291,6 +291,11 @@ def brancher_contexte(monkeypatch):
         monkeypatch.setattr(meta_periodes_service, "_charger_c15", lambda: c15)
         monkeypatch.setattr(sante_service, "_charger", lambda mois: (contexte, dates))
         monkeypatch.setattr(sante_service, "_dernieres_dates", lambda: dates)
+        monkeypatch.setattr(
+            sante_service,
+            "_audit_sequences",
+            lambda: pl.DataFrame(schema=["flux", "cle_sequence", "type_anomalie", "seq_ou_plage"]),
+        )
         return TestClient(app)
 
     yield _brancher

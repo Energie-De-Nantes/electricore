@@ -359,6 +359,9 @@ Ce sur quoi porte le signalement, dans une liste fermée : un **flux**, un **poi
 *Signalement* sur un contrat et un mois : le contrat est communicant, et l'une des deux bornes de facturation du mois (le 1er du mois, le 1er du mois suivant) n'a aucun relevé. L'énergie du mois n'est donc pas calculable, alors qu'elle devrait l'être. Il dit la date de la borne sans relevé et la dernière date de relevé reçue par flux (R64, R151), pour distinguer un flux en retard d'un relevé qui ne viendra pas. Un contrat non communicant n'est pas signalé : l'absence de relevé y est attendue. Un contrat lissé l'est : le lissage est une affaire de l'ERP.
 _Éviter_ : index de fin de mois manquant (la borne de début compte aussi), relevé manquant (c'est le fait brut d'une borne ; le signalement ne porte que sur les communicants).
 
+**Séquence manquante** (code `sequence_manquante`) :
+*Signalement* sur un flux : la vue d'audit des séquences (#645) y voit au moins un trou, un numéro d'archive absent entre deux numéros reçus d'une même clé de séquence. Un seul signalement par flux, qui liste ses trous (clé de séquence, numéro ou plage manquants). Il ne dépend pas du mois : rendu quel que soit le mois demandé.
+
 ## Rôles des dossiers
 
 Voir [ADR-0019](../../docs/adr/0019-roles-loaders-pipelines-builds-integrations.md) pour le cadre complet (règles d'import, garde-fou, alternatives écartées). Vocabulaire canonique :

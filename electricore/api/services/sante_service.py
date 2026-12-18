@@ -6,14 +6,17 @@ Sans état : tout est recalculé à l'appel. ERP-agnostique (ADR-0016).
 import dataclasses
 import datetime as dt
 
+import duckdb
+import polars as pl
 from electricore_client.models import CONTRAT_VERSION_SANTE
 
 from electricore.api.services import ingestion_service
 from electricore.api.services.etat_enedis_service import _base_incomplete
 from electricore.core.builds.contexte_mensuel import ContexteMensuel, contexte_du_mois
-from electricore.core.loaders import dernieres_dates_releves
+from electricore.core.loaders import audit_sequences, dernieres_dates_releves
 from electricore.core.peremption import avertissements_peremption
 from electricore.core.sante import VERIFICATIONS, Signalement, Sujet
+from electricore.core.sante.verifications import sequence_manquante
 
 
 def _dernieres_dates() -> dict[str, dt.datetime]:
@@ -64,6 +67,18 @@ def taux_perime() -> list[Signalement]:
 SUJETS_SANS_MOIS = ("exploitation", "referentiel")
 
 
+def _audit_sequences() -> pl.DataFrame:
+    """Vue d'audit des séquences Enedis (seam IO).
+
+    Absente tant que toutes ses tables brutes n'ont pas atterri (`construire_dbt()`) :
+    rien à lire, donc aucun trou à signaler.
+    """
+    try:
+        return audit_sequences().collect()
+    except duckdb.CatalogException:
+        return pl.DataFrame(schema=["flux", "cle_sequence", "type_anomalie", "seq_ou_plage"])
+
+
 def sante(mois: dt.date | None = None, sujet: str | None = None, code: str | None = None) -> dict:
     """Signalements du mois (forme `Sante`), filtrés par type de sujet et par code.
 
@@ -85,6 +100,7 @@ def sante(mois: dt.date | None = None, sujet: str | None = None, code: str | Non
             raise _base_incomplete("aucune période calculée")
         mois_calcule = contexte.mois
         trouves = signalements(contexte, dernieres_dates) + trouves
+        trouves += sequence_manquante(_audit_sequences())  # sujet flux : rendu quel que soit `mois`
     return {
         "contract_version": CONTRAT_VERSION_SANTE,
         "mois": mois_calcule,

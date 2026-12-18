@@ -10,6 +10,7 @@ lance `dbt build --select +audit_sequences`, vérifie les lignes de la vue.
 Skip si dbt absent (`uv sync --extra dbt`).
 """
 
+import shutil
 from pathlib import Path
 
 import pytest
@@ -151,6 +152,22 @@ def test_trou_franc_detecte(tmp_path):
     assert len(trous) == 1
     assert trous[0]["seq_ou_plage"] == "00003"
     assert trous[0]["cle_sequence"] == "C15|GRD-F139|0327"
+
+
+def test_loader_lit_la_vue(tmp_path):
+    """Le loader `audit_sequences` (#788) lit la vue construite par dbt."""
+    from electricore.core.loaders import audit_sequences
+
+    prefix = "17X100A100A0001A_C15_17X000001117366M_GRD-F139_0327_{seq}_2024010{j}000000.zip"
+    docs = [_doc("raw_c15", f"c15_{s}.xml", prefix.format(seq=f"0000{s}", j=s)) for s in (1, 3)]
+    _construire_audit(tmp_path, {"raw_c15": docs})
+    # Copie au même nom (catalogue de la vue) : dbt garde sa connexion ouverte dans le process.
+    copie = tmp_path / "lecture" / "flux.duckdb"
+    copie.parent.mkdir()
+    for fichier in tmp_path.glob("flux.duckdb*"):  # base + WAL non checkpointé
+        shutil.copy(fichier, copie.parent / fichier.name)
+    lues = audit_sequences(copie).collect()
+    assert lues.filter(type_anomalie="trou").select("flux", "seq_ou_plage").rows() == [("C15", "00002")]
 
 
 def test_redemarrage_f15_ginko_v2_pas_un_trou(tmp_path):

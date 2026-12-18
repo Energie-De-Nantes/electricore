@@ -66,9 +66,18 @@ def _contrat(rsc: str, *, niveau: str = "2", recus: tuple[bool, bool, bool] = (T
     )
 
 
+def _audit(*lignes: tuple[str, str | None, str, str]) -> pl.DataFrame:
+    """Lignes de la vue `audit_sequences` : (flux, cle_sequence, type_anomalie, seq_ou_plage)."""
+    return pl.DataFrame(lignes, schema=["flux", "cle_sequence", "type_anomalie", "seq_ou_plage"], orient="row")
+
+
+# Une séquence ouverte a toujours une queue : c'est l'état sain d'un flux, pas un trou.
+AUDIT_SAIN = _audit(("C15", "C15|GRD-F139|0327", "queue_inverifiable", "00042"))
+
+
 @pytest.fixture
 def brancher(monkeypatch):
-    def _brancher(*contrats: pl.DataFrame, dates=DATES):
+    def _brancher(*contrats: pl.DataFrame, dates=DATES, audit=AUDIT_SAIN):
         vide = pl.LazyFrame()
         contexte = ContexteMensuel(
             mois=MOIS.isoformat(),
@@ -80,6 +89,7 @@ def brancher(monkeypatch):
         )
         demandes: list[str | None] = []
         monkeypatch.setattr(sante_service, "_charger", lambda mois: demandes.append(mois) or (contexte, dates))
+        monkeypatch.setattr(sante_service, "_audit_sequences", lambda: audit)
         return demandes
 
     return _brancher
@@ -360,3 +370,51 @@ def test_sans_filtre_une_base_sans_periode_reste_un_503(http, monkeypatch, jobs)
 
     assert http.get("/sante").status_code == 503
     assert http.get("/sante", params={"sujet": "contrat_mois"}).status_code == 503
+
+
+def test_trou_de_sequence_signale_sur_le_flux(http, brancher):
+    brancher(
+        _contrat("RSC-1"),
+        audit=_audit(
+            ("C15", "C15|GRD-F139|0327", "queue_inverifiable", "00042"),
+            ("R15", "R15|GRD-F139|0321", "trou", "00003-00005"),
+            ("R15", "R15|GRD-F139|0321", "queue_inverifiable", "00009"),
+        ),
+    )
+    assert http.get("/sante", params={"sujet": "flux"}).json()["signalements"] == [
+        {
+            "code": "sequence_manquante",
+            "sujet": {
+                "type": "flux",
+                "ref_situation_contractuelle": None,
+                "mois": None,
+                "pdl": None,
+                "flux": "R15",
+                "designation": None,
+            },
+            "mesures": {"trous": [{"cle_sequence": "R15|GRD-F139|0321", "sequences": "00003-00005"}]},
+        }
+    ]
+
+
+def test_plusieurs_trous_d_un_flux_en_un_seul_signalement(client, brancher):
+    """Identité (code, sujet) : un flux n'a qu'un signalement, qui liste ses trous."""
+    brancher(
+        _contrat("RSC-1"),
+        audit=_audit(
+            ("X13", "X13|17X000001117366M", "trou", "00411"),
+            ("X12", "X12|17X000001117366M", "trou", "00409"),
+            ("X12", "X12|17X000001117366M", "trou", "00181"),
+        ),
+    )
+    signalements = client.sante(sujet="flux").signalements
+    assert [(s.sujet.flux, [t["sequences"] for t in s.mesures["trous"]]) for s in signalements] == [
+        ("X12", ["00181", "00409"]),
+        ("X13", ["00411"]),
+    ]
+
+
+def test_trou_de_sequence_rendu_quel_que_soit_le_mois_hors_filtre_contrat(client, brancher):
+    brancher(_contrat("RSC-1", recus=(True, True, False)), audit=_audit(("C15", "C15|A|B", "trou", "00007")))
+    assert [s.code for s in client.sante(mois="2026-11-15").signalements] == ["borne_manquante", "sequence_manquante"]
+    assert [s.code for s in client.sante(sujet="contrat_mois").signalements] == ["borne_manquante"]
