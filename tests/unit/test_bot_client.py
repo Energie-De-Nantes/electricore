@@ -152,3 +152,20 @@ def test_get_sante_obtient_les_signalements_via_l_api(monkeypatch):
         app.dependency_overrides.clear()
 
     assert [s["code"] for s in reponse["signalements"]] == ["taux_perime"]
+
+
+def test_get_sante_transmet_le_sujet_demande(monkeypatch):
+    """La boucle rapide ne demande que les sujets légers (`?sujet=`), sans calcul du mois."""
+    recus = []
+    monkeypatch.setattr(
+        "electricore.api.routers.sante.sante",
+        lambda **kw: recus.append(kw["sujet"]) or {"contract_version": 1, "mois": None, "signalements": []},
+    )
+    app.dependency_overrides[get_current_api_key] = lambda: "test-key"
+    bot_client = ElectriCoreClient(transport=httpx.ASGITransport(app=app))
+    try:
+        asyncio.run(bot_client.get_sante(sujet="exploitation"))
+    finally:
+        app.dependency_overrides.clear()
+
+    assert recus == ["exploitation"]

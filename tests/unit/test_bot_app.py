@@ -107,8 +107,8 @@ def test_demarrer_sans_chat_de_notification_ne_surveille_pas(monkeypatch):
 
 
 def test_demarrer_avec_chat_de_notification_lance_la_surveillance(monkeypatch):
-    # une seule boucle, sur `GET /sante` (#790) : jobs en échec et taux périmés y passent
-    assert _taches_creees_par_demarrer(monkeypatch, chat_id="-100123") == 1
+    # `GET /sante` à deux cadences (#790) : sujets légers (jobs, taux) et signalements de donnée
+    assert _taches_creees_par_demarrer(monkeypatch, chat_id="-100123") == 2
 
 
 def test_publier_menu_pousse_la_surface_a_telegram(monkeypatch):

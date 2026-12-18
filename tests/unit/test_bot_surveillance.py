@@ -12,10 +12,18 @@ from tests.unit.telegram_fakes import FakeBot
 
 
 class FakeClient:
-    def __init__(self, signalements):
-        self.signalements = signalements
+    """Comme `GET /sante` : `sujet` filtre et rend `mois: null` ; l'appel complet calcule le mois."""
 
-    async def get_sante(self) -> dict:
+    def __init__(self, signalements, sans_periode: bool = False):
+        self.signalements = signalements
+        self.sans_periode = sans_periode
+
+    async def get_sante(self, sujet: str | None = None) -> dict:
+        if sujet:
+            garde = [s for s in self.signalements if s["sujet"]["type"] == sujet]
+            return {"contract_version": 1, "mois": None, "signalements": garde}
+        if self.sans_periode:
+            raise RuntimeError("503 aucune période calculée")
         return {"contract_version": 1, "mois": "2026-11-01", "signalements": self.signalements}
 
 
@@ -27,8 +35,17 @@ def _job(job_id: str = "aaaa1111-2222", mode: str = "all", erreur: str = "boom")
     }
 
 
-def _verifier(bot, client, vus, chat_id="-1"):
-    asyncio.run(surveillance.verifier_sante(bot, client, vus, chat_id=chat_id))
+def _verifier(bot, client, vus, chat_id="-1", lire=surveillance.lire_exploitation):
+    asyncio.run(surveillance.verifier(lire, bot, client, vus, chat_id=chat_id))
+
+
+def test_un_job_en_echec_est_annonce_meme_sans_aucune_periode_calculee():
+    bot = FakeBot()
+
+    _verifier(bot, FakeClient([_job(job_id="aaaa1111-2222")], sans_periode=True), set())
+
+    ((_, texte),) = bot.messages
+    assert "aaaa1111" in texte
 
 
 def test_un_job_en_echec_est_annonce_dans_le_chat_de_notification():
@@ -75,7 +92,7 @@ def test_un_envoi_rate_est_retente_au_passage_suivant():
 
 def test_une_api_indisponible_n_interrompt_pas_la_surveillance():
     class ClientCasse:
-        async def get_sante(self):
+        async def get_sante(self, sujet=None):
             raise ConnectionError("api down")
 
     bot = FakeBot()
@@ -106,7 +123,7 @@ def test_l_amorcage_est_silencieux_et_seuls_les_nouveaux_signalements_sont_annon
     bot = FakeBot()
     client = FakeClient([_job(job_id="vieux"), _TAUX_TURPE])
 
-    vus = asyncio.run(surveillance.amorcer(client))
+    vus = asyncio.run(surveillance.amorcer(surveillance.lire_exploitation, client))
     client.signalements = [_job(job_id="vieux"), _TAUX_TURPE, _job(job_id="nouveau1")]
     _verifier(bot, client, vus)
 
@@ -133,10 +150,10 @@ def test_une_api_indisponible_n_oublie_pas_ce_qui_a_ete_annonce():
     class ClientIntermittent(FakeClient):
         panne = False
 
-        async def get_sante(self):
+        async def get_sante(self, sujet=None):
             if self.panne:
                 raise ConnectionError("api down")
-            return await super().get_sante()
+            return await super().get_sante(sujet)
 
     bot = FakeBot()
     client = ClientIntermittent([_job()])
@@ -165,7 +182,7 @@ def test_une_vague_de_signalements_de_donnee_tient_en_un_seul_message():
     futur = {"code": "code_futur", "sujet": {"type": "parc"}, "mesures": {}}
     client = FakeClient([_borne(f"RSC-{i}") for i in range(40)] + [futur])
 
-    _verifier(bot, client, set())
+    _verifier(bot, client, set(), lire=surveillance.lire_donnee)
 
     ((_, texte),) = bot.messages
     assert "borne_manquante" in texte and "40" in texte
@@ -180,3 +197,29 @@ def test_un_code_d_exploitation_inconnu_du_bot_est_quand_meme_annonce():
 
     ((_, texte),) = bot.messages
     assert "disque_plein" in texte and "volume-data" in texte
+
+
+def test_le_taux_perime_porte_la_consigne_propre_a_la_taxe():
+    bot = FakeBot()
+    taux = {**_TAUX_TURPE, "mesures": {**_TAUX_TURPE["mesures"], "consigne": "vérifier la délibération CRE"}}
+
+    _verifier(bot, FakeClient([taux]), set())
+
+    ((_, texte),) = bot.messages
+    assert "vérifier la délibération CRE" in texte
+
+
+def test_les_deux_lectures_ne_se_recouvrent_pas():
+    """Les jobs et taux passent par la lecture rapide ; la lecture lente ne les ré-annonce pas,
+    et réduire le `vus` de l'une n'efface pas les clés de l'autre (lectures disjointes)."""
+    bot = FakeBot()
+    client = FakeClient([_job(), _TAUX_TURPE, _borne("RSC-1")])
+    vus_rapide, vus_lent = set(), set()
+
+    for _ in range(2):
+        _verifier(bot, client, vus_rapide, lire=surveillance.lire_exploitation)
+        _verifier(bot, client, vus_lent, lire=surveillance.lire_donnee)
+
+    textes = [t for _, t in bot.messages]
+    assert len(textes) == 3
+    assert sum("borne_manquante" in t for t in textes) == 1 and not any("🚨" in t for t in textes[2:])

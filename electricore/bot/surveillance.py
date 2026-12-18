@@ -1,10 +1,11 @@
 """Surveillance proactive : le bot annonce les signalements de `GET /sante` (#790, ADR-0060).
 
-Le bot reste pur client HTTP et ne calcule rien : il interroge périodiquement `GET /sante`
+Le bot reste pur client HTTP et ne calcule rien : il interroge `GET /sante` à deux cadences
 et pousse dans le chat de notification (`BOT__NOTIFY_CHAT_ID`) chaque signalement nouveau,
-une fois (clé : code + sujet) — jobs d'ingestion en échec (#157), taux régulés présumés
-périmés (#186), vérifications de donnée. L'amorçage au démarrage est silencieux ; un envoi
-raté est retenté au passage suivant.
+une fois (clé : code + sujet). Lecture rapide (`lire_exploitation`) : jobs d'ingestion en
+échec (#157), taux régulés présumés périmés (#186), sans calcul du mois. Lecture lente
+(`lire_donnee`) : vérifications de donnée, en un récapitulatif. L'amorçage au démarrage est
+silencieux ; un envoi raté est retenté au passage suivant.
 """
 
 import asyncio
@@ -16,8 +17,12 @@ from electricore.bot.format import escape
 
 logger = logging.getLogger(__name__)
 
-# `GET /sante` recalcule le contexte du mois (plusieurs secondes) : 5 min, pas 60 s.
-SURVEILLANCE_INTERVAL = 300
+# Deux cadences : les sujets légers (jobs, taux) ne coûtent rien → 60 s ; l'appel complet
+# recalcule le contexte du mois (plusieurs secondes) et la donnée bouge à l'ingestion → 1 h.
+INTERVALLE_EXPLOITATION = 60
+INTERVALLE_DONNEE = 3600
+
+_CONSIGNE_PAR_DEFAUT = "vérifier la délibération ou la loi de finances qui le fixe, puis mettre à jour le taux"
 
 _ANNONCES_UNITAIRES = frozenset({"exploitation", "referentiel"})
 
@@ -27,17 +32,27 @@ def _cle(signalement: dict) -> tuple:
     return signalement["code"], tuple(sorted(signalement["sujet"].items()))
 
 
-async def _signalements(client: ElectriCoreClient) -> list[dict] | None:
+async def lire_exploitation(client: ElectriCoreClient) -> list[dict]:
+    """Sujets légers (exploitation, référentiel) : rendus sans calcul du mois, même sans période."""
+    return [s for sujet in sorted(_ANNONCES_UNITAIRES) for s in (await client.get_sante(sujet=sujet))["signalements"]]
+
+
+async def lire_donnee(client: ElectriCoreClient) -> list[dict]:
+    """Signalements de donnée : appel complet (contexte du mois), sujets légers écartés."""
+    return [s for s in (await client.get_sante())["signalements"] if s["sujet"]["type"] not in _ANNONCES_UNITAIRES]
+
+
+async def _signalements(lire, client: ElectriCoreClient) -> list[dict] | None:
     """Signalements courants ; `None` si l'API ne répond pas (on retentera au passage suivant)."""
     try:
-        return (await client.get_sante())["signalements"]
+        return await lire(client)
     except Exception:
         return None
 
 
-async def amorcer(client: ElectriCoreClient) -> set:
+async def amorcer(lire, client: ElectriCoreClient) -> set:
     """Au démarrage : ce qui est déjà signalé est marqué vu, sans annonce."""
-    return {_cle(s) for s in await _signalements(client) or []}
+    return {_cle(s) for s in await _signalements(lire, client) or []}
 
 
 def annonce(signalement: dict) -> str:
@@ -46,8 +61,8 @@ def annonce(signalement: dict) -> str:
     if signalement["code"] == "taux_perime":
         return (
             f"⚠️ Taux régulé présumé périmé : <b>{escape(m['taxe'])}</b> — aucune entrée en vigueur depuis le "
-            f"{escape(m['attendu_depuis'])} (dernière connue : {escape(m['dernier_start'])}). "
-            "Vérifier la délibération ou la loi de finances qui le fixe, puis mettre à jour le taux."
+            f"{escape(m['attendu_depuis'])} (dernière connue : {escape(m['dernier_start'])}) — "
+            f"{escape(m.get('consigne') or _CONSIGNE_PAR_DEFAUT)}"
         )
     if signalement["code"] != "job_ingestion_en_echec":  # code inconnu du bot : le fait brut
         return (
@@ -59,12 +74,13 @@ def annonce(signalement: dict) -> str:
     return texte
 
 
-async def verifier_sante(bot, client: ElectriCoreClient, vus: set, chat_id: str) -> None:
-    """Une itération : annonce les signalements de `GET /sante` jamais annoncés.
+async def verifier(lire, bot, client: ElectriCoreClient, vus: set, chat_id: str) -> None:
+    """Une itération : annonce les signalements lus par `lire` jamais annoncés.
 
-    Un signalement disparu est oublié : s'il revient, il est ré-annoncé.
+    Un signalement disparu est oublié : s'il revient, il est ré-annoncé. Chaque lecture a
+    son propre `vus` (lectures disjointes) : l'une n'efface pas les clés de l'autre.
     """
-    signalements = await _signalements(client)
+    signalements = await _signalements(lire, client)
     if signalements is None:
         return
     vus &= {_cle(s) for s in signalements}
@@ -87,11 +103,11 @@ async def verifier_sante(bot, client: ElectriCoreClient, vus: set, chat_id: str)
         vus.update(_cle(s) for s in lot)
 
 
-async def boucle_surveillance(bot, chat_id: str) -> None:
-    """Boucle infinie de surveillance (annulée au shutdown via tasks)."""
+async def boucle_surveillance(bot, chat_id: str, lire, intervalle: int) -> None:
+    """Boucle infinie d'une lecture (annulée au shutdown via tasks)."""
     client = ElectriCoreClient()
-    vus = await amorcer(client)
-    logger.info("Surveillance des signalements active (chat %s)", chat_id)
+    vus = await amorcer(lire, client)
+    logger.info("Surveillance %s active (chat %s, %d s)", lire.__name__, chat_id, intervalle)
     while True:
-        await asyncio.sleep(SURVEILLANCE_INTERVAL)
-        await verifier_sante(bot, client, vus, chat_id)
+        await asyncio.sleep(intervalle)
+        await verifier(lire, bot, client, vus, chat_id)

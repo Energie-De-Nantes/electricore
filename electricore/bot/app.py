@@ -19,10 +19,20 @@ async def publier_menu(application: Application) -> None:
 
 
 async def demarrer(application: Application) -> None:
-    """post_init : menu natif + surveillance proactive des signalements (`GET /sante`, #790)."""
+    """post_init : menu natif + surveillance proactive des signalements (`GET /sante` à deux cadences, #790)."""
     await publier_menu(application)
     if settings.telegram_notify_chat_id:
-        create_task(surveillance.boucle_surveillance(application.bot, settings.telegram_notify_chat_id))
+        chat = settings.telegram_notify_chat_id
+        create_task(
+            surveillance.boucle_surveillance(
+                application.bot, chat, surveillance.lire_exploitation, surveillance.INTERVALLE_EXPLOITATION
+            )
+        )
+        create_task(
+            surveillance.boucle_surveillance(
+                application.bot, chat, surveillance.lire_donnee, surveillance.INTERVALLE_DONNEE
+            )
+        )
 
 
 def build_application(token: str) -> Application:

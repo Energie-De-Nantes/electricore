@@ -49,16 +49,17 @@ groupe de **10 contrats ou plus** à la même date est un flux du mois pas encor
 isolés). Un code que le bot ne connaît pas s'affiche quand même (code + compte).
 Fonctionne sans ERP.
 
-Si `BOT__NOTIFY_CHAT_ID` est défini, une seule boucle interroge `GET /sante` **toutes les
-5 minutes** (l'appel recalcule le contexte du mois, plusieurs secondes) et annonce chaque
-signalement nouveau **une fois** (clé : code + sujet) :
+Si `BOT__NOTIFY_CHAT_ID` est défini, le bot interroge `GET /sante` à **deux cadences** et
+annonce chaque signalement nouveau **une fois** (clé : code + sujet) :
 
-- **exploitation et référentiel** : un message chacun — 🚨 job d'ingestion en échec
-  (mode, id court, fin de l'erreur), **y compris ceux lancés par le scheduler**
-  (supercronic) ; ⚠️ taux régulé présumé périmé (taxe, jalon manqué, dernière entrée en
-  vigueur — heuristiques d'ADR-0024, warning seulement) ;
-- **donnée** (bornes manquantes…) : un seul récapitulatif par passage (compte par code,
-  renvoi vers `/sante`) — à l'arrivée d'un mois, des dizaines de bornes apparaissent d'un coup.
+- **exploitation et référentiel, toutes les 60 s** (`?sujet=exploitation`, `?sujet=referentiel` :
+  l'API répond sans calculer le mois, même sur une base sans période) — un message chacun :
+  🚨 job d'ingestion en échec (mode, id court, fin de l'erreur), **y compris ceux lancés par
+  le scheduler** (supercronic) ; ⚠️ taux régulé présumé périmé (taxe, jalon manqué, dernière
+  entrée en vigueur, consigne propre à la taxe — heuristiques d'ADR-0024, warning seulement) ;
+- **donnée (bornes manquantes…), toutes les heures** (appel complet, qui recalcule le contexte
+  du mois en plusieurs secondes) — un seul récapitulatif par passage (compte par code, renvoi
+  vers `/sante`) : à l'arrivée d'un mois, des dizaines de bornes apparaissent d'un coup.
 
 Au démarrage, ce qui est déjà signalé est marqué vu sans annonce. Un envoi raté est
 retenté au passage suivant. Un signalement disparu puis revenu est ré-annoncé (un taux
@@ -96,7 +97,7 @@ bot/
 ├── client.py          # client HTTP async vers l'API (X-API-Key)
 ├── format.py          # rendu HTML (escape) — parse_mode=HTML partout
 ├── livraison.py       # primitives etape()/envoyer_document() — remise d'un livrable (#174)
-├── surveillance.py    # alertes proactives (polling GET /sante, une annonce par signalement)
+├── surveillance.py    # alertes proactives (GET /sante à deux cadences, une annonce par signalement)
 ├── tasks.py           # tâches de fond (annulées au shutdown)
 └── handlers/          # un module par domaine de commande
     ├── start.py       # /start, /help — COMMANDES = source de vérité de la surface
