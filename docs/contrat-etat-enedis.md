@@ -39,8 +39,8 @@ Client Python : `ElectricoreClient.etat_enedis(rsc)` → `EtatEnedis`.
       "pdl": "12345678901234",
       "puissance_souscrite_kva": 9.0,
       "date_changement_puissance": "2026-03-05",
-      "option_tarifaire": "hp_hc",
-      "date_changement_option": null,
+      "formule_tarifaire_fournisseur": "hp_hc",
+      "date_changement_formule_fournisseur": null,
       "date_entree": "2025-01-10",
       "date_sortie": null,
       "evenement_sortie": null,
@@ -76,8 +76,8 @@ Client Python : `ElectricoreClient.etat_enedis(rsc)` → `EtatEnedis`.
 
 - **`connue: false`** : Enedis ne connaît pas cette RSC, tous les autres champs sont `null`.
 - **Une valeur `null` n'est pas une erreur** : Enedis ne la donne pas, l'ERP garde la sienne.
-  Cas courant : `option_tarifaire` d'un compteur non communicant.
-- `option_tarifaire` vaut `base` ou `hp_hc`. Elle se lit sur les classes de relevé du
+  Cas courant : `formule_tarifaire_fournisseur` d'un compteur non communicant.
+- `formule_tarifaire_fournisseur` vaut `base` ou `hp_hc`. Elle se lit sur les classes de relevé du
   calendrier fournisseur (heures pleines et creuses « semaine / week-end » comprises), jamais
   sur la FTA. Toute autre structure donne `null`.
 - `date_changement_*` : dernier passage d'une valeur connue à une autre. L'apparition d'une

@@ -21,7 +21,7 @@ from electricore.core.loaders import c15
 from electricore.core.models.cadrans import CADRANS, col_index, famille_cadrans
 from electricore.core.pipelines.accise import load_accise_rules
 from electricore.core.pipelines.cta import ajouter_cta
-from electricore.core.pipelines.etat_enedis import ajouter_option_du_mois
+from electricore.core.pipelines.etat_enedis import ajouter_formule_du_mois
 from electricore.core.pipelines.taux import ajouter_taux_en_vigueur
 
 logger = logging.getLogger(__name__)
@@ -44,10 +44,10 @@ COLONNES_CONTRAT: tuple[str, ...] = (
     "nb_jours",
     "puissance_moyenne_kva",
     "formule_tarifaire_acheminement",
-    # Option du premier jour de la période et son changement éventuel (#783, ADR-0059).
-    "option_tarifaire",
-    "date_changement_option",
-    "nouvelle_option_tarifaire",
+    # Formule du premier jour de la période et son changement éventuel (#783, ADR-0059).
+    "formule_tarifaire_fournisseur",
+    "date_changement_formule_fournisseur",
+    "nouvelle_formule_tarifaire_fournisseur",
     "energie_base_kwh",
     "energie_hp_kwh",
     "energie_hc_kwh",
@@ -178,13 +178,15 @@ def _charger_c15() -> pl.DataFrame:
     """Événements C15 du parc (seam IO, monkeypatché en test).
 
     Entre le déploiement de #783 et l'ingestion suivante, la table n'a pas encore la colonne
-    `option_tarifaire` : l'option sort vide (l'ERP garde la sienne, comme avant) plutôt que de
+    `formule_tarifaire_fournisseur` : la formule sort vide (l'ERP garde la sienne, comme avant) plutôt que de
     bloquer la facturation. `POST /perimetre/etat-enedis`, lui, refuse cette base.
     """
     df = c15().collect()
-    if "option_tarifaire" not in df.columns:
-        logger.warning("flux_c15 sans option_tarifaire : options du mois vides jusqu'à la prochaine ingestion")
-        df = df.with_columns(pl.lit(None, dtype=pl.Utf8).alias("option_tarifaire"))
+    if "formule_tarifaire_fournisseur" not in df.columns:
+        logger.warning(
+            "flux_c15 sans formule_tarifaire_fournisseur : formules du mois vides jusqu'à la prochaine ingestion"
+        )
+        df = df.with_columns(pl.lit(None, dtype=pl.Utf8).alias("formule_tarifaire_fournisseur"))
     return df
 
 
@@ -209,7 +211,7 @@ def meta_periodes(mois: str | None = None, rsc: list[str] | None = None) -> tupl
     if rsc:
         lf = lf.filter(pl.col("ref_situation_contractuelle").is_in(rsc))
 
-    lf = ajouter_option_du_mois(lf, _charger_c15())
+    lf = ajouter_formule_du_mois(lf, _charger_c15())
 
     # Bloc réglementaire (#228) : CTA en montant € (assiette electricore), accise en
     # taux seul (assiette ERP). Les deux s'appuient sur `debut` pour le taux en vigueur.

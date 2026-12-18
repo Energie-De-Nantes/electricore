@@ -29,7 +29,7 @@ from electricore.core.pipelines.perimetre import presence_perimetre
 _PARIS = ZoneInfo("Europe/Paris")
 
 # Colonnes de `flux_c15` arrivées avec #783 : absentes d'une base bâtie par une version antérieure.
-_COLONNES_REQUISES = {"option_tarifaire", "code_postal"}
+_COLONNES_REQUISES = {"formule_tarifaire_fournisseur", "code_postal"}
 
 
 def _base_incomplete(motif: str) -> HTTPException:

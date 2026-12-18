@@ -47,9 +47,9 @@ GET /facturation/meta-periodes?mois=YYYY-MM-DD&rsc=RSC-A&rsc=RSC-B&limit=500&off
       "nb_jours": 31,
       "puissance_moyenne_kva": 6.0,
       "formule_tarifaire_acheminement": "BTINFCUST",
-      "option_tarifaire": "hp_hc",
-      "date_changement_option": null,
-      "nouvelle_option_tarifaire": null,
+      "formule_tarifaire_fournisseur": "hp_hc",
+      "date_changement_formule_fournisseur": null,
+      "nouvelle_formule_tarifaire_fournisseur": null,
       "energie_base_kwh": null,
       "energie_hp_kwh": 312.4,
       "energie_hc_kwh": 145.2,
@@ -114,9 +114,9 @@ porte deux lignes.
 | `nb_jours` | `int` | jours | non | Quantité (part fixe). |
 | `puissance_moyenne_kva` | `float` | kVA | non | Quantité (pondérée par les jours). |
 | `formule_tarifaire_acheminement` | `str` | — | non | FTA — informatif (contrôle de cohérence). |
-| `option_tarifaire` | `str` | — | **oui** | Option **au premier jour de la période** (le 1er, ou l'entrée) : `base` / `hp_hc`. C'est celle du mois entier ([ADR-0059](adr/0059-etat-enedis-recopie-par-l-erp.md)). `null` si Enedis ne la donne pas : l'ERP garde la sienne. |
-| `date_changement_option` | `str` `YYYY-MM-DD` | — | **oui** | Dernier changement d'option **en cours de période**. Un changement daté du 1er vaut pour tout le mois et n'apparaît pas ici. |
-| `nouvelle_option_tarifaire` | `str` | — | **oui** | Option après ce changement ; elle joue le mois suivant. |
+| `formule_tarifaire_fournisseur` | `str` | — | **oui** | Formule **au premier jour de la période** (le 1er, ou l'entrée) : `base` / `hp_hc`. C'est celle du mois entier ([ADR-0059](adr/0059-etat-enedis-recopie-par-l-erp.md)). `null` si Enedis ne la donne pas : l'ERP garde la sienne. |
+| `date_changement_formule_fournisseur` | `str` `YYYY-MM-DD` | — | **oui** | Dernier changement de formule **en cours de période**. Un changement daté du 1er vaut pour tout le mois et n'apparaît pas ici. |
+| `nouvelle_formule_tarifaire_fournisseur` | `str` | — | **oui** | Formule après ce changement ; elle joue le mois suivant. |
 | `energie_base_kwh` | `float` | kWh | **oui** | Quantité énergie cadran Base (`null` si non applicable). |
 | `energie_hp_kwh` | `float` | kWh | **oui** | Quantité énergie cadran HP. |
 | `energie_hc_kwh` | `float` | kWh | **oui** | Quantité énergie cadran HC. |

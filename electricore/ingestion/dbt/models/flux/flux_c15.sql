@@ -69,10 +69,10 @@ classes as (
         unnest(cast(donnee -> '$.Classe_Temporelle_Distributeur' as json[])) as t2(classe)
 ),
 
--- Option tarifaire d'un calendrier fournisseur (#783, ADR-0059), lue sur les classes que
+-- Formule tarifaire fournisseur d'un calendrier fournisseur (#783, ADR-0059), lue sur les classes que
 -- ses relevés portent : son identifiant est propre à chaque fournisseur et son libellé est
 -- une saisie libre. Toute autre structure (Tempo, saisons…) et tout calendrier jamais vu
--- sur un relevé restent sans option : vide, pas deviné.
+-- sur un relevé restent sans formule : vide, pas deviné.
 classes_fournisseur as (
     select
         donnee ->> '$.Id_Calendrier'         as id_calendrier_situation,
@@ -81,13 +81,13 @@ classes_fournisseur as (
         unnest(cast(donnee -> '$.Classe_Temporelle' as json[])) as t3(classe)
 ),
 
-options_tarifaires as (
+formules_fournisseur as (
     select
         id_calendrier_situation,
         case
             when bool_and(classe = 'BASE') then 'base'
             when bool_and(classe in ('HP', 'HC', 'HPSEM', 'HCSEM', 'HPWE', 'HCWE')) then 'hp_hc'
-        end as option_tarifaire
+        end as formule_tarifaire_fournisseur
     from classes_fournisseur
     where id_calendrier_situation is not null
     group by id_calendrier_situation
@@ -155,7 +155,7 @@ select
     'kWh'      as precision
 from flat
 left join releves_agg using (prm_id)
-left join options_tarifaires using (id_calendrier_situation)
+left join formules_fournisseur using (id_calendrier_situation)
 -- Renvoi d'événement C15 (glossaire ingestion, #740) : Enedis ré-émet parfois un
 -- événement déjà publié avec la situation *au moment de l'extraction* (MES renvoyée
 -- « RESILIE »). Ce n'est pas une correction → la PREMIÈRE publication fait foi, à

@@ -1,11 +1,11 @@
-"""État Enedis d'un contrat et option du mois (`core/pipelines/etat_enedis.py`, #783, ADR-0059)."""
+"""État Enedis d'un contrat et formule du mois (`core/pipelines/etat_enedis.py`, #783, ADR-0059)."""
 
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import polars as pl
 
-from electricore.core.pipelines.etat_enedis import ajouter_option_du_mois, etat_contrats, points_sans_contrat
+from electricore.core.pipelines.etat_enedis import ajouter_formule_du_mois, etat_contrats, points_sans_contrat
 
 PARIS = ZoneInfo("Europe/Paris")
 
@@ -14,7 +14,7 @@ SCHEMA = {
     "pdl": pl.Utf8,
     "date_evenement": pl.Datetime("us", "Europe/Paris"),
     "evenement_declencheur": pl.Utf8,
-    "option_tarifaire": pl.Utf8,
+    "formule_tarifaire_fournisseur": pl.Utf8,
     "puissance_souscrite_kva": pl.Float64,
     "niveau_ouverture_services": pl.Utf8,
     "segment_clientele": pl.Utf8,
@@ -31,7 +31,7 @@ def _evt(rsc, jour, code, option="base", puissance=6.0, niveau="2", heure=(0, 1)
         "pdl": f"PDL-{rsc}",
         "date_evenement": datetime(*jour, *heure, tzinfo=PARIS),
         "evenement_declencheur": code,
-        "option_tarifaire": option,
+        "formule_tarifaire_fournisseur": option,
         "puissance_souscrite_kva": puissance,
         "niveau_ouverture_services": niveau,
         "segment_clientele": "C5",
@@ -65,8 +65,8 @@ def test_etat_courant_et_dates_des_derniers_changements():
         "pdl": "PDL-A",
         "puissance_souscrite_kva": 9.0,
         "date_changement_puissance": date(2025, 3, 5),
-        "option_tarifaire": "hp_hc",
-        "date_changement_option": date(2025, 6, 7),
+        "formule_tarifaire_fournisseur": "hp_hc",
+        "date_changement_formule_fournisseur": date(2025, 6, 7),
         "date_entree": date(2025, 1, 10),
         "date_sortie": None,
         "evenement_sortie": None,
@@ -95,14 +95,14 @@ def test_option_absente_reste_vide_et_n_est_pas_un_changement():
     """Compteur non communicant, puis calendrier posé : rien de connu avant, donc rien de changé."""
     nc = _evt("A", (2025, 1, 10), "MES", option=None, niveau="0")
     avant = _etat(_c15(nc), "A")
-    assert (avant["option_tarifaire"], avant["statut_communication"]) == (None, "non_communicante")
+    assert (avant["formule_tarifaire_fournisseur"], avant["statut_communication"]) == (None, "non_communicante")
 
     apres = _etat(_c15(nc, _evt("A", (2025, 2, 1), "CMAT", option="hp_hc")), "A")
-    assert (apres["option_tarifaire"], apres["date_changement_option"]) == ("hp_hc", None)
+    assert (apres["formule_tarifaire_fournisseur"], apres["date_changement_formule_fournisseur"]) == ("hp_hc", None)
 
-    # Enedis cesse de donner l'option : la dernière connue n'est pas reconduite.
+    # Enedis cesse de donner la formule : la dernière connue n'est pas reconduite.
     perdue = _etat(_c15(_evt("A", (2025, 1, 10), "MES"), _evt("A", (2025, 2, 1), "CMAT", option=None)), "A")
-    assert perdue["option_tarifaire"] is None
+    assert perdue["formule_tarifaire_fournisseur"] is None
 
 
 def test_entree_hors_de_nos_donnees_reste_vide():
@@ -132,7 +132,7 @@ def test_points_sans_contrat_en_service_et_non_cites():
     ]
 
 
-# --- Option du mois (méta-périodes) -------------------------------------------------
+# --- Formule du mois (méta-périodes) -------------------------------------------------
 
 
 def _periode(debut, fin, rsc="A") -> pl.LazyFrame:
@@ -146,8 +146,12 @@ def _periode(debut, fin, rsc="A") -> pl.LazyFrame:
 
 
 def _option(c15, debut, fin) -> tuple:
-    ligne = ajouter_option_du_mois(_periode(debut, fin), c15).collect().row(0, named=True)
-    return ligne["option_tarifaire"], ligne["date_changement_option"], ligne["nouvelle_option_tarifaire"]
+    ligne = ajouter_formule_du_mois(_periode(debut, fin), c15).collect().row(0, named=True)
+    return (
+        ligne["formule_tarifaire_fournisseur"],
+        ligne["date_changement_formule_fournisseur"],
+        ligne["nouvelle_formule_tarifaire_fournisseur"],
+    )
 
 
 CHANGEMENT_LE_15_MARS = _c15(_evt("A", (2025, 1, 10), "MES"), _evt("A", (2025, 3, 15), "MCF", option="hp_hc"))
@@ -158,13 +162,13 @@ def test_changement_en_cours_de_mois_garde_l_option_du_premier_et_le_signale():
 
 
 def test_mois_voisins_du_changement_ne_signalent_rien():
-    """Février ne connaît pas le futur ; avril part de la nouvelle option."""
+    """Février ne connaît pas le futur ; avril part de la nouvelle formule."""
     assert _option(CHANGEMENT_LE_15_MARS, (2025, 2, 1), (2025, 3, 1)) == ("base", None, None)
     assert _option(CHANGEMENT_LE_15_MARS, (2025, 4, 1), (2025, 5, 1)) == ("hp_hc", None, None)
 
 
 def test_changement_le_premier_du_mois_vaut_pour_tout_le_mois():
-    """Enedis date le changement du 1er à 00:01, après la borne de minuit : c'est bien l'option du 1er."""
+    """Enedis date le changement du 1er à 00:01, après la borne de minuit : c'est bien la formule du 1er."""
     c15 = _c15(_evt("A", (2025, 1, 10), "MES"), _evt("A", (2025, 3, 1), "MCF", option="hp_hc"))
     assert _option(c15, (2025, 3, 1), (2025, 4, 1)) == ("hp_hc", None, None)
     assert _option(c15, (2025, 2, 1), (2025, 3, 1)) == ("base", None, None)

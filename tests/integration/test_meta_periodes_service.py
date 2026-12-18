@@ -20,13 +20,13 @@ PARIS = ZoneInfo("Europe/Paris")
 
 @pytest.fixture(autouse=True)
 def c15(monkeypatch) -> pl.DataFrame:
-    """Événements C15 derrière l'option du mois (#783) : RSC-1 passe de HP/HC à Base le 15 mars,
-    RSC-2 n'a pas d'option chez Enedis (compteur non communicant)."""
+    """Événements C15 derrière la formule du mois (#783) : RSC-1 passe de HP/HC à Base le 15 mars,
+    RSC-2 n'a pas de formule chez Enedis (compteur non communicant)."""
     df = pl.DataFrame(
         {
             "ref_situation_contractuelle": ["RSC-1", "RSC-1", "RSC-2"],
             "date_evenement": [datetime(2025, *j, 0, 1, tzinfo=PARIS) for j in ((1, 10), (3, 15), (1, 10))],
-            "option_tarifaire": ["hp_hc", "base", None],
+            "formule_tarifaire_fournisseur": ["hp_hc", "base", None],
         }
     )
     monkeypatch.setattr(meta_periodes_service, "_charger_c15", lambda: df)
@@ -130,7 +130,7 @@ def test_meta_periodes_expose_axes_statut(monkeypatch):
 
 
 def test_meta_periodes_expose_l_option_du_premier_jour_et_son_changement(monkeypatch):
-    """#783 : le mois se facture à l'option du 1er ; le changement et une ventilation HP/HC
+    """#783 : le mois se facture à la formule du 1er ; le changement et une ventilation HP/HC
     incomplète sont dits, et la ligne reste un `PeriodeMeta` valide une fois sérialisée."""
     import json
 
@@ -143,9 +143,9 @@ def test_meta_periodes_expose_l_option_du_premier_jour_et_son_changement(monkeyp
 
     lignes = df.sort("ref_situation_contractuelle").drop("releves_utilises").to_dicts()
     champs = (
-        "option_tarifaire",
-        "date_changement_option",
-        "nouvelle_option_tarifaire",
+        "formule_tarifaire_fournisseur",
+        "date_changement_formule_fournisseur",
+        "nouvelle_formule_tarifaire_fournisseur",
         "ventilation_hp_hc_complete",
     )
     assert [tuple(ligne[c] for c in champs) for ligne in lignes] == [
@@ -159,7 +159,7 @@ def test_meta_periodes_expose_l_option_du_premier_jour_et_son_changement(monkeyp
         return "".join([m if isinstance(m, str) else m.decode() async for m in reponse.body_iterator])
 
     servies = [PeriodeMeta.model_validate(json.loads(ligne)) for ligne in asyncio.run(_corps()).splitlines()]
-    assert {p.date_changement_option for p in servies} == {"2025-03-15", None}
+    assert {p.date_changement_formule_fournisseur for p in servies} == {"2025-03-15", None}
 
 
 def test_source_hash_sensible_a_un_changement_d_option(monkeypatch, c15):
@@ -171,20 +171,20 @@ def test_source_hash_sensible_a_un_changement_d_option(monkeypatch, c15):
 
 
 def test_base_batie_avant_l_option_sert_encore_les_meta_periodes(monkeypatch, c15):
-    """Entre le déploiement et l'ingestion suivante : option vide et averti, pas de panne."""
+    """Entre le déploiement et l'ingestion suivante : formule vide et averti, pas de panne."""
     monkeypatch.undo()
     monkeypatch.setattr(meta_periodes_service, "contexte_du_mois", lambda mois=None: _contexte_synthetique())
 
     class _Requete:
         def collect(self):
-            return c15.drop("option_tarifaire")
+            return c15.drop("formule_tarifaire_fournisseur")
 
     avertissements = []
     monkeypatch.setattr(meta_periodes_service, "c15", _Requete)
     monkeypatch.setattr(meta_periodes_service.logger, "warning", avertissements.append)
     _, df = meta_periodes_service.meta_periodes("2025-03-01")
-    assert df["option_tarifaire"].to_list() == [None, None]
-    assert "option_tarifaire" in avertissements[0]
+    assert df["formule_tarifaire_fournisseur"].to_list() == [None, None]
+    assert "formule_tarifaire_fournisseur" in avertissements[0]
 
 
 def test_meta_periodes_ajoute_cta_eur_et_taux_accise(monkeypatch):

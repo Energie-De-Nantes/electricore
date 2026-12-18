@@ -12,7 +12,12 @@ from electricore_client.exceptions import ContractVersionError
 REPONSE = {
     "contract_version": 1,
     "contrats": [
-        {"ref_situation_contractuelle": "A", "connue": True, "option_tarifaire": None, "date_entree": "2025-01-10"},
+        {
+            "ref_situation_contractuelle": "A",
+            "connue": True,
+            "formule_tarifaire_fournisseur": None,
+            "date_entree": "2025-01-10",
+        },
         {"ref_situation_contractuelle": "Z", "connue": False},
     ],
     "points_sans_contrat": [{"ref_situation_contractuelle": "B", "pdl": "PDL-B", "champ_futur": 1}],
@@ -38,7 +43,7 @@ def test_etat_enedis_type_et_envoie_le_lot():
 
     assert recues == [("/perimetre/etat-enedis", {"rsc": ["A", "Z"]})]
     assert etat.contrats[0].date_entree.isoformat() == "2025-01-10"
-    assert etat.contrats[0].option_tarifaire is None
+    assert etat.contrats[0].formule_tarifaire_fournisseur is None
     assert not etat.contrats[1].connue
     assert etat.points_sans_contrat[0].pdl == "PDL-B"
     assert etat.mois.part_incalculable == 0.25

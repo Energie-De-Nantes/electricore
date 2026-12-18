@@ -71,12 +71,12 @@ class PeriodeMeta(BaseModel):
     puissance_moyenne_kva: float | None = None
     formule_tarifaire_acheminement: str | None = None
 
-    # Option tarifaire du mois (#783, ADR-0059) : celle du premier jour de la période (le 1er,
+    # Formule tarifaire fournisseur du mois (#783, ADR-0059) : celle du premier jour de la période (le 1er,
     # ou l'entrée), vide si Enedis ne la donne pas. Si elle change ensuite dans le mois,
-    # la date du dernier changement et la nouvelle option — qui jouera le mois suivant.
-    option_tarifaire: Literal["base", "hp_hc"] | None = None
-    date_changement_option: str | None = None
-    nouvelle_option_tarifaire: Literal["base", "hp_hc"] | None = None
+    # la date du dernier changement et la nouvelle formule — qui jouera le mois suivant.
+    formule_tarifaire_fournisseur: Literal["base", "hp_hc"] | None = None
+    date_changement_formule_fournisseur: str | None = None
+    nouvelle_formule_tarifaire_fournisseur: Literal["base", "hp_hc"] | None = None
 
     # Énergies (kWh) — flottants (ADR-0034). Elles couvrent tout le mois, sauf HP et HC quand
     # `ventilation_hp_hc_complete` est faux : le compteur n'a compté qu'en Base sur une partie

@@ -318,7 +318,7 @@ _Éviter_ : la confondre avec la *provision d'énergie* (la quantité effectivem
 
 **Formule tarifaire fournisseur** :
 Structure tarifaire du contrat client : Base, ou HP/HC (à terme, possiblement les 4 cadrans). Distincte de la *FTA* : le TURPE n'est **pas refacturé ligne à ligne** au client — il entre dans les calculs macro du fournisseur pour fixer ses tarifs. Détermine les **cadrans facturés**, c'est-à-dire les catégories produit (Base/HP/HC) des lignes de facture — l'« homonymie » entre catégories produit et cadrans réseau vient de là.
-_Éviter_ : FTA (c'est le choix d'acheminement réseau, qui peut différer), option tarifaire.
+_Éviter_ : FTA (c'est le choix d'acheminement réseau, qui peut différer) ; option tarifaire (réservé à l'*option tarifaire TURPE* du C12).
 
 **Compteur non communicant** :
 Compteur sans télérelevé quotidien — pas de R151/R64, donc pas d'index au 1ᵉʳ du mois : infacturable en *réel* sous le mode calendaire. Règle d'usage (respectée à 100 % en pratique, sans contrainte logicielle) : ces contrats sont passés en *lissé*. Même situation côté données pour un compteur communicant dont la **collecte est refusée** par le client — mais **directement lisible** dans le C15 via le *statut de communication* (`Niveau_Ouverture_Services`, cf. cette entrée), issue #189.
@@ -333,7 +333,7 @@ _Éviter_ : rattrapage, remise à zéro.
 ## État Enedis
 
 **État Enedis** (d'un contrat) :
-Ce qu'Enedis dit d'une *RSC* à une date : PDL, puissance, option tarifaire, entrée et sortie, segment, compteur, communication. C'est la **vérité terrain** : un ERP le recopie, il ne le corrige pas.
+Ce qu'Enedis dit d'une *RSC* à une date : PDL, puissance, formule tarifaire fournisseur, entrée et sortie, segment, compteur, communication. C'est la **vérité terrain** : un ERP le recopie, il ne le corrige pas.
 _Éviter_ : constat, écart, conformité (rien n'est comparé) ; demande du client (ce qu'il voudrait, tant qu'Enedis ne l'a pas fait).
 
 **Point sans contrat** :

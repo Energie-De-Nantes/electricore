@@ -244,7 +244,11 @@ def test_etat_enedis_du_xml_a_la_reponse_sans_donnee_personnelle(base_prod_dbt, 
 
     assert (cite.status_code, non_cite.status_code) == (200, 200), cite.text
     (contrat,) = EtatEnedis.model_validate(cite.json()).contrats
-    assert (contrat.connue, contrat.puissance_souscrite_kva, contrat.option_tarifaire) == (True, 6.0, "base")
+    assert (contrat.connue, contrat.puissance_souscrite_kva, contrat.formule_tarifaire_fournisseur) == (
+        True,
+        6.0,
+        "base",
+    )
     assert contrat.statut_communication == "communicante"
     (point,) = EtatEnedis.model_validate(non_cite.json()).points_sans_contrat
     assert (point.ref_situation_contractuelle, point.code_postal) == ("248912973", "00000")

@@ -12,8 +12,8 @@ le versionnage suit [SemVer](https://semver.org/lang/fr/).
   cités et l'état du dernier mois révolu. Modèles `EtatEnedisRequest`, `EtatEnedis`,
   `EtatContrat`, `PointSansContrat`, `EtatMois` (contrat v1). Ingestion en cours →
   `IngestionEnCours` ; base incomplète → `PreconditionNonRemplie`.
-- `PeriodeMeta` (contrat v3 inchangé, champs additifs) : `option_tarifaire`,
-  `date_changement_option`, `nouvelle_option_tarifaire`, `ventilation_hp_hc_complete`.
+- `PeriodeMeta` (contrat v3 inchangé, champs additifs) : `formule_tarifaire_fournisseur`,
+  `date_changement_formule_fournisseur`, `nouvelle_formule_tarifaire_fournisseur`, `ventilation_hp_hc_complete`.
 
 ## [0.6.0] — 2026-10-31
 

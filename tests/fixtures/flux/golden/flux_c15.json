@@ -8,7 +8,7 @@
     "ref_situation_contractuelle": "248912973",
     "puissance_souscrite_kva": 6.0,
     "formule_tarifaire_acheminement": "BTINFCU4",
-    "option_tarifaire": "base",
+    "formule_tarifaire_fournisseur": "base",
     "code_postal": "00000",
     "type_compteur": "CCB",
     "num_compteur": "13451014311879",

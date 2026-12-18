@@ -1,6 +1,6 @@
-"""Option tarifaire et code postal extraits du C15 (`flux_c15`, #783, ADR-0059).
+"""Formule tarifaire fournisseur et code postal extraits du C15 (`flux_c15`, #783, ADR-0059).
 
-L'option se lit sur les classes que portent les relevés du calendrier fournisseur. Ce
+La formule se lit sur les classes que portent les relevés du calendrier fournisseur. Ce
 qu'Enedis ne donne pas reste vide, et rien d'autre que le code postal ne sort de l'adresse.
 Skip si dbt absent (`uv sync --extra dbt`).
 """
@@ -105,7 +105,7 @@ def lignes(tmp_path_factory) -> dict[str, dict]:
     ],
 )
 def test_option_tarifaire_lue_sur_les_classes_du_calendrier(lignes, rsc, option):
-    assert lignes[rsc]["option_tarifaire"] == option
+    assert lignes[rsc]["formule_tarifaire_fournisseur"] == option
 
 
 def test_seul_le_code_postal_sort_de_l_adresse(lignes):

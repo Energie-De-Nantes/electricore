@@ -56,7 +56,7 @@ def _situations(c15: pl.DataFrame) -> pl.DataFrame:
             pl.col(
                 "pdl",
                 "puissance_souscrite_kva",
-                "option_tarifaire",
+                "formule_tarifaire_fournisseur",
                 "segment_clientele",
                 "type_compteur",
                 "num_compteur",
@@ -89,15 +89,19 @@ def etat_contrats(c15: pl.DataFrame, rsc: list[str]) -> pl.DataFrame:
     return (
         demandees.join(_situations(c15), on=_RSC, how="left", maintain_order="left")
         .join(_dernier_changement(c15, "puissance_souscrite_kva", "date_changement_puissance"), on=_RSC, how="left")
-        .join(_dernier_changement(c15, "option_tarifaire", "date_changement_option"), on=_RSC, how="left")
+        .join(
+            _dernier_changement(c15, "formule_tarifaire_fournisseur", "date_changement_formule_fournisseur"),
+            on=_RSC,
+            how="left",
+        )
         .select(
             _RSC,
             pl.col("pdl").is_not_null().alias("connue"),
             "pdl",
             "puissance_souscrite_kva",
             "date_changement_puissance",
-            "option_tarifaire",
-            "date_changement_option",
+            "formule_tarifaire_fournisseur",
+            "date_changement_formule_fournisseur",
             "date_entree",
             "date_sortie",
             "evenement_sortie",
@@ -127,31 +131,34 @@ def points_sans_contrat(c15: pl.DataFrame, rsc: list[str], a_date: date) -> pl.D
     )
 
 
-def ajouter_option_du_mois(periodes: pl.LazyFrame, c15: pl.DataFrame) -> pl.LazyFrame:
-    """Ajoute à chaque méta-période l'option de son **premier jour** (le 1er, ou l'entrée).
+def ajouter_formule_du_mois(periodes: pl.LazyFrame, c15: pl.DataFrame) -> pl.LazyFrame:
+    """Ajoute à chaque méta-période la formule de son **premier jour** (le 1er, ou l'entrée).
 
-    Si l'option change ensuite avant la fin de la période, `date_changement_option` et
-    `nouvelle_option_tarifaire` portent le dernier changement, celui qui vaut pour la suite.
+    Si la formule change ensuite avant la fin de la période, `date_changement_formule_fournisseur` et
+    `nouvelle_formule_tarifaire_fournisseur` portent le dernier changement, celui qui vaut pour la suite.
 
     Args:
         periodes: méta-périodes (`ref_situation_contractuelle`, `debut`, `fin`).
-        c15: événements `flux_c15` avec `option_tarifaire`.
+        c15: événements `flux_c15` avec `formule_tarifaire_fournisseur`.
     """
     bornes = periodes.select(_RSC, "debut", "fin").unique()
     premier_jour, fin = pl.col("debut").dt.date(), pl.col("fin").dt.date()
     au_debut = (
-        bornes.join(_par_jour(c15, "option_tarifaire").lazy(), on=_RSC)
+        bornes.join(_par_jour(c15, "formule_tarifaire_fournisseur").lazy(), on=_RSC)
         .filter(pl.col("jour") <= premier_jour)
         .group_by(_RSC, "debut")
-        .agg(pl.col("option_tarifaire").sort_by("jour").last())
+        .agg(pl.col("formule_tarifaire_fournisseur").sort_by("jour").last())
     )
     ensuite = (
-        bornes.join(_changements(c15, "option_tarifaire").lazy(), on=_RSC)
+        bornes.join(_changements(c15, "formule_tarifaire_fournisseur").lazy(), on=_RSC)
         .filter((pl.col("jour") > premier_jour) & (pl.col("jour") < fin))
         .group_by(_RSC, "debut")
         .agg(
-            pl.col("jour").max().alias("date_changement_option"),
-            pl.col("option_tarifaire").sort_by("jour").last().alias("nouvelle_option_tarifaire"),
+            pl.col("jour").max().alias("date_changement_formule_fournisseur"),
+            pl.col("formule_tarifaire_fournisseur")
+            .sort_by("jour")
+            .last()
+            .alias("nouvelle_formule_tarifaire_fournisseur"),
         )
     )
     cles = [_RSC, "debut"]

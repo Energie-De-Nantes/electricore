@@ -32,7 +32,7 @@ def _c15(n: int = 3) -> pl.DataFrame:
             "pdl": [f"PDL-{i}" for i in range(n)],
             "date_evenement": [dt.datetime(2025, 1, 10, 0, 1, tzinfo=PARIS)] * n,
             "evenement_declencheur": ["MES"] * n,
-            "option_tarifaire": ["hp_hc"] * n,
+            "formule_tarifaire_fournisseur": ["hp_hc"] * n,
             "puissance_souscrite_kva": [6.0] * n,
             "niveau_ouverture_services": ["2"] * n,
             "segment_clientele": ["C5"] * n,
@@ -133,8 +133,8 @@ def test_aucune_donnee_personnelle_ne_sort(http, brancher):
         "pdl",
         "puissance_souscrite_kva",
         "date_changement_puissance",
-        "option_tarifaire",
-        "date_changement_option",
+        "formule_tarifaire_fournisseur",
+        "date_changement_formule_fournisseur",
         "date_entree",
         "date_sortie",
         "evenement_sortie",
@@ -175,11 +175,11 @@ def test_lot_vide_rend_tout_le_perimetre_sans_contrat(client, brancher):
     "charge",
     [
         {"c15": _c15(0)},
-        {"c15": _c15().drop("option_tarifaire")},
+        {"c15": _c15().drop("formule_tarifaire_fournisseur")},
         {"c15": _c15().drop("code_postal")},
         {"facturation": _facturation().clear()},
     ],
-    ids=["c15-vide", "sans-option", "sans-code-postal", "mois-non-calcule"],
+    ids=["c15-vide", "sans-formule", "sans-code-postal", "mois-non-calcule"],
 )
 def test_base_incomplete_refusee(client, brancher, charge):
     brancher(**charge)

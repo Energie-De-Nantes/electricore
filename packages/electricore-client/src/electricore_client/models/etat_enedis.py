@@ -39,10 +39,10 @@ class EtatContrat(BaseModel):
     pdl: str | None = None
     puissance_souscrite_kva: float | None = None
     date_changement_puissance: date | None = Field(None, description="Dernier changement de puissance")
-    option_tarifaire: Literal["base", "hp_hc"] | None = Field(
+    formule_tarifaire_fournisseur: Literal["base", "hp_hc"] | None = Field(
         None, description="Vide si Enedis ne la donne pas (compteur non communicant)"
     )
-    date_changement_option: date | None = Field(None, description="Dernier changement d'option")
+    date_changement_formule_fournisseur: date | None = Field(None, description="Dernier changement de formule")
     date_entree: date | None = None
     date_sortie: date | None = Field(
         None, description="Jour civil demi-ouvert (ADR-0042/0052) : absente du périmètre dès ce jour"
