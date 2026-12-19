@@ -133,7 +133,7 @@ points_valides as (
       and valeur_point is not null
 ),
 
--- Agrégation conditionnelle sur le DOMAINE FERMÉ des 7 cadrans (comme flux_r151).
+-- Agrégation conditionnelle sur le DOMAINE FERMÉ des 8 cadrans (comme flux_r151).
 -- Contrat de colonnes stable quel que soit le corpus, là où un PIVOT ne crée que les
 -- cadrans rencontrés → binder error en aval sur les absents (ex. modèle `releves`).
 cadrans as (
@@ -193,7 +193,8 @@ select
         case when meta.unite = 'Wh' then index_hph_kwh  // 1000 else index_hph_kwh  end as index_hph_kwh,
         case when meta.unite = 'Wh' then index_hpb_kwh  // 1000 else index_hpb_kwh  end as index_hpb_kwh,
         case when meta.unite = 'Wh' then index_hch_kwh  // 1000 else index_hch_kwh  end as index_hch_kwh,
-        case when meta.unite = 'Wh' then index_hcb_kwh  // 1000 else index_hcb_kwh  end as index_hcb_kwh
+        case when meta.unite = 'Wh' then index_hcb_kwh  // 1000 else index_hcb_kwh  end as index_hcb_kwh,
+        case when meta.unite = 'Wh' then index_pointe_kwh // 1000 else index_pointe_kwh end as index_pointe_kwh
     )
 from cadrans
 join meta using (mesure_id)

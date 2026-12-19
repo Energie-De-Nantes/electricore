@@ -261,6 +261,7 @@ def brancher_contexte(monkeypatch):
                 "energie_base_kwh": [120.0, 340.0],
                 "energie_hp_kwh": [None, None],
                 "energie_hc_kwh": [None, None],
+                "energie_pointe_kwh": [None, None],
                 "ventilation_hp_hc_complete": [None, None],
                 "turpe_fixe_eur": [10.0, 12.0],
                 "turpe_variable_eur": [5.0, 7.0],
@@ -268,7 +269,11 @@ def brancher_contexte(monkeypatch):
                 "qualite": ["estimée", "réelle"],
                 "statut_communication": ["communicante"] * 2,
             },
-            schema_overrides={"energie_hp_kwh": pl.Float64, "energie_hc_kwh": pl.Float64},
+            schema_overrides={
+                "energie_hp_kwh": pl.Float64,
+                "energie_hc_kwh": pl.Float64,
+                "energie_pointe_kwh": pl.Float64,
+            },
         )
         vide = pl.LazyFrame()
         contexte = ContexteMensuel(

@@ -194,6 +194,8 @@ def agreger_energies_mensuel(periodes: LazyFrame[PeriodeEnergie]) -> LazyFrame[E
             periodes = periodes.with_columns(pl.lit(None, dtype=pl.Utf8).alias(col))
     if "ventilation_hp_hc_complete" not in schema_cols:
         periodes = periodes.with_columns(pl.lit(None, dtype=pl.Boolean).alias("ventilation_hp_hc_complete"))
+    if "energie_pointe_kwh" not in schema_cols:
+        periodes = periodes.with_columns(pl.lit(None, dtype=pl.Float64).alias("energie_pointe_kwh"))
 
     return (
         periodes.group_by(["ref_situation_contractuelle", "pdl", "mois_annee"])
@@ -203,6 +205,10 @@ def agreger_energies_mensuel(periodes: LazyFrame[PeriodeEnergie]) -> LazyFrame[E
                 pl.col("energie_base_kwh").sum(),
                 pl.col("energie_hp_kwh").sum(),
                 pl.col("energie_hc_kwh").sum(),
+                # Pointe (ADR-0061) : vide si aucune sous-période n'en porte (C5), pas 0.
+                pl.when(pl.col("energie_pointe_kwh").is_not_null().any())
+                .then(pl.col("energie_pointe_kwh").sum())
+                .alias("energie_pointe_kwh"),
                 # Bornes temporelles
                 pl.col("debut").min(),
                 pl.col("fin").max(),

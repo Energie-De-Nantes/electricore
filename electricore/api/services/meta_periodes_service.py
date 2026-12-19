@@ -54,6 +54,9 @@ COLONNES_CONTRAT: tuple[str, ...] = (
     "energie_base_kwh",
     "energie_hp_kwh",
     "energie_hc_kwh",
+    # Pointe (ADR-0061, #819) : vide hors option pointe. Ajout additif (contrat v3 gardé),
+    # mais il change une fois toutes les empreintes `source_hash` (colonne nulle comprise).
+    "energie_pointe_kwh",
     "ventilation_hp_hc_complete",
     "turpe_fixe_eur",
     "turpe_variable_eur",
@@ -68,8 +71,8 @@ COLONNES_CONTRAT: tuple[str, ...] = (
 )
 
 # Registres d'index RÉELS exposés dans la trace (ADR-0038), dérivés de la SOURCE UNIQUE
-# des cadrans (`cadrans.py`, ADR-0035 §1) : les 7 registres canoniques (base, hp, hc + les
-# 4 saisonniers hph/hch/hpb/hcb du C4/Tempo). Seuls les NON-NULS d'un relevé ressortent —
+# des cadrans (`cadrans.py`, ADR-0035 §1) : les 8 registres canoniques (base, hp, hc + les
+# 4 saisonniers hph/hch/hpb/hcb du C4/Tempo, + pointe). Seuls les NON-NULS d'un relevé ressortent —
 # et comme le mart ne synthétise jamais (`pivot_cadrans` ne pose un index que si le cadran
 # est présent dans le flux), un registre exposé est toujours un cadran que le compteur
 # affiche réellement (jamais de cadran agrégé synthétisé).

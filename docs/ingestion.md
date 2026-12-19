@@ -56,8 +56,9 @@ stg_r151 ──▶ int_r151__index_par_classe (vue longue : 2 côtés, toutes le
 ```
 
 - **Correspondance** : le seed `dbt/seeds/correspondance_classe_cadran.csv` (clé = code de classe
-  seul, colonne `source` qui cite le guide) : les 7 codes identiques aux cadrans, plus `HPE` → hpb et
-  `HCE` → hcb (guides C12 §5.2, R17 §7.3). Ajouter une correspondance = **une ligne sourcée**, sans
+  seul, colonne `source` qui cite le guide) : les codes identiques aux cadrans, plus `HPE` → hpb et
+  `HCE` → hcb (guides C12 §5.2, R17 §7.3), et `P` / `Pointe` → pointe (guide C12 §5.2,
+  [#819](https://github.com/Energie-De-Nantes/electricore/issues/819)). Ajouter une correspondance = **une ligne sourcée**, sans
   toucher au SQL. Un cadran du seed hors de `CADRANS` fait échouer
   `tests/ingestion/test_cadrans_source_unique.py`.
 - **Intermédiaire** `int_r151__index_par_classe` : une ligne par (occurrence × côté × classe), avec
@@ -66,6 +67,10 @@ stg_r151 ──▶ int_r151__index_par_classe (vue longue : 2 côtés, toutes le
 - **Mart** `mesures_par_classe` : clé `(mesure_id, cote, id_calendrier, classe_temporelle)`, où
   `mesure_id` = `releve_id` pour un index ; re-livraisons dédoublonnées comme dans `releves`
   (livraison la plus récente). Unicité gardée par `assert_mesures_par_classe_cle_unique`.
+- **Pointe, 8ᵉ cadran** : `index_pointe_kwh` / `energie_pointe_kwh` se déplient partout où la
+  liste des cadrans se déplie (var `cadrans_releve`, injectée depuis `CADRANS`). Hors synthèse
+  hp ← hph + hpb, vide en C5. Dans `flux_r67`, la classe `Pointe` de la grille distributeur C4
+  alimente déjà `energie_pointe_kwh` ; dans `flux_r64`, `P` l'alimentera par la couche longue.
 - **Signal** : le test `warn` `assert_mesures_par_classe_sans_cadran_distributeur` compte, côté
   distributeur, les valeurs sans cadran par (flux, calendrier, classe). Le côté fournisseur (liste
   ouverte par nature) et les relevés sans aucune valeur distributeur n'y entrent pas. Consulter :

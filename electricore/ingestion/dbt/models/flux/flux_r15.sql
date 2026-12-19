@@ -1,7 +1,7 @@
 -- Linéarisation R15 : une ligne par RELEVÉ, index par cadran en colonnes.
 --
 -- Index : Classe_Mesure = 1 (index cumulé) et Sens_Mesure = 0 (soutirage). Agrégation
--- conditionnelle sur le DOMAINE FERMÉ des 7 cadrans (cf. flux_r151) : contrat de
+-- conditionnelle sur le DOMAINE FERMÉ des 8 cadrans (cf. flux_r151) : contrat de
 -- colonnes stable pour les loaders core. Extraction en colonnes nommées AVANT le filtre
 -- (anti-pushdown).
 --

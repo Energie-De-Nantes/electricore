@@ -93,7 +93,10 @@ def profil_cadran_depuis_r67(r67: pl.LazyFrame) -> LazyFrame[EnergieParPeriodeR6
     `effondrer_profil` la consomme sans connaître sa provenance.
     """
     colonnes = ["pdl", "debut", "fin", "code_nature", *_COLS_ENERGIE]
-    return r67.select(colonnes)  # type: ignore[return-value]
+    # Un cadran absent (ex. `energie_pointe_kwh` d'une base bâtie avant l'ADR-0061) est vide.
+    presentes = r67.collect_schema().names()
+    manquantes = [c for c in _COLS_ENERGIE if c not in presentes]
+    return r67.with_columns(pl.lit(None, dtype=pl.Int64).alias(c) for c in manquantes).select(colonnes)  # type: ignore[return-value]
 
 
 # =============================================================================

@@ -266,7 +266,9 @@ select
     case when pivote.unite = 'Wh' then cast(floor(energie_hph_kwh / 1000.0) as bigint) else energie_hph_kwh end as energie_hph_kwh,
     case when pivote.unite = 'Wh' then cast(floor(energie_hpb_kwh / 1000.0) as bigint) else energie_hpb_kwh end as energie_hpb_kwh,
     case when pivote.unite = 'Wh' then cast(floor(energie_hch_kwh / 1000.0) as bigint) else energie_hch_kwh end as energie_hch_kwh,
-    case when pivote.unite = 'Wh' then cast(floor(energie_hcb_kwh / 1000.0) as bigint) else energie_hcb_kwh end as energie_hcb_kwh
+    case when pivote.unite = 'Wh' then cast(floor(energie_hcb_kwh / 1000.0) as bigint) else energie_hcb_kwh end as energie_hcb_kwh,
+    -- Pointe (ADR-0061) : classe `Pointe` de la grille distributeur C4 ; vide en C5.
+    case when pivote.unite = 'Wh' then cast(floor(energie_pointe_kwh / 1000.0) as bigint) else energie_pointe_kwh end as energie_pointe_kwh
 from pivote
 join en_tete using (mesure_id)
 -- Dédup re-livraison (ADR-0047) : une re-publication restatée du même (pdl, debut, fin,
