@@ -37,6 +37,7 @@ deux thèmes quand la décision touche vraiment aux deux.
 - [ADR-0037 — Trousseau de clés AES N-clés](../adr/0037-trousseau-cles-aes-n-cles-selection-par-essai.md) — sélection par essai (oracle PKCS7/ZIP), escalade d'échec per-flux.
 - [ADR-0040 — Schéma de déchiffrement AES à IV préfixé](../adr/0040-schema-dechiffrement-aes-iv-prefixe.md) — réalise le seam ouvert par l'ADR-0037 (AES-256).
 - [ADR-0047 — Flux R67](../adr/0047-flux-r67-energie-par-periode-distributeur-hors-releves.md) — énergie par période livrée par le distributeur, asset parallèle hors union `releves`.
+- [ADR-0061 — Mesures par classe temporelle en long à l'entrée](../adr/0061-mesures-par-classe-temporelle-en-long.md) — toutes les classes Enedis gardées en long ; le large pivote sur 8 cadrans (pointe incluse) via une correspondance versionnée ; une classe sans cadran est signalée.
 - [ADR-0051 — Flux C12](../adr/0051-flux-c12-spine-c4.md) — ingestion du flux C12 (PRM > 36 kVA) + spine contractuelle C4.
 - [ADR-0053 — Parité des sites de déclaration d'un flux connu](../adr/0053-parite-sites-declaration-flux-connu.md) — vérifie que les quatre sites où se déclare un flux restent en phase.
 

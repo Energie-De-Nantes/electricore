@@ -61,8 +61,12 @@ Sites BT > 36 kVA. Tertiaire et industriel léger ; quatre puissances souscrites
 ## Cadrans temporels
 
 **Cadran** :
-Plage tarifaire temporelle (heures × saison) groupant des périodes au même tarif. Le découpage en cadrans est fixé par le *calendrier distributeur*. La liste canonique des 7 cadrans, la relation de synthèse (hp ← hph+hpb, hc ← hch+hcb) et les constructeurs de noms de colonnes (`grandeur_cadran_unité`) vivent dans `core/models/cadrans.py`.
-_Éviter_ : créneau, plage tarifaire.
+Plage tarifaire temporelle (heures × saison) qu'ElectriCore sait facturer : une liste **fermée** de 8 (base, hp, hc, hph, hch, hpb, hcb, pointe), avec la relation de synthèse hp ← hph+hpb, hc ← hch+hcb. Un cadran n'est pas un code Enedis : on y arrive depuis une *classe temporelle*, par correspondance.
+_Éviter_ : créneau, plage tarifaire, classe (pour un cadran).
+
+**Classe temporelle** :
+Code de plage tel qu'Enedis le transmet dans un flux (HP, HCH, P, HPE, THN, HPSEM…), toujours rattaché au calendrier qui le définit, côté distributeur ou côté fournisseur. Liste **ouverte** : un code inconnu reste une classe temporelle, il ne correspond simplement à aucun cadran.
+_Éviter_ : cadran (pour un code Enedis), classe tarifaire.
 
 **Base** :
 Tarif unique 24h/24, sans découpage temporel.
@@ -71,7 +75,12 @@ Tarif unique 24h/24, sans découpage temporel.
 Découpage en deux cadrans, 16 h pleines et 8 h creuses.
 
 **HPH / HCH / HPB / HCB** :
-Découpage en quatre cadrans croisant saison (**H**aute = nov-mars, **B**asse = avr-oct) et plage horaire (**P**leines / **C**reuses). Obligatoire en C4 ; utilisé aussi en Tempo et EJP.
+Découpage en quatre cadrans croisant saison (**H**aute = nov-mars, **B**asse = avr-oct) et plage horaire (**P**leines / **C**reuses). Obligatoire en C4 ; utilisé aussi en Tempo et EJP. Les tarifs C2-C4 nomment la saison basse « été » et la saison haute « hiver » : les classes temporelles *HPE* / *HCE* (Heures Pleines / Creuses Été) correspondent aux cadrans hpb / hcb. Les guides C2-C4 ne donnent pas les mois de l'été ; l'équivalence repose sur le guide C15 (saison basse = avril → octobre) et l'usage TURPE.
+_Éviter_ : HPE / HCE pour désigner un cadran (ce sont des classes temporelles).
+
+**Pointe** :
+Cadran des heures de pointe, tarifé à part dans les options C4 et HTA « avec pointe » (BTSUPLU4 : Pointe, HPH, HCH, HPE, HCE). Il n'entre pas dans la synthèse hp ← hph + hpb : une énergie de pointe reste de la pointe.
+_Éviter_ : P (code Enedis de la classe temporelle), PM (*Pointe Mobile*, classe distincte).
 
 **EJP** (Effacement Jour de Pointe) :
 Offre historique avec ~22 jours de pointe annuels à tarif majoré. Maintenue pour les contrats existants.
