@@ -81,11 +81,16 @@ plutôt qu'un script refait à chaque fois).
 ### Volumes d'autoconsommation collective
 
 - **Statut** : lu (C5), à construire (C4).
-- **Où** : `flux_r15_acc` pour les C5 (énergies mensuelles par classe de mesure, pas des
-  index) ; `flux_f12_detail` pour les C4 ; R17 (relevés C4) n'est pas ingéré.
+- **Où** : `flux_r15_acc` pour les C5 (énergies par période de relevé et par cadran de la
+  grille distributeur, pas des index) : consommation `energie_<cadran>_kwh` (classe de
+  mesure 2), autoproduit `ea_autoproduite_index_<cadran>_kwh` (classe 3), alloproduit
+  `ea_alloproduite_index_<cadran>_kwh` (classe 4) ; `flux_f12_detail` pour les C4 ; R17
+  (relevés C4) n'est pas ingéré.
 - **Accès** : `GET /flux/r15_acc` et exports `.xlsx` / `.arrow` · loader `r15_acc()`.
 - **Pièges** : le F15 ne distingue pas autoproduit et alloproduit, le F12 si ; les
-  volumes suivent les périodes de relevé, pas le mois civil.
+  volumes suivent les périodes de relevé, pas le mois civil ; malgré le mot `index`
+  dans leur nom, les colonnes `ea_*` sont des énergies ; les classes 5 et 6 de la XSD
+  ne sont pas utilisées par Enedis (GUI.0292, annexe 6.9) et ne sont pas exposées.
 
 ## Contrat et périmètre
 

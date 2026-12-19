@@ -34,7 +34,7 @@ CAS_GOLDEN: list[tuple[str, str, str, str | None]] = [
     ("f15.xml", "raw_f15", "flux_f15_detail", None),
     ("r15.xml", "raw_r15", "flux_r15", None),
     ("r15.xml", "raw_r15", "flux_r15_acc", "flux_r15_acc"),
-    # Edge-case forgé (schéma-valide R15 v2.3.2) : ACC peuplé, classes 3-6, 2 cadrans.
+    # Edge-case forgé (schéma-valide R15 v2.3.2) : ACC peuplé, classes 2 à 6 (5-6 non exposées), 2 cadrans.
     ("r15_acc.xml", "raw_r15", "flux_r15_acc", "flux_r15_acc_peuple"),
     ("r151.xml", "raw_r151", "flux_r151", None),
     # Fixtures générées depuis les XSD Enedis (generer_fixtures_xsd.py) : instances
