@@ -74,12 +74,14 @@ Les mesures commandées sur le portail SGE (service M023) et leurs variantes ré
 - *idCalendrier* vaut parfois juste « D » ou « F » quand aucun code calendrier n'existe.
 - Le numéro de séquence s'incrémente pour chaque fichier d'une demande (§ 2.1.1). Une grosse demande M023 donne donc plusieurs archives : le compte rendu indique combien il faut en attendre.
 
-**Non extrait aujourd'hui** (`flux_r64` ne garde que CONS × EA, grille distributeur, points d'*iv* = 0) :
+**Non extrait aujourd'hui** (`flux_r64` ne garde que CONS × EA, grille distributeur, points d'*iv* = 0 ou sans *iv*) :
 - la grille **fournisseur** (*IDX_EAS_F1* à *F10*) et les **totalisateurs** (*IDX_EAS_T*, *IDX_EAI_T*) ;
 - toute la grandeur **PROD** (injection) et les index réactifs ;
 - les grandeurs C1-C4 *DD*, *DE*, *DQ*, *PMA* et *TF* ;
 - *motifReleve*, *codeCadran*, les libellés de calendrier et de classe ;
-- les points d'*iv* ≠ 0, écartés sans trace. Comme l'*iv* n'est renseigné que pour l'énergie active Linky, les index C1-C4 sont probablement **tous** écartés (à confirmer sur un échantillon C4).
+- les points d'*iv* ≠ 0 (index Linky douteux), écartés sans trace.
+
+Les index C1-C4, sans *iv*, sont gardés depuis #760 et arrivent dans `releves`. Seule une fixture forgée conforme au schéma R64 v1.2.1 l'exerce (à confirmer sur un échantillon C4 réel).
 
 ---
 
