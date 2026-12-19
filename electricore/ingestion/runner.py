@@ -285,9 +285,9 @@ def construire_dbt(db_path: Path) -> bool:
     if periodiques_ok:
         selection.append("+chronologie_releves")
     # Les mesures par classe temporelle (mart, ADR-0061) réunissent les couches longues par
-    # flux : descendant de la couche longue R151, pas d'un `flux_*` → ajouté dès que raw_r151
-    # est landé (R151 seul pour l'instant).
-    if "raw_r151" in presentes:
+    # flux : descendant des couches longues, pas d'un `flux_*` → ajouté dès que toutes ses
+    # sources sont landées (R151 et R64, #815).
+    if {"raw_r151", "raw_r64"} <= presentes:
         selection.append("+mesures_par_classe")
     # L'audit de séquences (mart, #645/PRD #644) union TOUTES les tables brutes portant
     # un numéro de séquence nommé (R64/R67 ponctuels exclus, hors champ des règles) : même

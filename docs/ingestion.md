@@ -45,7 +45,8 @@ Enedis livre des **classes temporelles** (liste ouverte : `HPH`, `HPE`, `INCONNU
 ElectriCore facture des **cadrans** (liste fermée de `core/models/cadrans.py`). Pour ne plus jeter
 en silence une classe inconnue au pivot, les index passent d'abord par une **couche longue par
 flux**, puis le large est un pivot de cette couche. En place pour le R151
-([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)) ; R64, R15, C15 et R67
+([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)) et le R64
+([#815](https://github.com/Energie-De-Nantes/electricore/issues/815)) ; R15, C15 et R67
 suivront le même schéma.
 
 ```
@@ -63,9 +64,18 @@ stg_r151 ──▶ int_r151__index_par_classe (vue longue : 2 côtés, toutes le
 - **Intermédiaire** `int_r151__index_par_classe` : une ligne par (occurrence × côté × classe), avec
   calendrier, cadran éventuel, grandeur (`index`), unité et valeur. Il porte les règles du flux
   (unité d'en-tête, Wh → kWh entier ; identité de relevé ADR-0028).
+- **Intermédiaire** `int_r64__index_par_classe` : même forme, une ligne par (relevé × côté ×
+  calendrier × classe), grandeur CONS/EA. Règles du R64 : métadonnées et unité du **premier couple
+  CONS/EA**, points d'`iv` 0 ou absent (C1-C4, #760), côté distributeur = `DI00000x` ou libellé
+  « distributeur » (calendrier `D` des C1-C4). Il **dédoublonne avant le pivot** : la livraison la
+  plus récente d'un relevé gagne **entière**, quelles que soient ses classes. Une re-livraison qui
+  n'a que des classes sans cadran (ex. `P` seule) vide donc le relevé de `flux_r64` (index tous
+  vides) ; ses valeurs restent dans le mart et le test `warn` les compte (spike #811 §2). Pas de
+  mélange de classes entre livraisons. `HPE` / `HCE` (C1-C4) tombent sur hpb / hcb ; `P` reste
+  sans cadran jusqu'au cadran pointe.
 - **Mart** `mesures_par_classe` : clé `(mesure_id, cote, id_calendrier, classe_temporelle)`, où
-  `mesure_id` = `releve_id` pour un index ; re-livraisons dédoublonnées comme dans `releves`
-  (livraison la plus récente). Unicité gardée par `assert_mesures_par_classe_cle_unique`.
+  `mesure_id` = `releve_id` pour un index ; chaque flux dédoublonne dans son propre bloc avant
+  l'union (R151 comme dans `releves`, R64 déjà par sa couche longue). Unicité gardée par `assert_mesures_par_classe_cle_unique`.
 - **Signal** : le test `warn` `assert_mesures_par_classe_sans_cadran_distributeur` compte, côté
   distributeur, les valeurs sans cadran par (flux, calendrier, classe). Le côté fournisseur (liste
   ouverte par nature) et les relevés sans aucune valeur distributeur n'y entrent pas. Consulter :
