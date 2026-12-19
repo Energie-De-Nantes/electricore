@@ -55,6 +55,18 @@ def mart(tmp_path, monkeypatch):
             for nom in ("r151_a.xml", "r151_b.xml")
         ],
     )
+    # Le mart réunit aussi le C15 (#817) : sa source doit exister ; on n'en lit que le R151.
+    lander_documents_bruts(
+        pipeline,
+        "raw_c15",
+        [
+            {
+                "file_name": "c15.xml",
+                "modification_date": "2026-12-02T00:00:00",
+                "content": xml_vers_dict((FIXTURES / "c15_avec_releves.xml").read_bytes()),
+            }
+        ],
+    )
     monkeypatch.setenv("DBT_DUCKDB_PATH", str(db_path))
 
     resultat = dbtRunner().invoke(
@@ -75,7 +87,7 @@ def mart(tmp_path, monkeypatch):
     statuts = {r.node.name: (str(r.status), r.failures) for r in resultat.result.results}
 
     con = duckdb.connect(str(db_path))
-    cur = con.execute("select * from flux_enedis.mesures_par_classe")
+    cur = con.execute("select * from flux_enedis.mesures_par_classe where flux = 'R151'")
     cols = [d[0] for d in cur.description]
     lignes = [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
     warn = con.execute(f"select * from flux_enedis_dbt_test__audit.{TEST_WARN}").fetchall()

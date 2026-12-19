@@ -45,7 +45,8 @@ Enedis livre des **classes temporelles** (liste ouverte : `HPH`, `HPE`, `INCONNU
 ElectriCore facture des **cadrans** (liste fermée de `core/models/cadrans.py`). Pour ne plus jeter
 en silence une classe inconnue au pivot, les index passent d'abord par une **couche longue par
 flux**, puis le large est un pivot de cette couche. En place pour le R151
-([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)) ; R64, R15, C15 et R67
+([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)) et le C15
+([#817](https://github.com/Energie-De-Nantes/electricore/issues/817)) ; R64, R15 et R67
 suivront le même schéma.
 
 ```
@@ -53,6 +54,9 @@ stg_r151 ──▶ int_r151__index_par_classe (vue longue : 2 côtés, toutes le
                  │                        └─ left join seed correspondance_classe_cadran
                  ├──▶ flux_r151            (pivot large : côté distributeur, sur les cadrans)
                  └──▶ mesures_par_classe   (mart : dédoublonné, clé unique, test warn)
+stg_c15 ──▶ int_c15__index_par_classe (vue longue : avant/après, 2 grilles, 1re publication)
+                 ├──▶ flux_c15             (pivot large : côté distributeur, avant_/apres_)
+                 └──▶ mesures_par_classe
 ```
 
 - **Correspondance** : le seed `dbt/seeds/correspondance_classe_cadran.csv` (clé = code de classe
@@ -63,9 +67,13 @@ stg_r151 ──▶ int_r151__index_par_classe (vue longue : 2 côtés, toutes le
 - **Intermédiaire** `int_r151__index_par_classe` : une ligne par (occurrence × côté × classe), avec
   calendrier, cadran éventuel, grandeur (`index`), unité et valeur. Il porte les règles du flux
   (unité d'en-tête, Wh → kWh entier ; identité de relevé ADR-0028).
+- **Intermédiaire** `int_c15__index_par_classe` : une ligne par (relevé avant/après × côté × classe),
+  index du calendrier fournisseur compris (points au niveau 0, #755). Règles du flux : première
+  publication (renvois écartés, macro `c15_premiere_publication` partagée avec `flux_c15`),
+  Code_Qualification 1/2, soutirage seul ; `releve_id` minté comme `int_releves__c15`.
 - **Mart** `mesures_par_classe` : clé `(mesure_id, cote, id_calendrier, classe_temporelle)`, où
-  `mesure_id` = `releve_id` pour un index ; re-livraisons dédoublonnées comme dans `releves`
-  (livraison la plus récente). Unicité gardée par `assert_mesures_par_classe_cle_unique`.
+  `mesure_id` = `releve_id` pour un index ; chaque flux garde sa règle de dédoublonnage dans sa
+  CTE (R151 : livraison la plus récente, comme `releves` ; C15 : première publication). Unicité gardée par `assert_mesures_par_classe_cle_unique`.
 - **Signal** : le test `warn` `assert_mesures_par_classe_sans_cadran_distributeur` compte, côté
   distributeur, les valeurs sans cadran par (flux, calendrier, classe). Le côté fournisseur (liste
   ouverte par nature) et les relevés sans aucune valeur distributeur n'y entrent pas. Consulter :

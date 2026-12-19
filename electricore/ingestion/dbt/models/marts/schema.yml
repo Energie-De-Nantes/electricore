@@ -146,13 +146,13 @@ models:
       Mesures par classe temporelle (ADR-0061, #813) — une ligne par (mesure × côté ×
       calendrier × classe), TOUTES les classes reçues d'Enedis, côté distributeur et
       fournisseur, avec leur cadran éventuel (seed `correspondance_classe_cadran`). R151
-      seul pour l'instant (grandeur index). Clé unique (mesure_id, cote, id_calendrier,
+      et C15 (avant/après) pour l'instant (grandeur index). Clé unique (mesure_id, cote, id_calendrier,
       classe_temporelle) gardée par le test singulier `assert_mesures_par_classe_cle_unique` ;
       les classes distributeur sans cadran sont comptées par le test warn
       `assert_mesures_par_classe_sans_cadran_distributeur`.
     columns:
       - name: flux
-        description: Flux Enedis d'origine (R151).
+        description: Flux Enedis d'origine (R151, C15).
         data_tests: [not_null]
       - name: mesure_id
         description: Identité de la mesure dans son flux — releve_id (ADR-0028) pour les index.
