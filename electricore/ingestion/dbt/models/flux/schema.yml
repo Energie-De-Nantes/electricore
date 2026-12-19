@@ -97,8 +97,10 @@ models:
 
   - name: flux_r15_acc
     description: >
-      Relevés R15 autoconsommation : une ligne par RELEVÉ, énergies ea_* par cadran
-      (Classe_Mesure 3-6). Parité golden (cas réel vide, edge-case forgé peuplé).
+      Relevés R15 énergies : une ligne par RELEVÉ, énergies de la grille distributeur
+      par cadran — consommation energie_<cadran>_kwh (Classe_Mesure 2), autoproduite
+      et alloproduite ea_*_index_<cadran>_kwh (3, 4 ; énergies malgré le nom). Classes
+      5 et 6 non utilisées (GUI.0292, annexe 6.9), non exposées. Parité golden.
     columns:
       - name: pdl
         description: Point de livraison (14 chiffres).

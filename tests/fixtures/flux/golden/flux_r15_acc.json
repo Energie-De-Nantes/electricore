@@ -11,6 +11,7 @@
     "type_compteur": "CCB",
     "motif_releve": "CFNS",
     "statut_releve": "INITIAL",
-    "occurrence_id": "r15.xml#1#1"
+    "occurrence_id": "r15.xml#1#1",
+    "energie_base_kwh": 100
   }
 ]

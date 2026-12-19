@@ -1,10 +1,12 @@
 -- Linéarisation R15 autoconsommation : une ligne par RELEVÉ, énergies ea_* en colonnes.
 --
--- Même source que flux_r15 (staging au grain relevé), mais on extrait les classes
--- d'autoconsommation (Classe_Mesure 3 à 6, préfixées ea_autoproduite_/ea_alloproduite_/
--- ea_autoconsommee_/ea_surplus_) au lieu de l'index distributeur. Extraction en
--- colonnes nommées avant le WHERE (anti-pushdown). Quand aucune donnée ACC : le PIVOT
--- ne produit aucune colonne ea_*, la ligne plate est préservée par le left join.
+-- Même source que flux_r15 (staging au grain relevé), mais on extrait les énergies de
+-- la grille distributeur au lieu de l'index (Classe_Mesure 1) : consommation (classe 2
+-- en soutirage, Sens_Mesure 0, energie_<cadran>_kwh), énergies autoproduite (3) et alloproduite (4) (préfixes
+-- ea_autoproduite_/ea_alloproduite_). Les classes 5 et 6 existent dans la XSD mais ne
+-- sont pas utilisées (GUI.0292, annexe 6.9) : non exposées. Extraction en colonnes
+-- nommées avant le WHERE (anti-pushdown). Quand aucune énergie : le PIVOT ne produit
+-- aucune colonne, la ligne plate est préservée par le left join.
 
 -- Identité (ADR-0028, #232) : releve_id = CLÉ MÉTIER déterministe, Id_Releve natif
 -- en provenance (id_releve), Nature_Index projeté en nature canonique. occurrence_id
@@ -38,6 +40,7 @@ extrait as (
     select
         occurrence_id,
         classe ->> '$.Classe_Mesure'               as classe_mesure,
+        classe ->> '$.Sens_Mesure'                 as sens_mesure,
         lower(classe ->> '$.Id_Classe_Temporelle') as cadran,
         classe ->> '$.Valeur'                      as valeur
     from classes
@@ -47,14 +50,16 @@ ea as (
     select
         occurrence_id,
         case classe_mesure
-            when '3' then 'ea_autoproduite_'
-            when '4' then 'ea_alloproduite_'
-            when '5' then 'ea_autoconsommee_'
-            when '6' then 'ea_surplus_'
-        end || 'index_' || cadran || '_kwh' as ea_col,
-        cast(valeur as bigint)              as valeur
+            when '2' then 'energie_'
+            when '3' then 'ea_autoproduite_index_'
+            when '4' then 'ea_alloproduite_index_'
+        end || cadran || '_kwh'  as ea_col,
+        cast(valeur as bigint)   as valeur
     from extrait
-    where classe_mesure in ('3', '4', '5', '6')
+    where classe_mesure in ('2', '3', '4')
+      -- energie_* = consommation : soutirage seul (sens 0), comme flux_r15/flux_c15.
+      -- L'injection (sens 1) n'a pas de colonne ici.
+      and (classe_mesure <> '2' or sens_mesure = '0')
 ),
 
 pivot_ea as (
