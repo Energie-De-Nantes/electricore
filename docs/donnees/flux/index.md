@@ -47,7 +47,7 @@ exposés, donc servables par une évolution du modèle dbt sans rien redemander 
 | [CR M023](mesures-m023.md) | Compte rendu de chaque demande M023 | tous | automatique | non ingéré |
 | [IFJ](mesures-m023.md) | Données infra-journalières | C1-C4 avec boîtier IP | webservice | non ingéré (#219) |
 | [F15](facturation.md) | Facture d'acheminement détaillée | C5, P4 | continu, quotidien | `flux_f15_detail` |
-| [F12](facturation.md) | Facture d'acheminement détaillée par sous-lot | C2-C4 | continu, quotidien | `flux_f12_detail` (acheminement seulement) |
+| [F12](facturation.md) | Facture d'acheminement détaillée par sous-lot | C2-C4 | continu, quotidien | `flux_f12_detail` |
 | [TURPE7HC](facturation.md) | Reprogrammation des heures creuses TURPE 7 | C5 Linky | ponctuel (2026-2027) | écarté (#209) |
 | [X12 / X13](affaires-acces.md) | Suivi des affaires SGE | C2-C5 | continu, quotidien | `flux_affaires` |
 | [X14 / X15](affaires-acces.md) | Suivi des réclamations | C2-C5 | continu, quotidien | non ingéré (#218) |

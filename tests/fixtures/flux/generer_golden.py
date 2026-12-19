@@ -31,6 +31,8 @@ PROJET_DBT = RACINE / "electricore" / "ingestion" / "dbt"
 CAS_GOLDEN: list[tuple[str, str, str, str | None]] = [
     ("c15_avec_releves.xml", "raw_c15", "flux_c15", None),
     ("f12.xml", "raw_f12", "flux_f12_detail", None),
+    # Edge-case forgé (schéma-valide F12 XSD 1.20.3, #759) : une ligne par classe d'élément.
+    ("f12_classes.xml", "raw_f12", "flux_f12_detail", "flux_f12_detail_classes"),
     ("f15.xml", "raw_f15", "flux_f15_detail", None),
     ("r15.xml", "raw_r15", "flux_r15", None),
     ("r15.xml", "raw_r15", "flux_r15_acc", "flux_r15_acc"),

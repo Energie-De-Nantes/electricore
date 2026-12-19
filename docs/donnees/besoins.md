@@ -216,8 +216,12 @@ Un prix d'électricité se découpe en trois blocs, et chacun a son détenteur :
 
 - **Statut** : lu.
 - **Où** : `flux_f15_detail` (C5, une ligne par élément valorisé), `flux_f12_detail`
-  (C4).
+  (C4, une ligne par élément valorisé : acheminement, prestation, option ou frais divers,
+  colonne `classe_ev`).
 - **Pièges** : F15 arrive en retard et daté dans le passé ; il est au moisniversaire.
+  Dans le F12, `montant_ht` est déjà signé (crédit Z négatif), ne pas réappliquer
+  `code_debit_credit` ; une prestation n'a pas de période mais une `date_effet` et un
+  `num_dossier` (affaire SGE).
 
 ### Une archive Enedis manque-t-elle ?
 
