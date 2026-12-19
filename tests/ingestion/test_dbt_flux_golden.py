@@ -225,6 +225,16 @@ SPECS = [
             "quantite": "BIGINT",
         },
     ),
+    # Même golden sous le nommage de la couche longue (ADR-0061, #820) : `flux_r17` est
+    # désormais la copie matérialisée de `int_r17__index_par_classe`.
+    FluxSpec(
+        "int_r17__index_par_classe",
+        "r17_xsd.xml",
+        "raw_r17",
+        cas="flux_r17_xsd",
+        numeric_cols=frozenset({"index_precedent", "index_nouveau"}),
+        type_contract={"date_debut": DATE, "date_fin": DATE, "index_nouveau": DOUBLE, "quantite": "BIGINT"},
+    ),
     # X12/X13 (affaires SGE) : id d'affaire + codes statut/objet/état portés en
     # *attributs* XML (premier flux à en exposer) ; origine dérivée du file_name.
     FluxSpec(

@@ -211,7 +211,10 @@ models:
       Index et consommations R17 (PRM C2-C4, dont autoconsommation collective, #647) —
       format LONG : une ligne par (relevé, type de mesure, classe temporelle), grille
       distributeur seule. Index (xsd:decimal) et quantité (xsd:integer) appariés par
-      classe en full join. Parité golden vérifiée (tests/ingestion/test_dbt_flux_golden.py).
+      classe en full join. Copie matérialisée de la couche longue
+      `int_r17__index_par_classe` (ADR-0061, #820), aux colonnes de sa convention
+      (releve_id, cote, id_calendrier, classe_temporelle, cadran). Parité golden vérifiée
+      (tests/ingestion/test_dbt_flux_golden.py), sous les deux noms.
     columns:
       - name: pdl
         description: PRM du Corps_PRM (14 chiffres).
@@ -227,6 +230,20 @@ models:
       - name: classe_temporelle
         description: Classe temporelle TURPE (Pointe, HPH, HCH, HPE, HCE, Base…).
         data_tests: [not_null]
+      - name: releve_id
+        description: >
+          Identité du relevé (ADR-0028) : PDL + fin de période, commune aux types de
+          mesure et aux publications INITIAL / ANNULE / RECTIFICATIF du même relevé.
+        data_tests: [not_null]
+      - name: cote
+        description: Côté du calendrier — toujours `distributeur` (grille fournisseur non extraite).
+      - name: id_calendrier
+        description: Toujours NULL — le R17 ne porte pas de code calendrier.
+      - name: cadran
+        description: >
+          Cadran via le seed `correspondance_classe_cadran` (HPE→hpb, HCE→hcb…) ; NULL si
+          la classe n'en a pas. Ne vaut que pour l'énergie active (EA) : filtrer par
+          `type_mesure`.
 
   - name: flux_c12
     description: >

@@ -1,5 +1,5 @@
 ---
-fraicheur: 2026-11-03
+fraicheur: 2026-12-19
 ---
 
 # Flux de relevés : R15, R151, R17, R171, R10, P15
@@ -107,7 +107,7 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 | **Obtention** | récurrent SFTP, **quotidien** par contrat GRD-F, regroupant les PRM ayant fait l'objet d'une facturation (cyclique ou liée à une intervention) dans la journée. Pour un PRM donné : **au moins une publication par mois**. Après une interruption de service, une archive est émise par journée manquée, donc plusieurs le même jour |
 | **Prérequis** | être fournisseur titulaire (contrat GRD-F) ; émis d'office (déduit du § 1, à confirmer) |
 | **Format** | XML + XSD, archive chiffrée *ENEDIS_R17_<destinataire>_<contrat>_<séquence>_<horodatage>.zip*, fichiers *…_XXXXX_YYYYY.xml* d'environ 100 Mo au plus ; séquence propre au contrat |
-| **Dans ElectriCore** | ingéré → `flux_r17` (#647), **hors** `releves` ; lecture par le loader `r17()` ou `GET /flux/r17`. Format long : une ligne par relevé × `type_mesure` × `classe_temporelle`, grille distributeur seule. Les zips entrent aussi dans `audit_sequences` |
+| **Dans ElectriCore** | ingéré → couche longue `int_r17__index_par_classe` → `flux_r17` (#647, #820), **hors** `releves` ; lecture par le loader `r17()` ou `GET /flux/r17`. Format long : une ligne par relevé × `type_mesure` × `classe_temporelle`, grille distributeur seule, avec `releve_id`, `cote` et `cadran` (ADR-0061). Les index d'énergie active entrent dans le mart `mesures_par_classe`. Les zips entrent aussi dans `audit_sequences` |
 
 **Contenu.**
 
@@ -128,8 +128,10 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 **Pièges.**
 
 - **Deux grilles.** Les classes des index (programmation du compteur) peuvent différer de celles des consommations (TURPE), et la grille fournisseur en ajoute une troisième. Le détail par couple compteur × tarif figure dans GUI.0256.
-- **Libellés de saison.** Le R17 parle de HPE/HCE (« été »), là où ElectriCore attend hpb/hcb. `flux_r17` garde les libellés Enedis tels quels dans `classe_temporelle` : la correspondance reste à faire (et à confirmer) avant tout branchement sur la chaîne C5.
-- **Unités mêlées.** Une même colonne `quantite` porte des kWh (EA), des kVArh (ER) ou des kW (PA) : toujours filtrer par `type_mesure` et lire `unite_mesure`.
+- **Libellés de saison.** Le R17 parle de HPE/HCE (« été »), là où ElectriCore attend hpb/hcb. `flux_r17` garde les libellés Enedis tels quels dans `classe_temporelle`, et donne le cadran dans `cadran` par le seed `correspondance_classe_cadran` (HPE → hpb, HCE → hcb, ADR-0061). Les classes sans cadran (*Pointe*, demi-saisons, *JA*…) gardent un `cadran` vide.
+- **Pas de calendrier.** Le R17 ne porte pas de code calendrier : `id_calendrier` est toujours vide, y compris dans `mesures_par_classe`.
+- **Annulation sans rectificatif.** Le mart écarte les lignes *ANNULE* et retient le *RECTIFICATIF* du même relevé (PDL + fin de période). Une annulation seule laisse l'*INITIAL* en place : le R17 n'a pas d'identifiant de relevé pour les relier.
+- **Unités mêlées.** Une même colonne `quantite` porte des kWh (EA), des kVArh (ER) ou des kW (PA) : toujours filtrer par `type_mesure` et lire `unite_mesure`. Le `cadran` n'a de sens que pour l'énergie active (EA).
 - **Index ou conso seuls.** L'index est optionnel au XSD : une ligne peut avoir `quantite` sans `index_precedent` / `index_nouveau`, ou l'inverse.
 - **Autoconsommation collective.** EAAUTO et EAALLO sont calculés à partir des courbes de charge et peuvent s'écarter de la différence d'index (§ 7.5). Les index fournisseur des PRM en autoconsommation collective sont annoncés « à partir de début 2025 » ; jusque-là, seule la grille distributeur était transmise (§ 3.1).
 - **Rectifications.** Elles réémettent l'original en *ANNULE*, en conservant ses motifs d'origine.

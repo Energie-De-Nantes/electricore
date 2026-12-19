@@ -45,7 +45,8 @@ Enedis livre des **classes temporelles** (liste ouverte : `HPH`, `HPE`, `INCONNU
 ElectriCore facture des **cadrans** (liste fermée de `core/models/cadrans.py`). Pour ne plus jeter
 en silence une classe inconnue au pivot, les index passent d'abord par une **couche longue par
 flux**, puis le large est un pivot de cette couche. En place pour le R151
-([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)) ; R64, R15, C15 et R67
+([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)) et le R17
+([#820](https://github.com/Energie-De-Nantes/electricore/issues/820)) ; R64, R15, C15 et R67
 suivront le même schéma.
 
 ```
@@ -144,7 +145,9 @@ pour les colonnes non testées, étoffer `schema.yml` au fil de l'eau.
 
 `flux_r17` ([#647](https://github.com/Energie-De-Nantes/electricore/issues/647)) linéarise le
 R17 (XSD 0132 v1.9.1) au format **long** : une ligne par (relevé, type de mesure, classe
-temporelle). Pas de pivot sur le domaine fermé des cadrans : les classes R17 sont celles du
+temporelle), copie matérialisée de la couche longue `int_r17__index_par_classe` (convention
+ADR-0061 : `releve_id`, `cote`, `id_calendrier` toujours vide, `classe_temporelle`, `cadran` par
+le seed). Pas de pivot sur le domaine fermé des cadrans : les classes R17 sont celles du
 TURPE HTA/BT>36 (Pointe, HPH, HCH, HPE, HCE, demi-saisons, JA…) et chaque relevé porte
 plusieurs types de mesure d'unités distinctes (`EA` kWh, `ER` kVArh, `PA` kW…). Index
 (`Index_Precedent`/`Index_Nouveau`, xsd:decimal → DOUBLE) et quantité (xsd:integer →
@@ -152,6 +155,13 @@ BIGINT) d'une même classe sont appariés en full join. Restent dans le brut (re
 « ajouter un champ ») : la grille fournisseur (`Donnees_Par_Type_Mesure_Fournisseur`) et la
 branche `Index_Phase`. Comme R67, R17 n'entre pas dans `releves`. Loader `r17()`,
 endpoint `/flux/r17`.
+
+Dans le mart `mesures_par_classe` (`flux = 'R17'`), le R17 apporte l'**index nouveau de
+l'énergie active** (`EA`, kWh entiers par floor) à la fin de période, sans ajustement de date
+(convention de borne non documentée). Règle du flux, dans son bloc du mart : une publication
+`ANNULE` est écartée, le `RECTIFICATIF` fait foi, puis la livraison la plus récente. La table brute
+`raw_r17` étant optionnelle, `stg_r17` lit une relation vide quand elle manque : le mart se
+construit sans R17.
 
 ### Le flux JSON à la demande R67 (« mesures facturantes »)
 
