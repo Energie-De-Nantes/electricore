@@ -453,3 +453,18 @@ def audit_sequences(database_path: str | Path | None = None) -> DuckDBQuery:
         validator=None,
     )
     return DuckDBQuery(config=config, database_path=database_path)
+
+
+def mesures_sans_cadran(database_path: str | Path | None = None) -> DuckDBQuery:
+    """Lignes du mart `mesures_par_classe` (ADR-0061) dont la classe n'a pas de cadran (#814).
+
+    Filtrées en SQL : le mart porte toutes les mesures, seules celles-ci intéressent la
+    vérification `classe_sans_cadran`, qui applique ses propres règles (côté, valeur).
+    """
+    config = FluxDescriptor(
+        flux_name="MESURES_SANS_CADRAN",
+        base_sql="SELECT * FROM flux_enedis.mesures_par_classe WHERE cadran IS NULL",
+        transform=None,
+        validator=None,
+    )
+    return DuckDBQuery(config=config, database_path=database_path)

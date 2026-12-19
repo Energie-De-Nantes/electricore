@@ -13,10 +13,15 @@ from electricore_client.models import CONTRAT_VERSION_SANTE
 from electricore.api.services import ingestion_service
 from electricore.api.services.etat_enedis_service import _PARIS, _base_incomplete
 from electricore.core.builds.contexte_mensuel import ContexteMensuel, contexte_du_mois
-from electricore.core.loaders import audit_sequences, dernieres_dates_releves, derniers_releves_contrats
+from electricore.core.loaders import (
+    audit_sequences,
+    dernieres_dates_releves,
+    derniers_releves_contrats,
+    mesures_sans_cadran,
+)
 from electricore.core.peremption import avertissements_peremption
 from electricore.core.sante import VERIFICATIONS, Signalement, Sujet
-from electricore.core.sante.verifications import sequence_manquante
+from electricore.core.sante.verifications import classe_sans_cadran, sequence_manquante
 
 Lectures = tuple[dict[str, dt.datetime], dict[str, dt.datetime]]
 
@@ -86,6 +91,20 @@ def _audit_sequences() -> pl.DataFrame:
         return pl.DataFrame(schema=["flux", "cle_sequence", "type_anomalie", "seq_ou_plage"])
 
 
+def _mesures_sans_cadran() -> pl.DataFrame:
+    """Mesures du mart `mesures_par_classe` sans cadran (seam IO).
+
+    Absent (ou base absente) avant le premier `dbt build` : rien à lire, rien à signaler.
+    """
+    try:
+        return mesures_sans_cadran().collect()
+    except (duckdb.CatalogException, FileNotFoundError):
+        return pl.DataFrame(
+            schema={c: pl.Utf8 for c in ("flux", "pdl", "cote", "id_calendrier", "classe_temporelle", "cadran")}
+            | {"valeur": pl.Int64}
+        )
+
+
 def sante(mois: dt.date | None = None, sujet: str | None = None, code: str | None = None) -> dict:
     """Signalements du mois (forme `Sante`), filtrés par type de sujet et par code.
 
@@ -114,7 +133,7 @@ def sante(mois: dt.date | None = None, sujet: str | None = None, code: str | Non
             raise _base_incomplete("aucune période calculée pour ce mois")
         trouves = signalements(contexte, *lectures) + trouves
     if sujet in (None, "flux"):
-        trouves += sequence_manquante(_audit_sequences())
+        trouves += sequence_manquante(_audit_sequences()) + classe_sans_cadran(_mesures_sans_cadran())
     return {
         "contract_version": CONTRAT_VERSION_SANTE,
         "mois": mois_calcule,
