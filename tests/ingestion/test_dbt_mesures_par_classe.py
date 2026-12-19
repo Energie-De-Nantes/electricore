@@ -61,7 +61,7 @@ def mart(tmp_path, monkeypatch):
         [
             "build",
             "--select",
-            # Sans raw_r64, raw_r15, raw_c15 ni raw_r67 (flux optionnels, #815-#818) : on
+            # Sans raw_r64, raw_r15, raw_c15, raw_r67 ni raw_r17 (flux optionnels, #815-#820) : on
             # sélectionne le mart SANS `+`, comme le runner, ses ancêtres R151 étant tirés à
             # part. Le mart se construit avec le seul R151.
             "+int_r151__index_par_classe",
@@ -145,7 +145,7 @@ def test_warn_compte_les_classes_sans_cadran_cote_distributeur(mart):
 
 
 def test_sans_raw_optionnels_le_mart_ne_porte_que_le_r151(mart):
-    """R64, R15, C15 et R67 optionnels (#815-#818) : une base sans leurs tables brutes bâtit
+    """R64, R15, C15, R67 et R17 optionnels (#815-#820) : une base sans leurs tables brutes bâtit
     quand même le mart, avec le R151 ; les bornes `debut`/`fin` des énergies R67 existent,
     vides."""
     lignes, _, _ = mart

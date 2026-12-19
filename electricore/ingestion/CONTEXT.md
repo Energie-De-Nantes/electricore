@@ -47,7 +47,7 @@ nature économique pour l'accise (#226). Voir [ADR-0051](../../docs/adr/0051-flu
 Flux d'index et de consommations des PRM du segment C2-C4 (SGE GUI 0131), dont
 l'autoconsommation collective (`Type_PRM`, types de mesure `EAAUTO`/`EAALLO`). Linéarisé en
 `flux_r17` au format **long** — une ligne par (relevé, type de mesure, classe temporelle),
-grille distributeur seule — car ses classes (Pointe, HPH, HCE, demi-saisons…) et ses types
+grille distributeur seule, copie de la couche longue `int_r17__index_par_classe` (ADR-0061) — car ses classes (Pointe, HPH, HCE, demi-saisons…) et ses types
 de mesure (active, réactive, dépassements, puissance atteinte) débordent le domaine fermé
 des cadrans. Hors de l'union `releves`. Table brute optionnelle : sans PRM C2-C4, jamais de R17 ([#647](https://github.com/Energie-De-Nantes/electricore/issues/647)).
 

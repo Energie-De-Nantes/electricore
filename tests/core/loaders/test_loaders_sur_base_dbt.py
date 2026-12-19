@@ -83,7 +83,9 @@ def base_prod_dbt(tmp_path_factory):
             "+flux_r67",
             "+flux_f15_detail",
             "+chronologie_releves",
-            "+mesures_par_classe",
+            # Mart SANS `+`, comme le runner : ses ancêtres présents sont tirés par les
+            # `+flux_*` ; un `+` bâtirait `stg_r17` sur un `raw_r17` absent (#820).
+            "mesures_par_classe",
             "--project-dir",
             str(PROJET_DBT),
             "--profiles-dir",

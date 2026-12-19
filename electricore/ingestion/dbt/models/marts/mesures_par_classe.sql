@@ -1,7 +1,7 @@
 -- Mesures par classe temporelle (ADR-0061, #813) : réunit les couches longues par flux,
 -- une ligne par (mesure × côté × calendrier × classe), avec son cadran éventuel et sa
--- grandeur (index ; énergie R67, #818). R151, R64 (#815), R15 (#816), C15 (#817) et
--- R67 (#818).
+-- grandeur (index ; énergie R67, #818). R151, R64 (#815), R15 (#816), C15 (#817),
+-- R67 (#818) et R17 (#820).
 --
 -- Clé : `mesure_id` (identité de relevé ADR-0028 pour les index, `periode_id` ADR-0047
 -- pour les énergies R67, qui portent aussi `debut`/`fin`) + côté + calendrier +
@@ -34,6 +34,11 @@
 {%- set src_r67 = source('flux_raw', 'raw_r67') %}
 {%- set r67_present = execute and adapter.get_relation(
         database=src_r67.database, schema=src_r67.schema, identifier=src_r67.identifier) is not none %}
+-- R17 : même motif optionnel que le R64 (#820) ; pas de PRM C2-C4 → jamais de R17.
+{%- set int_r17 = ref('int_r17__index_par_classe') %}
+{%- set src_r17 = source('flux_raw', 'raw_r17') %}
+{%- set r17_present = execute and adapter.get_relation(
+        database=src_r17.database, schema=src_r17.schema, identifier=src_r17.identifier) is not none %}
 
 -- R151 : une re-livraison est dédoublonnée comme dans `releves` (la livraison la plus
 -- récente par relevé).
@@ -154,6 +159,40 @@ r67 as (
     ) = 1
 )
 {%- endif %}
+{%- if r17_present %},
+
+-- R17 (#820) : index nouveau de l'énergie active (EA, kWh) de la grille distributeur ;
+-- les autres types de mesure (réactive, dépassements, puissance…) n'ont pas de cadran.
+-- Une publication ANNULE est écartée ; à identité de relevé égale, le RECTIFICATIF fait
+-- foi, puis la livraison la plus récente.
+-- ponytail: une annulation SANS rectificatif laisse l'INITIAL en place (pas d'Id_Releve
+-- dans le R17 pour les relier) ; à traiter quand une donnée réelle le montre.
+r17 as (
+    select
+        'R17'       as flux,
+        releve_id   as mesure_id,
+        occurrence_id,
+        pdl,
+        -- Instant minuit Paris de la fin de période, sans ajustement : la convention
+        -- début/fin de journée des bornes R17 n'est pas documentée (fiche R17).
+        timezone('Europe/Paris', date_fin::timestamp) as date_releve,
+        'index'     as grandeur,
+        cote,
+        id_calendrier,
+        classe_temporelle,
+        cadran,
+        unite_mesure as unite,
+        -- kWh entiers (floor, ADR-0034) : l'index R17 est un xsd:decimal.
+        cast(floor(index_nouveau) as bigint) as valeur
+    from {{ int_r17 }}
+    where type_mesure = 'EA'
+      and statut_mesure <> 'ANNULE'
+      and index_nouveau is not null
+    qualify dense_rank() over (
+        partition by releve_id order by statut_mesure = 'RECTIFICATIF' desc, occurrence_id desc
+    ) = 1
+)
+{%- endif %}
 
 select * from r151
 {%- if r64_present %}
@@ -167,6 +206,10 @@ select * from r15
 {%- if c15_present %}
 union all by name
 select * from c15
+{%- endif %}
+{%- if r17_present %}
+union all by name
+select * from r17
 {%- endif %}
 {%- if r67_present %}
 union all by name

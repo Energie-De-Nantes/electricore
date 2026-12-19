@@ -288,8 +288,8 @@ def construire_dbt(db_path: Path) -> bool:
     # flux : descendant des couches longues, pas d'un `flux_*` → ajouté dès que raw_r151
     # est landé. SANS `+` : ses ancêtres présents (couches longues, seed) sont déjà tirés
     # par les `+flux_*`, et un `+` bâtirait `stg_r64`/`stg_r15`/`stg_c15`/`stg_r67` sur une
-    # table brute absente (R64, R15, C15 et R67 optionnels, unionés par le mart seulement
-    # s'ils existent, #815/#816/#817/#818).
+    # table brute absente (R64, R15, C15, R67 et R17 optionnels, unionés par le mart
+    # seulement s'ils existent, #815/#816/#817/#818/#820).
     if "raw_r151" in presentes:
         selection.append("mesures_par_classe")
     # L'audit de séquences (mart, #645/PRD #644) union TOUTES les tables brutes portant
