@@ -15,7 +15,7 @@ Ce que les flux contractuels décrivent du point et de son contrat, et ce qu'Ele
 | **Obtention** | récurrent SFTP, quotidien y compris week-ends et jours fériés (§1), un flux par direction interrégionale (8 *Instance_GRD*) et par contrat GRD-F ; aucun flux un jour sans événement ; délai de publication non précisé par le guide |
 | **Prérequis** | contrat GRD-F : le fournisseur reçoit les seuls points de son périmètre ayant subi un événement ; aucun consentement client. Rien avant l'entrée au périmètre, pas de rattrapage d'historique |
 | **Format** | XML UTF-8 + XSD ; archive *<Emetteur>_C15_<destinataire>_<num_contrat>_<Instance_GRD>_<num_seq>_<horodatage>.zip* contenant un ou plusieurs *…_<num_seq>_XXXXX_YYYYY.xml* (§4.1) ; chiffré AES à la livraison SFTP (constat ElectriCore, ADR-0037 ; le guide n'en parle pas) |
-| **Dans ElectriCore** | ingéré → `flux_c15` (+ `releves` pour les index avant/après, `spine_contrat`, périmètre `presence_perimetre` / `pdls_actifs_a`) |
+| **Dans ElectriCore** | ingéré → couche longue `int_c15__index_par_classe` (index avant/après, deux grilles) → `flux_c15` (pivot du côté distributeur sur les cadrans) (+ `releves` pour les index avant/après, `spine_contrat`, périmètre `presence_perimetre` / `pdls_actifs_a`) ; toutes les classes, des deux grilles, dans le mart `mesures_par_classe` (ADR-0061) |
 
 **Contenu.**
 
@@ -37,10 +37,10 @@ Ce que les flux contractuels décrivent du point et de son contrat, et ce qu'Ele
 
 **Pièges.**
 
-- **Renvoi** : Enedis ré-émet parfois un événement déjà publié avec la situation au moment de l'extraction (une MES renvoyée « RESILIE »). C'est la **première** publication qui fait foi (glossaire ingestion, #740). Le guide n'évoque pas ce cas. Vague observée du 15 au 18/10/2026 avec les nouvelles plages heures creuses, probablement liée aux natures *PHC* (à confirmer).
+- **Renvoi** : Enedis ré-émet parfois un événement déjà publié avec la situation au moment de l'extraction (une MES renvoyée « RESILIE »). C'est la **première** publication qui fait foi (glossaire ingestion, #740), dans `flux_c15` comme dans `mesures_par_classe` (même règle, macro `c15_premiere_publication`). Le guide n'évoque pas ce cas. Vague observée du 15 au 18/10/2026 avec les nouvelles plages heures creuses, probablement liée aux natures *PHC* (à confirmer).
 - Plusieurs affaires terminées le même jour : le point revient autant de fois. Plusieurs opérations dans une même affaire : un seul événement, choisi par prépondérance (CONTRAT l'emporte sur TECHNIQUE ; MES et CFNE l'emportent sur MCT, §2.2). Le détail reste dans *Operation*.
 - Passage d'un compteur non communicant à communicant : deux événements successifs, *CMAT* (activation du calendrier distributeur, le point reste au niveau 0) puis *MDPRM* (niveau cible). *Date_Changement_Niveau_Ouverture_Services* n'a pas été initialisée à la migration Ginko.
-- Index au niveau 0 : le bloc *Classe_Temporelle_Distributeur* est absent (sauf activation de la grille distributeur), seul le calendrier fournisseur peut porter des index. Liste des classes fournisseur non exhaustive (Tempo, EJP, classes propres au fournisseur).
+- Index au niveau 0 : le bloc *Classe_Temporelle_Distributeur* est absent (sauf activation de la grille distributeur), seul le calendrier fournisseur peut porter des index. Liste des classes fournisseur non exhaustive (Tempo, EJP, classes propres au fournisseur). `flux_c15` ne pivote que la grille distributeur : un point au niveau 0 y ressort sans index ni calendrier de relevé. Ses index avant/après sont dans le mart `mesures_par_classe` (`flux = 'C15'`, `cote = 'fournisseur'`), avec leur classe telle que reçue (*HPSEM*, *HCSEM*, *BASE*…) et un cadran seulement si le seed `correspondance_classe_cadran` en donne un (#755).
 - *Num_Sequence* est le rang de la situation contractuelle, sans rapport avec le numéro de séquence du nom d'archive. Ce dernier est continu par couple (contrat, DIR).
 - Plages heures creuses : chaque plage est rangée d'après sa *Periode*, pas sa place dans la liste. Un C15 antérieur à la v5.1.1 n'a qu'une plage, reportée sur les deux saisons. Un point sans événement depuis le 20/10/2025 garde donc l'ancienne plage ; une reprogrammation par Enedis n'arrive que par un C15 (*PHC*). Lecture sur données réelles au nouveau format (à confirmer).
 - Saison basse annoncée « du 1er avril au 30 octobre » au §3.2.3.3.1.3 : coquille probable pour le 31 octobre (à confirmer).
@@ -52,7 +52,7 @@ Ce que les flux contractuels décrivent du point et de son contrat, et ce qu'Ele
 - Structure tarifaire : *Contexte*, *Forfait*, *Unite_Puissance_Souscrite*, groupe de période mobile ; les calendriers de la structure tarifaire (seuls ceux des relevés sont extraits).
 - Point : dernières augmentation et diminution de puissance, jour fixe, périodicité et rang de relève, première pose et refus de pose Linky, télé-opérabilité, autoproducteur, autoconsommation collective, hébergeur / décomptant, *Id_PRM_Rattache* ; *Adresse_Installation* ; *Alimentation* (état, coupure, limitation) ; disjoncteur et détails du compteur.
 - Événement : *Origine_Evenement* (soutirage ou injection), *Ref_Regroupement_Demandeur*, bloc *Operation*.
-- Relevés : les index du calendrier fournisseur (*Classe_Temporelle*). Seuls les index du calendrier distributeur sont pivotés, si bien qu'un point au niveau 0 peut ressortir sans index avant/après alors que le brut en porte (à confirmer sur données réelles). Ni *Id_Structure_Horosaisonniere*, ni *Coefficient_Lecture*, ni *Indicateur_Passage_A_Zero*.
+- Relevés : les index du calendrier fournisseur (*Classe_Temporelle*) ne sont pas dans `flux_c15` (pas de colonnes larges dédiées, #802 fermée) : ils sont dans le mart `mesures_par_classe` (`cote = fournisseur`). L'injection (*Sens_Mesure* 1) n'est lue nulle part. Ni *Id_Structure_Horosaisonniere*, ni *Coefficient_Lecture*, ni *Indicateur_Passage_A_Zero*.
 
 ## C12 — Description contractuelle des points C2-C4
 

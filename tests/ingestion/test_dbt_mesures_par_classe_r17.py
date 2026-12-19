@@ -2,7 +2,7 @@
 
 Harnais in-process : lande une fixture R151 (le mart en a besoin) et la fixture R17 C4
 `r17_c4.xml` (forgée, schéma-valide XSD 0132 v1.9.1) DEUX fois — re-livraison du même
-fichier sous un autre nom —, lance `dbt build --select +mesures_par_classe` et lit les
+fichier sous un autre nom —, lance `dbt build` du mart et lit les
 lignes R17 du mart.
 
 Situations de la fixture `r17_c4.xml` (segment C4, grille distributeur) :
@@ -41,7 +41,7 @@ def _documents(fixture: str, noms: tuple[str, ...]) -> list[dict]:
 
 @pytest.fixture
 def mart(tmp_path, monkeypatch):
-    """Bâtit `+mesures_par_classe` sur R151 + R17 (ce dernier livré deux fois), rend
+    """Bâtit le mart `mesures_par_classe` sur R151 + R17 (ce dernier livré deux fois), rend
     (lignes R17 du mart, statuts des nœuds dbt)."""
     import dlt
 
@@ -61,7 +61,11 @@ def mart(tmp_path, monkeypatch):
         [
             "build",
             "--select",
-            "+mesures_par_classe",
+            # Mart SANS `+`, comme le runner : un `+` bâtirait les stagings des flux
+            # optionnels absents (R64, R15, C15, R67).
+            "+int_r151__index_par_classe",
+            "+int_r17__index_par_classe",
+            "mesures_par_classe",
             "--project-dir",
             str(PROJET_DBT),
             "--profiles-dir",
@@ -70,7 +74,7 @@ def mart(tmp_path, monkeypatch):
             str(tmp_path / "target"),
         ]
     )
-    assert resultat.success, f"dbt build +mesures_par_classe a échoué : {resultat.exception}"
+    assert resultat.success, f"dbt build mesures_par_classe a échoué : {resultat.exception}"
     statuts = {r.node.name: str(r.status) for r in resultat.result.results}
 
     con = duckdb.connect(str(db_path))

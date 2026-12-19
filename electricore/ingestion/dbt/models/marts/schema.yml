@@ -145,17 +145,20 @@ models:
     description: >
       Mesures par classe temporelle (ADR-0061, #813) — une ligne par (mesure × côté ×
       calendrier × classe), TOUTES les classes reçues d'Enedis, côté distributeur et
-      fournisseur, avec leur cadran éventuel (seed `correspondance_classe_cadran`). R151
-      et R17 (énergie active, #820) pour l'instant (grandeur index). Clé unique (mesure_id, cote, id_calendrier,
+      fournisseur, avec leur cadran éventuel (seed `correspondance_classe_cadran`). R151,
+      R64, R15 et C15 (avant/après) (grandeur index), et énergies R67 (#818, si `raw_r67`
+      est landé), et index d'énergie active R17 (#820, si `raw_r17` est landé), chacun dédoublonné par sa propre règle. Clé unique (mesure_id, cote, id_calendrier,
       classe_temporelle) gardée par le test singulier `assert_mesures_par_classe_cle_unique` ;
       les classes distributeur sans cadran sont comptées par le test warn
       `assert_mesures_par_classe_sans_cadran_distributeur`.
     columns:
       - name: flux
-        description: Flux Enedis d'origine (R151, R17).
+        description: Flux Enedis d'origine (R151, R64, R15, C15, R67, R17).
         data_tests: [not_null]
       - name: mesure_id
-        description: Identité de la mesure dans son flux — releve_id (ADR-0028) pour les index.
+        description: >
+          Identité de la mesure dans son flux — releve_id (ADR-0028) pour les index,
+          periode_id (ADR-0047) pour les énergies R67.
         data_tests: [not_null]
       - name: cote
         description: Côté du calendrier.
@@ -169,12 +172,17 @@ models:
       - name: cadran
         description: >
           Cadran facturé (core/models/cadrans.py) via le seed de correspondance ; NULL si la
-          classe n'en a pas (elle n'entre alors dans aucune colonne `index_*_kwh`).
+          classe n'en a pas (elle n'entre alors dans aucune colonne `index_*_kwh` /
+          `energie_*_kwh`).
       - name: grandeur
-        description: Grandeur mesurée — index (cumul) ; énergie à venir (R67).
+        description: Grandeur mesurée — index (cumul) ou energie (énergie par période, R67).
         data_tests:
           - not_null
           - accepted_values:
-              values: ["index"]
+              values: ["index", "energie"]
       - name: valeur
         description: Valeur dans `unite` (kWh entiers après conversion Wh → kWh, ADR-0034).
+      - name: debut
+        description: Borne basse de la période d'une énergie R67 (jour civil, incluse) ; vide pour un index.
+      - name: fin
+        description: Borne haute de la période d'une énergie R67 (jour civil, exclue) ; vide pour un index.

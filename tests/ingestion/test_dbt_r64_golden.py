@@ -77,11 +77,12 @@ def test_flux_r64_reproduit_le_golden(base_avec_brut):
             str(base_avec_brut.parent / "target"),
         ]
     )
-    # `success` n'est vrai que si tout passe : 2 modèles (stg_r64, flux_r64)
-    # + data_tests (not_null pdl/date_releve/releve_id/nature_index + unique releve_id
+    # `success` n'est vrai que si tout passe : 3 modèles (stg_r64, couche longue
+    # int_r64__index_par_classe, flux_r64) + seed correspondance_classe_cadran et ses
+    # 4 data_tests (ADR-0061, #815) + data_tests (not_null pdl/date_releve/releve_id/nature_index + unique releve_id
     # + singular assert_flux_r64_index_jamais_wh, garde-fou unité ADR-0034).
     assert resultat.success, f"dbt build a échoué : {resultat.exception}"
-    assert len(resultat.result) == 8
+    assert len(resultat.result) == 14
 
     # Connexion en écriture (même config que dbt dans le process) pour éviter
     # le conflit read_only ; dbt matérialise dans le schéma `flux_enedis`.
