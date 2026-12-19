@@ -198,10 +198,12 @@ absente (landing partiel, smoke `max_files`).
   ouverte : elle reste dans la vue (consultation « jusqu'où ai-je vérifié ? ») mais est
   exclue du data test `warn` — un fichier perdu en queue se déclarera de lui-même comme
   trou encadré à l'arrivée du numéro suivant.
-- **R17 pas encore couvert.** Aucune table `raw_r17` n'existe côté ingestion — pas de zip
-  réel à caler contre la macro pour l'instant. Le jour où `sources.yml` la déclarera,
-  ajouter sa règle (clé = contrat seul, guide SGE, même forme que C12) au dict `regles`
-  de la macro et l'unioner dans `source_union` du mart.
+- **R17 : règle posée, table brute absente.** La règle `R17` est dans le dict `regles` de
+  la macro depuis le 2026-08-24 (`5c71d64`) — clé **destinataire×contrat** (pas « contrat
+  seul comme C12 »), nomenclature `ENEDIS_R17_<EIC>_<contrat>_NNNNN_<horodate>` sans segment
+  DIR, **constatée sur les dépôts Enargia 2023→2026** et non déduite du guide. Ce qui manque
+  côté ingestion est la table `raw_r17` ([#647](https://github.com/Energie-De-Nantes/electricore/issues/647))
+  — le jour où `sources.yml` la déclarera, il ne reste qu'à l'unioner dans `source_union` du mart.
 - **Data test `warn`, jamais bloquant, discriminant.** `aucune_anomalie` (0 anomalie
   *actionnable* attendue : `trou`, `nom_non_reconnu`, `intra_zip_incomplet` — queues
   exclues) tourne en `severity: warn` à chaque `dbt build` — silencieux sur base saine,

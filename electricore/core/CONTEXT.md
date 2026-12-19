@@ -211,7 +211,7 @@ _Éviter_ : mesure (trop générique), valeur ; un `index_*_kwh` en Wh (le suffi
 _Éviter_ : lecture, mesure.
 
 **Énergie** :
-Consommation calculée entre deux relevés (différence d'index), par cadran (`energie_hp_kwh`…). Distincte de l'index. Ce qu'elle vaut — sa fiabilité — est porté à part par la *qualité de période d'énergie* (réelle / estimée / incalculable). La *provision d'énergie* n'entre pas dans cette échelle : quantité conventionnelle facturée en attente de solde.
+Consommation calculée entre deux relevés (différence d'index), par cadran (`energie_hp_kwh`…). Distincte de l'index. **Les deux index d'une différence sont ceux d'un même compteur** (même `Num_Serie`) : un changement de compteur (`CMAT`) coupe la période au C15 — index « avant » sur l'ancien compteur, index « après » (pose, souvent 0) sur le nouveau. Soustraire l'index d'un compteur à celui d'un autre ne donne pas une énergie (Enargia, raccord d'octobre 2026 : pose à 0 moins l'ancien index = −24 123 kWh sur un C5). Ce qu'elle vaut — sa fiabilité — est porté à part par la *qualité de période d'énergie* (réelle / estimée / incalculable). La *provision d'énergie* n'entre pas dans cette échelle : quantité conventionnelle facturée en attente de solde.
 _Note d'axe_ : « énergie **mesurée** » employé ailleurs (*Part variable*, *Contrat lissé*, *Accise physique*, *Régularisation*) désigne la consommation **réelle opposée à la provision** (axe *lissé*), pas la *qualité de période* — une période de qualité estimée fait quand même partie de l'énergie mesurée du mois. Les deux axes sont orthogonaux ; « réelle/estimée » est réservé à la qualité, « mesurée » au lissé.
 
 **Identité de relevé** (clé métier) :
