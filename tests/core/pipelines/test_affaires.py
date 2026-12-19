@@ -30,6 +30,7 @@ def _jalon(affaire_id, jalon_num, etat, date_heure, *, statut, prestation="CFN",
         "jalon_date_heure": date_heure,
         "affaire_etat": etat,
         "affaire_etat_libelle": etat,
+        "est_reclamation": prestation is None,
     }
 
 
@@ -99,3 +100,19 @@ def test_ame_exclu_mais_prestation_nulle_gardee():
     vue = affaires_ouvertes(jalons, maintenant=datetime(2024, 11, 25, 9, tzinfo=PARIS))
 
     assert sorted(vue["affaire_id"].to_list()) == ["CFN1", "REC1"]
+
+
+def test_reclamation_typee_explicitement():
+    # Une réclamation (M009) arrive dans X12/X13 sans bloc demande : prestation vide.
+    # Le cockpit la garde mais la type (`est_reclamation`) pour qu'elle ne passe pas pour
+    # une prestation inconnue (#762).
+    jalons = pl.DataFrame(
+        [
+            _jalon("CFN1", 1, "DMTR", datetime(2024, 11, 20, 9, tzinfo=PARIS), statut="COURS"),
+            _jalon("REC1", 1, "ENCO", datetime(2024, 11, 20, 9, tzinfo=PARIS), statut="COURS", prestation=None),
+        ]
+    )
+
+    vue = affaires_ouvertes(jalons, maintenant=datetime(2024, 11, 25, 9, tzinfo=PARIS)).sort("affaire_id")
+
+    assert vue["est_reclamation"].to_list() == [False, True]

@@ -36,6 +36,7 @@ def _frame_affaires(statut: str | None = "COURS") -> pl.DataFrame:
             "jalon_date_heure": [datetime(2024, 11, 20, 9, tzinfo=PARIS)],
             "affaire_etat": ["DMTR"],
             "affaire_etat_libelle": ["Demande transmise"],
+            "est_reclamation": [False],
         },
         schema_overrides={
             "statut": pl.Utf8,

@@ -173,6 +173,7 @@ _Éviter_ : dossier, demande (la demande n'est qu'une *partie* de l'affaire), co
 
 **Prestation** :
 Type de service demandé à Enedis, porté par le code `objet` de la demande. Catalogue Enedis ~30 types. Les prestations qui **façonnent le périmètre** : `CFN` (changement de fournisseur), `MES` (mise en service), `PMS` (première MES), `CST` (changement de structure tarifaire), `RIC` (résiliation initiative client). À distinguer de **`AME`** (« transmission récurrente des index quotidiens et Pmax ») qui domine le volume (≈ 45 % des affaires EDN observées) mais n'est qu'une *souscription de flux de données* (R63B/R64/R66), pas une intervention de périmètre — le cockpit opérationnel l'écarte par défaut.
+Une **réclamation** (M009) n'a pas de prestation : elle passe dans X12/X13 sans bloc *demande* (seules ses données générales, états propres CRAP/ENCO/CCIN). `flux_affaires` la type `est_reclamation` ; le cockpit la garde, nommée « Réclamation » (#762). Son détail vit dans X14/X15, non ingérés.
 _Éviter_ : demande (l'acte de dépôt) employé pour prestation (le type).
 
 **Jalon** :

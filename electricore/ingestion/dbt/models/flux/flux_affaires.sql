@@ -23,6 +23,10 @@ with affaires as (
         affaire ->> '$.donneesGenerales[0].segment'                      as segment,
         affaire ->> '$.demande[0].donneesGenerales[0].objet[0]."@code"'  as prestation,
         affaire ->> '$.demande[0].donneesGenerales[0].objet[0].libelle'  as prestation_libelle,
+        -- Réclamation (M009) : passe dans X12/X13 SANS bloc <demande> (GUI.0322 §4.2,
+        -- note 1, depuis SGE 7.1.5) → prestation vide. Typée ici plutôt que devinée
+        -- en aval depuis un null (#762).
+        (affaire -> '$.demande') is null                                as est_reclamation,
         affaire -> '$.donneesGenerales[0].jalons[0].jalon'               as jalons
     from {{ ref('stg_affaires') }}
 ),
@@ -36,6 +40,7 @@ jalons as (
         a.segment,
         a.prestation,
         a.prestation_libelle,
+        a.est_reclamation,
         a.modification_date,
         j.jalon
     from affaires a,
@@ -47,6 +52,7 @@ select
     origine,
     prestation,
     prestation_libelle,
+    est_reclamation,
     statut,
     pdl,
     segment,

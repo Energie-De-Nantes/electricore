@@ -50,7 +50,9 @@ def _formater_affaires(affaires: list[dict]) -> str:
     budget = _TELEGRAM_MSG_MAX - 100
     affichees = 0
     for a in affaires:
-        prestation = a.get("prestation_libelle") or a.get("prestation") or "?"
+        prestation = (
+            a.get("prestation_libelle") or a.get("prestation") or ("Réclamation" if a.get("est_reclamation") else "?")
+        )
         etat = a.get("dernier_etat_libelle") or a.get("dernier_etat") or "?"
         ligne = (
             f"• <code>{escape(a.get('pdl'))}</code> — {escape(prestation)} · "

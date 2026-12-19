@@ -2,7 +2,9 @@
 <!-- Fixture X12 forgée (PII-free) : structure réelle, PDL fictifs (préfixe 99),
      EIC fictifs. Couvre TERMN/COURS, prestations CFN/AME/MES, états
      DMTR/DMREC/INPL/CPRE/CPNR, et garde AME (souscription de flux) pour prouver
-     qu'il est conservé en table (le cockpit l'écarte côté requête). -->
+     qu'il est conservé en table (le cockpit l'écarte côté requête).
+     AFF0000005 = réclamation (M009) : depuis SGE 7.1.5 elle passe dans X12/X13 SANS
+     bloc <demande> (GUI.0322 §4.2, note 1), états propres aux réclamations (#762). -->
 <affaires>
   <enteteFlux>
     <idFlux>X12</idFlux>
@@ -12,7 +14,7 @@
     <idDestinataire>17XFICTIF000002X</idDestinataire>
     <dateCreation>2024-11-23T09:17:12</dateCreation>
   </enteteFlux>
-  <nbAffaires>3</nbAffaires>
+  <nbAffaires>5</nbAffaires>
   <affaire id="AFF0000001">
     <donneesGenerales>
       <referenceDemandeur>EDN</referenceDemandeur>
@@ -90,5 +92,16 @@
         <media code="PTL"><libelle>PORTAIL</libelle></media>
       </donneesGenerales>
     </demande>
+  </affaire>
+  <affaire id="AFF0000005">
+    <donneesGenerales>
+      <referenceDemandeur>EDN</referenceDemandeur>
+      <statut code="COURS"/>
+      <jalons>
+        <jalon><num>1</num><dateHeure>2024-11-21T10:00:00.000+01:00</dateHeure><affaireDateEffet>2024-11-21+01:00</affaireDateEffet><affaireEtat code="ENCO"/></jalon>
+      </jalons>
+      <donneesPoint><id>99000000000062</id><segmentClientele code="C5"><libelle>C5</libelle></segmentClientele></donneesPoint>
+      <segment>C5</segment>
+    </donneesGenerales>
   </affaire>
 </affaires>

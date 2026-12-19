@@ -159,6 +159,23 @@ def test_formater_affaires_liste_etat_et_anciennete():
     assert "5" in txt
 
 
+def test_formater_affaires_reclamation_nommee():
+    """Une réclamation (sans prestation, #762) est nommée comme telle, pas « ? »."""
+    txt = handlers_perimetre._formater_affaires(
+        [
+            {
+                "pdl": "99000000000062",
+                "prestation": None,
+                "prestation_libelle": None,
+                "est_reclamation": True,
+                "dernier_etat": "ENCO",
+                "anciennete_jours": 4,
+            }
+        ]
+    )
+    assert "Réclamation" in txt
+
+
 def test_formater_affaires_vide():
     txt = handlers_perimetre._formater_affaires([])
     assert "aucune" in txt.lower()

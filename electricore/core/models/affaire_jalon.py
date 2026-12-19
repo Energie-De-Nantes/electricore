@@ -17,7 +17,7 @@ Propriété par fait (ADR-0035) :
 Nullabilité (axe par couche, hors test de parité — ADR-0035 §5) : seules les colonnes
 que `flux_affaires` garantit (`not_null` dbt) ET dont le rollup dépend sont non-null —
 `affaire_id` (clé de regroupement), `jalon_num` (clé de tri / max), `jalon_date_heure`
-(ancienneté), `origine`, `affaire_etat`. `statut` est **nullable** (#296 : une affaire
+(ancienneté), `origine`, `affaire_etat`, `est_reclamation` (#762). `statut` est **nullable** (#296 : une affaire
 fraîchement initiée arrive sans statut → `affaires_ouvertes` la traite comme « en attente
 Enedis »). Les libellés / `pdl` / `segment` sont nullable (le rollup `.last()` les tolère).
 """
@@ -36,6 +36,9 @@ class AffaireJalon(pa.DataFrameModel):
     jalon_num: pl.Int32 = pa.Field(nullable=False)
     jalon_date_heure: DateTime = pa.Field(nullable=False, dtype_kwargs={"time_unit": "us", "time_zone": "Europe/Paris"})
     affaire_etat: pl.Utf8 = pa.Field(nullable=False)
+
+    # Réclamation (M009) : sans bloc demande → prestation vide, typée par dbt (#762).
+    est_reclamation: pl.Boolean = pa.Field(nullable=False)
 
     # 🔸 Cycle de vie : NULLABLE (#296) — `<statut>` vide pour une affaire fraîchement
     # initiée qu'Enedis n'a pas encore rangée ; `affaires_ouvertes` la garde (en attente).
