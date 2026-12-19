@@ -13,7 +13,6 @@ Situations de la fixture `r151_classe_inconnue.xml` :
 Skip si dbt absent (`uv sync --extra dbt`).
 """
 
-import json
 from pathlib import Path
 
 import duckdb
@@ -56,25 +55,17 @@ def mart(tmp_path, monkeypatch):
             for nom in ("r151_a.xml", "r151_b.xml")
         ],
     )
-    # R64 Linky : source requise par le mart (couche longue R64, #815), hors assertions.
-    lander_documents_bruts(
-        pipeline,
-        "raw_r64",
-        [
-            {
-                "file_name": "r64.json",
-                "modification_date": "2026-12-02T00:00:00",
-                "content": json.loads((FIXTURES / "r64.json").read_text()),
-            }
-        ],
-    )
     monkeypatch.setenv("DBT_DUCKDB_PATH", str(db_path))
 
     resultat = dbtRunner().invoke(
         [
             "build",
             "--select",
-            "+mesures_par_classe",
+            # Sans raw_r64 (flux optionnel, #815) : on sélectionne le mart SANS `+`, comme
+            # le runner, ses ancêtres R151 étant tirés à part. Le mart se construit avec le
+            # seul R151.
+            "+int_r151__index_par_classe",
+            "mesures_par_classe",
             "--store-failures",
             "--project-dir",
             str(PROJET_DBT),
@@ -84,14 +75,14 @@ def mart(tmp_path, monkeypatch):
             str(tmp_path / "target"),
         ]
     )
-    assert resultat.success, f"dbt build +mesures_par_classe a échoué : {resultat.exception}"
+    assert resultat.success, f"dbt build mesures_par_classe a échoué : {resultat.exception}"
     statuts = {r.node.name: (str(r.status), r.failures) for r in resultat.result.results}
 
     con = duckdb.connect(str(db_path))
-    cur = con.execute("select * from flux_enedis.mesures_par_classe where flux = 'R151'")
+    cur = con.execute("select * from flux_enedis.mesures_par_classe")
     cols = [d[0] for d in cur.description]
     lignes = [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
-    warn = con.execute(f"select * from flux_enedis_dbt_test__audit.{TEST_WARN} where flux = 'R151'").fetchall()
+    warn = con.execute(f"select * from flux_enedis_dbt_test__audit.{TEST_WARN}").fetchall()
     con.close()
     return lignes, statuts, warn
 
@@ -151,3 +142,9 @@ def test_warn_compte_les_classes_sans_cadran_cote_distributeur(mart):
 
     assert statuts[TEST_WARN] == ("warn", 1)
     assert warn == [("R151", "DN999999", "INCONNU", 1, 1)]
+
+
+def test_sans_raw_r64_le_mart_ne_porte_que_le_r151(mart):
+    """R64 optionnel (#815) : une base sans `raw_r64` bâtit quand même le mart, avec le R151."""
+    lignes, _, _ = mart
+    assert lignes and {x["flux"] for x in lignes} == {"R151"}
