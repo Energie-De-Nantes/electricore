@@ -5,11 +5,20 @@ Utilisé par le bot Telegram pour appeler les endpoints REST.
 Le squelette httpx (ouverture du client, clé API, `raise_for_status`) vit dans
 les primitives `_get_json` / `_get_bytes` / `_post_json` (#174) ; les méthodes
 publiques ne déclarent que le chemin et le budget de timeout.
+
+Contrat typé (PRD #552, #639) : là où le serveur enforce un modèle de `api.models`
+(`response_model`), la méthode client valide le JSON au travers de la **même classe**
+et la retourne — contrat de wire interne, partagé in-process.
 """
 
 import httpx
+from pydantic import TypeAdapter
 
+from electricore.api.models import IngestionJobResponse, MillesimeResponse
 from electricore.config import runtime
+
+_JOBS = TypeAdapter(list[IngestionJobResponse])
+_MILLESIMES = TypeAdapter(list[MillesimeResponse])
 
 # Budgets de timeout par profil d'endpoint (secondes)
 TIMEOUT_COURT = 10  # JSON légers : statuts, listes, infos de table
@@ -89,14 +98,14 @@ class ElectriCoreClient:
         """Flux connus (clés de flux.yaml), source unique du sous-menu d'ingestion (#535)."""
         return await self._get_json("/ingestion/flux")
 
-    async def run_ingestion(self, mode: str) -> dict:
-        return await self._post_json("/ingestion/run", json={"mode": mode})
+    async def run_ingestion(self, mode: str) -> IngestionJobResponse:
+        return IngestionJobResponse.model_validate(await self._post_json("/ingestion/run", json={"mode": mode}))
 
-    async def get_job(self, job_id: str) -> dict:
-        return await self._get_json(f"/ingestion/jobs/{job_id}")
+    async def get_job(self, job_id: str) -> IngestionJobResponse:
+        return IngestionJobResponse.model_validate(await self._get_json(f"/ingestion/jobs/{job_id}"))
 
-    async def get_jobs(self, limit: int = 5) -> list[dict]:
-        return await self._get_json("/ingestion/jobs", params={"limit": limit})
+    async def get_jobs(self, limit: int = 5) -> list[IngestionJobResponse]:
+        return _JOBS.validate_python(await self._get_json("/ingestion/jobs", params={"limit": limit}))
 
     async def get_entrees_xlsx(self) -> bytes:
         return await self._get_bytes("/flux/c15/entrees.xlsx")
@@ -125,9 +134,9 @@ class ElectriCoreClient:
         params = {"trimestre": trimestre} if trimestre else None
         return await self._get_bytes("/taxes/cta/declaration.xlsx", params=params, timeout=TIMEOUT_LOURD)
 
-    async def get_millesimes(self) -> list[dict]:
+    async def get_millesimes(self) -> list[MillesimeResponse]:
         """Millésimes des taux régulés (TURPE, Accise, CTA) — #185, ADR-0024."""
-        return await self._get_json("/taxes/millesimes")
+        return _MILLESIMES.validate_python(await self._get_json("/taxes/millesimes"))
 
     async def get_sante(self, sujet: str | None = None) -> dict:
         """Signalements (`GET /sante`, ADR-0060). Sans `sujet`, l'API recalcule le contexte du mois,

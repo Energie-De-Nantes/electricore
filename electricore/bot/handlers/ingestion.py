@@ -11,6 +11,7 @@ import asyncio
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
+from electricore.api.models import IngestionJobResponse
 from electricore.bot.auth import require_allowed
 from electricore.bot.client import ElectriCoreClient
 from electricore.bot.format import escape
@@ -77,7 +78,7 @@ def _texte_suivi(mode: str, job_id: str, statut: str) -> str:
 
 async def _suivre(bot, chat_id: int, message_id: int, client: ElectriCoreClient, job_id: str, mode: str) -> None:
     """Interroge le job jusqu'au statut final et édite le message de lancement."""
-    job: dict = {}
+    job: IngestionJobResponse | None = None  # jamais récupéré
     statut = "running"
     for _ in range(POLL_MAX):
         await asyncio.sleep(POLL_INTERVAL)
@@ -85,15 +86,15 @@ async def _suivre(bot, chat_id: int, message_id: int, client: ElectriCoreClient,
             job = await client.get_job(job_id)
         except Exception:
             continue
-        if job["status"] != "running":
-            statut = job["status"]
+        if job.status != "running":
+            statut = job.status
             break
 
     texte = _texte_suivi(mode, job_id, statut)
-    if job.get("error"):
-        texte += f"\n\n<code>{escape(job['error'][-1000:])}</code>"
-    elif job.get("output"):
-        texte += f"\n\n<pre>{escape(job['output'][:800])}</pre>"
+    if job and job.error:
+        texte += f"\n\n<code>{escape(job.error[-1000:])}</code>"
+    elif job and job.output:
+        texte += f"\n\n<pre>{escape(job.output[:800])}</pre>"
     await bot.edit_message_text(texte, chat_id=chat_id, message_id=message_id, parse_mode="HTML")
 
 
@@ -111,7 +112,7 @@ async def _demarrer_et_suivre(bot, chat_id: int, message_id: int, mode: str) -> 
         )
         return
 
-    job_id = job["id"]
+    job_id = job.id
     await bot.edit_message_text(
         _texte_suivi(mode, job_id, "running"), chat_id=chat_id, message_id=message_id, parse_mode="HTML"
     )
@@ -122,20 +123,24 @@ def clavier_retour() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[InlineKeyboardButton("← Retour", callback_data="ingestion:menu")]])
 
 
-async def _texte_statut() -> str:
-    client = ElectriCoreClient()
-    try:
-        jobs = await client.get_jobs(limit=5)
-    except Exception as e:
-        return f"❌ Erreur : <code>{escape(e)}</code>"
+def formater_jobs(jobs: list[IngestionJobResponse]) -> str:
+    """Texte HTML des derniers jobs d'ingestion — formateur pur, testé sans ASGI (#639)."""
     if not jobs:
         return "Aucun job d'ingestion enregistré."
     lignes = ["<b>Derniers jobs d'ingestion :</b>", ""]
     for j in jobs:
-        emoji = _STATUS_EMOJI.get(j["status"], "❓")
-        debut = j["started_at"][:16].replace("T", " ")
-        lignes.append(f"{emoji} <code>{j['id'][:8]}</code> — <b>{escape(j['mode'])}</b> — {debut}")
+        emoji = _STATUS_EMOJI.get(j.status, "❓")
+        debut = j.started_at.strftime("%Y-%m-%d %H:%M")
+        lignes.append(f"{emoji} <code>{j.id[:8]}</code> — <b>{escape(j.mode)}</b> — {debut}")
     return "\n".join(lignes)
+
+
+async def _texte_statut() -> str:
+    try:
+        jobs = await ElectriCoreClient().get_jobs(limit=5)
+    except Exception as e:
+        return f"❌ Erreur : <code>{escape(e)}</code>"
+    return formater_jobs(jobs)
 
 
 @require_allowed
