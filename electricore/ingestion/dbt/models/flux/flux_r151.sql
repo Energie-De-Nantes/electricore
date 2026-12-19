@@ -22,6 +22,10 @@ with flat as (
         releve ->> '$.Id_Calendrier_Fournisseur'       as id_calendrier_fournisseur,
         releve ->> '$.Id_Calendrier_Distributeur'      as id_calendrier_distributeur,
         releve ->> '$.Id_Affaire'                      as id_affaire,
+        -- Pmax quotidienne (#761) : Puissance_Maximale/Valeur, en VA (Unite_Mesure_Puissance
+        -- de l'en-tête, GUI.0317). Gardée brute en VA entier — pas de conversion kVA qui
+        -- fabriquerait des décimales. NULL si absente du relevé.
+        cast(releve ->> '$.Puissance_Maximale[0].Valeur' as bigint) as puissance_maximale_va,
         -- Unité normalisée en kWh au boundary (ADR-0034) : Enedis livre en Wh.
         case when unite = 'Wh' then 'kWh' else unite end as unite
     from {{ ref('stg_r151') }}

@@ -129,6 +129,11 @@ models:
       - name: nature_index
         description: Nature canonique 'réel' (télérelevé périodique).
         data_tests: [not_null]
+      - name: puissance_maximale_va
+        description: >
+          Pmax de la journée qui se termine à date_releve (jour brut J du R151,
+          ADR-0003/0042), en VA entiers (Puissance_Maximale, #761). NULL si Enedis
+          ne la transmet pas pour ce relevé.
 
   - name: flux_f12_detail
     description: >

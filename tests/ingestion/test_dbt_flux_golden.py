@@ -171,6 +171,8 @@ SPECS = [
         "raw_r151",
         cas="flux_r151_xsd",
         instant_cols=frozenset({"date_releve"}),
+        # Pmax quotidienne (#761) : Puissance_Maximale/Valeur, xsd:integer en VA.
+        type_contract={"puissance_maximale_va": "BIGINT"},
     ),
     FluxSpec(
         "flux_f12_detail",
