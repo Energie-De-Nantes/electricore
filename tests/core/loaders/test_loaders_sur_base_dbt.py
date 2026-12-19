@@ -83,6 +83,7 @@ def base_prod_dbt(tmp_path_factory):
             "+flux_r67",
             "+flux_f15_detail",
             "+chronologie_releves",
+            "+mesures_par_classe",
             "--project-dir",
             str(PROJET_DBT),
             "--profiles-dir",
@@ -309,6 +310,20 @@ def test_derniers_releves_contrats_ignore_les_bornes_sans_releve(base_prod_dbt):
     assert derniers == attendu
     # Jour civil de Paris : `_jour()` d'une borne du 1er à minuit ne doit pas glisser à la veille.
     assert {str(d.tzinfo) for d in derniers.values()} == {"Europe/Paris"}
+
+
+def test_mesures_sans_cadran_lit_le_mart_sur_la_forme_de_la_verification(base_prod_dbt):
+    """#814 : le loader lit le vrai mart `mesures_par_classe`, et la vérification s'y applique."""
+    from electricore.core.loaders import mesures_sans_cadran
+    from electricore.core.sante.verifications import classe_sans_cadran
+
+    mesures = mesures_sans_cadran(base_prod_dbt).collect()
+    assert {"flux", "pdl", "cote", "id_calendrier", "classe_temporelle", "cadran", "valeur"} <= set(mesures.columns)
+    assert mesures["cadran"].null_count() == mesures.height
+    # r151.xml : seule une classe fournisseur reste sans cadran (côté exclu, liste ouverte) ;
+    # toutes ses classes distributeur ont un cadran, donc rien à signaler.
+    assert mesures.select("flux", "cote").unique().rows() == [("R151", "fournisseur")]
+    assert classe_sans_cadran(mesures) == []
 
 
 def test_sante_du_xml_a_la_reponse(base_prod_dbt, monkeypatch):

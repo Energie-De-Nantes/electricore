@@ -87,6 +87,10 @@ stg_r151 ──▶ int_r151__index_par_classe (vue longue : 2 côtés, toutes le
   group by all;
   ```
 
+  Le même compte (plus le nombre de PDL) remonte en signalement santé `classe_sans_cadran`,
+  sujet `flux` ([contrat santé](contrat-sante.md)) : `GET /sante`, `/sante` et la surveillance du
+  bot, l'app santé du Kiosque (#814).
+
 Le runner de production est `electricore/ingestion/runner.py` (lancé par l'API `/ingestion/run`, cron VPS) :
 
 ```bash

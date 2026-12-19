@@ -266,6 +266,34 @@ def test_un_flux_deja_signale_qui_gagne_un_trou_reapparait_au_recapitulatif():
     assert len(bot.messages) == 2 and "sequence_manquante" in bot.messages[-1][1]
 
 
+def _classes(*classes: tuple[str, int]) -> dict:
+    return {
+        "code": "classe_sans_cadran",
+        "sujet": {"type": "flux", "flux": "R151"},
+        "mesures": {
+            "classes": [
+                {"id_calendrier": "DN999999", "classe_temporelle": c, "n_valeurs": n, "n_pdl": 1} for c, n in classes
+            ]
+        },
+    }
+
+
+def test_une_classe_sans_cadran_dont_seuls_les_comptes_bougent_n_est_pas_reannoncee():
+    """Les comptes grossissent à chaque relevé reçu : seule une nouvelle classe est ré-annoncée."""
+    bot = FakeBot()
+    client = FakeClient([_classes(("INCONNU", 3))])
+    vus: set = set()
+
+    _verifier(bot, client, vus, lire=surveillance.lire_donnee)
+    client.signalements = [_classes(("INCONNU", 40))]
+    _verifier(bot, client, vus, lire=surveillance.lire_donnee)
+    assert len(bot.messages) == 1 and "classe_sans_cadran" in bot.messages[0][1]
+
+    client.signalements = [_classes(("INCONNU", 41), ("THN", 1))]
+    _verifier(bot, client, vus, lire=surveillance.lire_donnee)
+    assert len(bot.messages) == 2
+
+
 def test_une_borne_manquante_dont_seuls_les_derniers_releves_bougent_n_est_pas_reannoncee():
     bot = FakeBot()
     client = FakeClient([_borne("RSC-1")])
