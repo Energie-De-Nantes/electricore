@@ -30,19 +30,27 @@ def _designation(sujet: dict) -> str:
     return next((sujet[c] for c in champs if sujet.get(c)), sujet["type"])
 
 
+def _contrat(s: dict) -> str:
+    dernier = s["mesures"]["dernier_releve_contrat"]
+    rsc = f"<code>{escape(s['sujet']['ref_situation_contractuelle'])}</code>"
+    return f"{rsc} (dernier relevé {escape(dernier)})" if dernier else rsc
+
+
 def _bornes_manquantes(groupe: list[dict]) -> list[str]:
+    """Groupées par date de borne : un contrat aux deux bornes manquantes compte dans les deux groupes."""
     lignes = []
-    for date_borne, bornes in _par(lambda s: s["mesures"]["date_borne"], groupe):
-        bornes = list(bornes)
+    par_borne = [(date, s) for s in groupe for date in s["mesures"]["dates_bornes"]]
+    for date_borne, paires in _par(lambda p: p[0], par_borne):
+        bornes = [s for _, s in paires]
         if len(bornes) >= SEUIL_GROUPE:
             m = bornes[0]["mesures"]
             lignes.append(
                 f"  • borne {escape(date_borne)} : {len(bornes)} contrats — flux du mois pas encore reçu "
-                f"(dernier R64 {escape(m['dernier_releve_r64'] or '—')}, dernier R151 {escape(m['dernier_releve_r151'] or '—')})"
+                f"(dernier R64 parc {escape(m['dernier_releve_r64_parc'] or '—')}, "
+                f"dernier R151 parc {escape(m['dernier_releve_r151_parc'] or '—')})"
             )
         else:
-            rscs = ", ".join(f"<code>{escape(s['sujet']['ref_situation_contractuelle'])}</code>" for s in bornes)
-            lignes.append(f"  • borne {escape(date_borne)} : {rscs}")
+            lignes.append(f"  • borne {escape(date_borne)} : " + ", ".join(_contrat(s) for s in bornes))
     return lignes
 
 

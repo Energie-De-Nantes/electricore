@@ -169,14 +169,15 @@ Les signalements de `GET /sante` dont le sujet est `contrat_mois` pour **cette R
 mois**, sous la même forme (`code`, `sujet`, `mesures`). Un signalement est un fait, sans
 gravité ni mémoire : l'ERP décide quoi en faire, et un `code` qu'il ne connaît pas reste un
 fait à montrer. Premier code : `borne_manquante` (une borne de facturation du mois sans
-relevé apparié ; `mesures.date_borne`, `dernier_releve_r64`, `dernier_releve_r151`).
+relevé apparié ; `mesures.dates_bornes`, `dernier_releve_contrat`, `dernier_releve_r64_parc`,
+`dernier_releve_r151_parc`, détaillés dans le [contrat santé](contrat-sante.md#codes)).
 
 ```json
 "signalements": [
   {
     "code": "borne_manquante",
     "sujet": { "type": "contrat_mois", "ref_situation_contractuelle": "RSC-A", "mois": "2025-03-01", "pdl": null, "flux": null, "designation": null },
-    "mesures": { "date_borne": "2025-04-01", "dernier_releve_r64": "2025-03-29", "dernier_releve_r151": "2025-03-30" }
+    "mesures": { "dates_bornes": ["2025-04-01"], "dernier_releve_contrat": "2025-03-01", "dernier_releve_r64_parc": "2025-03-29", "dernier_releve_r151_parc": "2025-03-30" }
   }
 ]
 ```

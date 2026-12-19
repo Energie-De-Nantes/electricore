@@ -13,7 +13,7 @@ from pydantic import ValidationError
 SIGNALEMENT = {
     "code": "borne_manquante",
     "sujet": {"type": "contrat_mois", "ref_situation_contractuelle": "A", "mois": "2026-11-01", "champ_futur": 1},
-    "mesures": {"date_borne": "2026-12-01", "dernier_releve_r64": None},
+    "mesures": {"dates_bornes": ["2026-12-01"], "dernier_releve_contrat": None},
 }
 REPONSE = {
     "contract_version": 1,
@@ -46,7 +46,7 @@ def test_sante_type_les_signalements_et_passe_les_filtres():
         "A",
     )
     assert borne.sujet.mois == dt.date(2026, 11, 1)
-    assert borne.mesures == {"date_borne": "2026-12-01", "dernier_releve_r64": None}
+    assert borne.mesures == {"dates_bornes": ["2026-12-01"], "dernier_releve_contrat": None}
     # Un code inconnu du lecteur reste un signalement lisible.
     assert (futur.code, futur.mesures) == ("code_futur", {"n": 3})
 

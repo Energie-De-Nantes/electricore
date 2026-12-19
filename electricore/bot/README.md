@@ -43,10 +43,11 @@ Comportements notables :
 
 `/sante` lit `GET /sante` ([ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md))
 et résume les signalements du mois **par code**, avec leur compte ; le bot ne calcule
-rien. Les bornes manquantes (`borne_manquante`) sont groupées par date de borne : un
-groupe de **10 contrats ou plus** à la même date est un flux du mois pas encore reçu
-(compte + dernières dates R64/R151 reçues) ; en deçà, les contrats sont listés (cas
-isolés). Un code que le bot ne connaît pas s'affiche quand même (code + compte).
+rien. Les bornes manquantes (`borne_manquante`) sont groupées par date de borne (un contrat
+aux deux bornes manquantes compte dans les deux groupes) : un groupe de **10 contrats ou plus**
+à la même date est un flux du mois pas encore reçu (compte + dernières dates R64/R151 reçues
+sur le parc) ; en deçà, les contrats sont listés (cas isolés), avec la date de leur dernier
+relevé. Un code que le bot ne connaît pas s'affiche quand même (code + compte).
 Fonctionne sans ERP.
 
 Si `BOT__NOTIFY_CHAT_ID` est défini, le bot interroge `GET /sante` à **deux cadences** et

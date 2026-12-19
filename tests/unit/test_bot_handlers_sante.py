@@ -34,11 +34,16 @@ def test_un_code_inconnu_du_bot_s_affiche_avec_son_compte():
     assert "Rien à signaler" not in texte
 
 
-def _borne(rsc: str, date_borne: str) -> dict:
+def _borne(rsc: str, *dates_bornes: str, dernier_releve_contrat: str | None = None) -> dict:
     return {
         "code": "borne_manquante",
         "sujet": {"type": "contrat_mois", "ref_situation_contractuelle": rsc, "mois": "2026-11-01"},
-        "mesures": {"date_borne": date_borne, "dernier_releve_r64": "2026-11-28", "dernier_releve_r151": "2026-11-29"},
+        "mesures": {
+            "dates_bornes": list(dates_bornes),
+            "dernier_releve_contrat": dernier_releve_contrat,
+            "dernier_releve_r64_parc": "2026-11-28",
+            "dernier_releve_r151_parc": "2026-11-29",
+        },
     }
 
 
@@ -51,9 +56,24 @@ def test_bornes_manquantes_groupees_par_date_gros_groupe_resume_petit_groupe_lis
 
     assert "borne_manquante</b> : 32" in texte
     assert "2026-12-01" in texte and "30" in texte
-    assert "2026-11-28" in texte and "2026-11-29" in texte, "dernières dates reçues R64/R151"
+    assert "R64 parc 2026-11-28" in texte and "R151 parc 2026-11-29" in texte, "dates reçues sur le parc"
     assert "RSC-GROS-" not in texte, "un gros groupe n'est pas listé"
     assert "RSC-ISOLE-A" in texte and "RSC-ISOLE-B" in texte
+
+
+def test_un_contrat_aux_deux_bornes_manquantes_compte_dans_chaque_groupe_avec_son_dernier_releve():
+    texte = handlers_sante.formater_sante(
+        _corps(
+            [
+                _borne("RSC-1", "2026-11-01", "2026-12-01", dernier_releve_contrat="2026-10-01"),
+                _borne("RSC-2", "2026-12-01"),
+            ]
+        )
+    )
+
+    assert "borne_manquante</b> : 2" in texte, "le compte reste par contrat"
+    assert "borne 2026-11-01 : <code>RSC-1</code> (dernier relevé 2026-10-01)" in texte
+    assert "borne 2026-12-01 : <code>RSC-1</code> (dernier relevé 2026-10-01), <code>RSC-2</code>\n" in texte + "\n"
 
 
 def test_les_petits_groupes_des_autres_codes_listent_leur_sujet():

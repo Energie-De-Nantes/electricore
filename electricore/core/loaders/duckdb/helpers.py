@@ -396,6 +396,28 @@ def dernieres_dates_releves(database_path: str | Path | None = None) -> DuckDBQu
     return DuckDBQuery(config=config, database_path=database_path)
 
 
+def derniers_releves_contrats(database_path: str | Path | None = None) -> DuckDBQuery:
+    """Dernière date de relevé par contrat (`ref_situation_contractuelle`), toutes sources.
+
+    Lu dans le mart mince de la *Chronologie des relevés* : relevés C15 et bornes de
+    facturation appariées, sans les bornes sans relevé (`source` nulle). Agrégée dans DuckDB.
+
+    Example:
+        >>> dict(derniers_releves_contrats().collect().iter_rows())
+    """
+    config = FluxDescriptor(
+        flux_name="DERNIERS_RELEVES_CONTRATS",
+        base_sql=(
+            "SELECT ref_situation_contractuelle, max(date_releve) AS date_releve "
+            "FROM flux_enedis.chronologie_releves_situation WHERE source IS NOT NULL "
+            "GROUP BY ref_situation_contractuelle"
+        ),
+        transform=None,
+        validator=None,
+    )
+    return DuckDBQuery(config=config, database_path=database_path)
+
+
 def audit_sequences(database_path: str | Path | None = None) -> DuckDBQuery:
     """Vue d'audit des séquences Enedis (#645), une ligne par anomalie (#788).
 

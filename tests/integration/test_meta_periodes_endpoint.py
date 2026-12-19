@@ -289,8 +289,9 @@ def brancher_contexte(monkeypatch):
         )
         monkeypatch.setattr(meta_periodes_service, "contexte_du_mois", lambda mois=None: contexte)
         monkeypatch.setattr(meta_periodes_service, "_charger_c15", lambda: c15)
-        monkeypatch.setattr(sante_service, "_charger", lambda mois: (contexte, dates))
-        monkeypatch.setattr(sante_service, "_dernieres_dates", lambda: dates)
+        derniers = {"RSC-1": NOVEMBRE}
+        monkeypatch.setattr(sante_service, "_charger", lambda mois: (contexte, dates, derniers))
+        monkeypatch.setattr(sante_service, "_lectures", lambda: (dates, derniers))
         monkeypatch.setattr(
             sante_service,
             "_audit_sequences",
@@ -314,6 +315,7 @@ def test_signalements_du_contrat_voyagent_dans_sa_meta_periode(brancher_contexte
     sante = http.get("/sante").json()["signalements"]
 
     assert len(sante) == 1
+    assert sante[0]["mesures"]["dernier_releve_contrat"] == "2026-11-01"
     assert periodes["RSC-1"]["signalements"] == sante
     assert periodes["RSC-2"]["signalements"] == []
 

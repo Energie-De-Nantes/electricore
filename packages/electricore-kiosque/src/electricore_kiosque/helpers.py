@@ -225,6 +225,13 @@ def recuperer_declaration_cta(cle: str, *, http_client: httpx.Client | None = No
         return client.declaration_cta().to_dicts()
 
 
+def _joindre(valeur):
+    """Liste de valeurs simples → texte « a, b » ; le reste (`trous`, liste d'objets) passe tel quel."""
+    if isinstance(valeur, list) and not any(isinstance(v, dict) for v in valeur):
+        return ", ".join(map(str, valeur))
+    return valeur
+
+
 def recuperer_sante(
     cle: str, *, mois: str | None = None, http_client: httpx.Client | None = None
 ) -> tuple[str, list[dict]]:
@@ -233,6 +240,7 @@ def recuperer_sante(
     Rend `(mois servi, lignes)` — `mois=None` : l'API choisit le dernier mois disponible.
     Chaque ligne : `code`, `sujet` (son type), les champs du sujet, puis les chiffres
     mesurés en colonnes ; toutes les lignes ont les mêmes colonnes (absent → `None`).
+    Une liste de valeurs simples (`dates_bornes`) est jointe par une virgule.
     Présentation pure : aucune gravité, aucun tri métier, rien n'est calculé ici.
 
     Raises:
@@ -245,7 +253,7 @@ def recuperer_sante(
             "code": s.code,
             "sujet": s.sujet.type,
             **s.sujet.model_dump(mode="json", exclude={"type"}, exclude_none=True),
-            **s.mesures,
+            **{k: _joindre(v) for k, v in s.mesures.items()},
         }
         for s in sante.signalements
     ]

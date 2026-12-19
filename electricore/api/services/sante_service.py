@@ -13,25 +13,32 @@ from electricore_client.models import CONTRAT_VERSION_SANTE
 from electricore.api.services import ingestion_service
 from electricore.api.services.etat_enedis_service import _PARIS, _base_incomplete
 from electricore.core.builds.contexte_mensuel import ContexteMensuel, contexte_du_mois
-from electricore.core.loaders import audit_sequences, dernieres_dates_releves
+from electricore.core.loaders import audit_sequences, dernieres_dates_releves, derniers_releves_contrats
 from electricore.core.peremption import avertissements_peremption
 from electricore.core.sante import VERIFICATIONS, Signalement, Sujet
 from electricore.core.sante.verifications import sequence_manquante
 
-
-def _dernieres_dates() -> dict[str, dt.datetime]:
-    """Dernière date de relevé par source (seam IO)."""
-    return dict(dernieres_dates_releves().collect().iter_rows())
+Lectures = tuple[dict[str, dt.datetime], dict[str, dt.datetime]]
 
 
-def _charger(mois: str | None) -> tuple[ContexteMensuel, dict[str, dt.datetime]]:
-    """Contexte du mois et dernière date de relevé par source (seam IO)."""
-    return contexte_du_mois(mois), _dernieres_dates()
+def _lectures() -> Lectures:
+    """Dernière date de relevé par source, puis par contrat : deux requêtes agrégées (seam IO)."""
+    return (
+        dict(dernieres_dates_releves().collect().iter_rows()),
+        dict(derniers_releves_contrats().collect().iter_rows()),
+    )
 
 
-def signalements(contexte: ContexteMensuel, dernieres_dates: dict[str, dt.datetime]) -> list[Signalement]:
+def _charger(mois: str | None) -> tuple[ContexteMensuel, *Lectures]:
+    """Contexte du mois et ce que lisent les vérifications (seam IO)."""
+    return contexte_du_mois(mois), *_lectures()
+
+
+def signalements(
+    contexte: ContexteMensuel, dernieres_dates: dict[str, dt.datetime], derniers_releves: dict[str, dt.datetime]
+) -> list[Signalement]:
     """Joue toutes les vérifications sur un contexte déjà chargé (partagé avec les méta-périodes)."""
-    return [s for verification in VERIFICATIONS for s in verification(contexte, dernieres_dates)]
+    return [s for verification in VERIFICATIONS for s in verification(contexte, dernieres_dates, derniers_releves)]
 
 
 def job_ingestion_en_echec() -> list[Signalement]:
@@ -95,7 +102,7 @@ def sante(mois: dt.date | None = None, sujet: str | None = None, code: str | Non
     trouves = job_ingestion_en_echec() + taux_perime()
     mois_calcule = None
     if sujet not in SUJETS_SANS_MOIS:
-        contexte, dernieres_dates = _charger(mois.replace(day=1).isoformat() if mois else None)
+        contexte, *lectures = _charger(mois.replace(day=1).isoformat() if mois else None)
         mois_calcule = contexte.mois
         # `charger()` rend `str(None)` quand aucune période n'existe ; un mois demandé peut n'en avoir aucune.
         if (
@@ -105,7 +112,7 @@ def sante(mois: dt.date | None = None, sujet: str | None = None, code: str | Non
             ).is_empty()
         ):
             raise _base_incomplete("aucune période calculée pour ce mois")
-        trouves = signalements(contexte, dernieres_dates) + trouves
+        trouves = signalements(contexte, *lectures) + trouves
     if sujet in (None, "flux"):
         trouves += sequence_manquante(_audit_sequences())
     return {

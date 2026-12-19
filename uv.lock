@@ -742,7 +742,7 @@ wheels = [
 
 [[package]]
 name = "electricore"
-version = "3.11.0"
+version = "3.11.1"
 source = { editable = "." }
 dependencies = [
     { name = "duckdb" },
@@ -880,7 +880,7 @@ test = [{ name = "pytest", specifier = ">=8.2.0" }]
 
 [[package]]
 name = "electricore-kiosque"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "packages/electricore-kiosque" }
 dependencies = [
     { name = "electricore-client", extra = ["arrow"] },
