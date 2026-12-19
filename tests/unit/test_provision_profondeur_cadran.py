@@ -111,6 +111,14 @@ def test_hp_hc_avec_pointe_la_pointe_compte_dans_le_total():
     assert row[col_energie("hp")] == 360
 
 
+def test_base_nominale_prime_la_pointe_n_y_est_pas_ajoutee():
+    """Une `base` fournie par Enedis porte déjà le total : la pointe ne s'y ajoute pas."""
+    lignes = _douze_mois(lambda m: {col_energie("base"): 100, col_energie("pointe"): 5})
+    row = effondrer_profil(_profil(lignes), as_of=date(2025, 1, 1)).collect().to_dicts()[0]
+
+    assert row[col_energie("base")] == 1200
+
+
 # =============================================================================
 # Profondeur hp/hc cohérente (sans les 4 sous-cadrans)
 # =============================================================================

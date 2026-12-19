@@ -199,7 +199,7 @@ def effondrer_profil(profil: pl.LazyFrame, as_of: dt.date) -> pl.LazyFrame:
     # `base` = somme des TOTAUX par période (reconstruits par repli, décision 5) → toujours
     # le total, même quand le mart laisse base null sur une grille 4-cadrans. Cadrans fins :
     # sommés (négatifs préservés) seulement si TOUTE la fenêtre les porte ; sinon null (base
-    # porte le total). L'invariant `base = hp+hc = Σ4` tient sur une fenêtre cohérente.
+    # porte le total). L'invariant `base = hp+hc(+pointe) = Σ4(+pointe)` tient sur une fenêtre cohérente.
     sommes = [pl.col("_total_periode").sum().cast(pl.Float64).alias(col_energie("base"))]
     sommes += [
         pl.when(pl.col(col_energie(c)).is_not_null().all())
@@ -242,7 +242,7 @@ def effondrer_profil(profil: pl.LazyFrame, as_of: dt.date) -> pl.LazyFrame:
     #   (hp = hph+hpb, hc = hch+hcb, SOUS_CADRANS) — R67 grille D ne roule pas hp/hc.
     # - `hp_hc` : hp/hc sommés, mais les 4 sous-cadrans incohérents → null.
     # - `base` : tous les cadrans fins → null (base porte le total).
-    # L'invariant `base = hp+hc = Σ4` tient alors sur une fenêtre cohérente.
+    # L'invariant `base = hp+hc(+pointe) = Σ4(+pointe)` tient alors sur une fenêtre cohérente.
     est_4 = pl.col("profondeur_cadran") == "4_cadrans"
     est_hp_hc = pl.col("profondeur_cadran") == "hp_hc"
     # hp/hc dérivés de leurs sous-cadrans via la relation canonique SOUS_CADRANS (source
