@@ -148,6 +148,27 @@ occupant) il est coupé à l'entrée → sans valeur (mur occupant RGPD). La voi
 recevable **aussi** pour les non-communicants, mais le contenu y est grossier (BASE,
 bimestriel, estimé).
 
+### Les deux calendriers d'index du C15
+
+Un relevé C15 porte ses index sur deux calendriers : celui du distributeur
+(*Classe_Temporelle_Distributeur*) et celui du fournisseur (*Classe_Temporelle*). Au niveau
+d'ouverture 0, le premier est absent : seul le second porte les index du point
+([#755](https://github.com/Energie-De-Nantes/electricore/issues/755)). Ce ne sont pas les
+mêmes compteurs : sur un Linky communicant, l'index BASE fournisseur et l'index BASE
+distributeur diffèrent.
+
+`flux_c15` les sort donc dans des colonnes distinctes : `avant_index_<cadran>_kwh` pour le
+distributeur, `avant_index_fournisseur_<cadran>_kwh` pour le fournisseur (idem `apres_`),
+plus `avant_famille_cadrans_fournisseur` (`base`, `hp_hc`, `4_cadrans`, vide sinon). Seules
+les classes canoniques sont pivotées : Tempo, semaine / week-end et les classes propres à un
+fournisseur restent dans le brut.
+
+**Hors `releves` pour l'instant.** `int_releves__c15` ne lit que le calendrier distributeur :
+un point au niveau 0 n'a toujours pas de borne C15 dans `releves`. Les y verser est une
+décision de facturation (deux calendriers, deux compteurs, cf. *Énergie* dans le glossaire
+du cœur) qui reste à prendre ([ADR-0029](adr/0029-modele-releves-canonique-dbt-assemble-coeur-arbitre.md) :
+dbt assemble, le cœur arbitre).
+
 ### Audit de séquences (complétude des flux)
 
 Le mart `audit_sequences` ([#645](https://github.com/Energie-De-Nantes/electricore/issues/645),

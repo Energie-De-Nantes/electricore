@@ -8,7 +8,7 @@ Vocabulaire spécifique à l'ingestion des flux Enedis vers DuckDB. Les concepts
 Fichier de données émis périodiquement par Enedis aux fournisseurs, au format XML ou CSV. Chaque type a un code (C15, R151…) et un contenu spécifique.
 
 **C15** :
-Flux d'événements contractuels (MES, RES, MCT…). Source de l'historique du périmètre.
+Flux d'événements contractuels (MES, RES, MCT…). Source de l'historique du périmètre. Ses relevés avant/après portent deux calendriers : distributeur (*Classe_Temporelle_Distributeur*, absent au niveau d'ouverture 0) et fournisseur (*Classe_Temporelle*) — deux jeux d'index distincts, jamais interchangeables (#755).
 
 **R151** :
 Flux de relevés périodiques mensuels (index Linky par cadran). Source principale du calcul de consommation. Convention de date « fin de journée » — voir [ADR-0003](../../docs/adr/0003-r151-date-harmonisation.md).

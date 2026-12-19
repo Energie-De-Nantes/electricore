@@ -8,7 +8,6 @@
     "ref_situation_contractuelle": "248912973",
     "puissance_souscrite_kva": 6.0,
     "formule_tarifaire_acheminement": "BTINFCU4",
-    "formule_tarifaire_fournisseur": "base",
     "code_postal": "00000",
     "type_compteur": "CCB",
     "num_compteur": "13451014311879",
@@ -21,9 +20,13 @@
     "id_affaire": "38233180",
     "avant_index_base_kwh": 2531,
     "apres_index_hph_kwh": 2967,
-    "apres_index_hpb_kwh": 3005,
     "apres_index_hch_kwh": 1065,
+    "apres_index_hpb_kwh": 3005,
     "apres_index_hcb_kwh": 2531,
+    "avant_index_fournisseur_base_kwh": 9569,
+    "apres_index_fournisseur_base_kwh": 9569,
+    "avant_famille_cadrans_fournisseur": "base",
+    "apres_famille_cadrans_fournisseur": "base",
     "avant_date_releve": "2024-10-04T00:01:00+02:00",
     "avant_nature_index": "REEL",
     "avant_id_calendrier_distributeur": "DI000001",
@@ -31,6 +34,10 @@
     "apres_date_releve": "2024-10-04T00:02:00+02:00",
     "apres_nature_index": "REEL",
     "apres_id_calendrier_distributeur": "DI000003",
-    "apres_id_calendrier_fournisseur": "FC022034"
+    "apres_id_calendrier_fournisseur": "FC022034",
+    "formule_tarifaire_fournisseur": "base",
+    "source": "flux_C15",
+    "unite": "kWh",
+    "precision": "kWh"
   }
 ]

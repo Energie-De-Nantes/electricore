@@ -106,6 +106,10 @@ def lignes_via_dbt(fixture: Path, source: str, model: str) -> list[dict]:
             "build",
             "--select",
             f"+{model}",
+            # Comme le harnais golden : les gardes de données réelles n'ont pas de sens
+            # sur les fixtures XSD « instance maximale » (énumérations cyclées).
+            "--exclude",
+            "tag:garde_donnees_reelles",
             "--project-dir",
             str(PROJET_DBT),
             "--profiles-dir",

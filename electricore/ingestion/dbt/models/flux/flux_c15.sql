@@ -60,13 +60,25 @@ donnees as (
         unnest(cast(prm -> '$.Evenement_Declencheur[0].Releves[0].Donnees_Releve' as json[])) as t1(donnee)
 ),
 
+-- Les deux calendriers d'un relevé, étiquetés : le distributeur (*Classe_Temporelle_Distributeur*,
+-- absent au niveau d'ouverture 0) et le fournisseur (*Classe_Temporelle*, seul porteur des index
+-- d'un point non communicant, #755). Leurs index ne se mélangent pas (colonnes distinctes).
 classes as (
     select
         prm_id,
         donnee,
+        'distributeur' as calendrier,
         t2.classe
     from donnees,
         unnest(cast(donnee -> '$.Classe_Temporelle_Distributeur' as json[])) as t2(classe)
+    union all
+    select
+        prm_id,
+        donnee,
+        'fournisseur' as calendrier,
+        t3.classe
+    from donnees,
+        unnest(cast(donnee -> '$.Classe_Temporelle' as json[])) as t3(classe)
 ),
 
 -- Formule tarifaire fournisseur d'un calendrier fournisseur (#783, ADR-0059), lue sur les classes que
@@ -76,9 +88,9 @@ classes as (
 classes_fournisseur as (
     select
         donnee ->> '$.Id_Calendrier'         as id_calendrier_situation,
-        t3.classe ->> '$.Id_Classe_Temporelle' as classe
-    from donnees,
-        unnest(cast(donnee -> '$.Classe_Temporelle' as json[])) as t3(classe)
+        classe ->> '$.Id_Classe_Temporelle' as classe
+    from classes
+    where calendrier = 'fournisseur'
 ),
 
 formules_fournisseur as (
@@ -98,6 +110,7 @@ formules_fournisseur as (
 extrait as (
     select
         prm_id,
+        calendrier,
         donnee ->> '$.Code_Qualification'          as code_qualif,
         classe ->> '$.Classe_Mesure'               as classe_mesure,
         classe ->> '$.Sens_Mesure'                 as sens_mesure,
@@ -114,6 +127,7 @@ releves as (
     select
         prm_id,
         case when code_qualif = '1' then 'avant_' else 'apres_' end as prefixe,
+        calendrier,
         cadran,
         cast(valeur as bigint)           as valeur,
         cast(date_releve as timestamptz) as date_releve,
@@ -131,8 +145,25 @@ releves as (
 releves_agg as (
     select
         prm_id,
-        {{ pivot_cadrans(condition_prefixe="prefixe = 'avant_' and ", alias_prefixe="avant_") }},
-        {{ pivot_cadrans(condition_prefixe="prefixe = 'apres_' and ", alias_prefixe="apres_") }},
+        {{ pivot_cadrans(condition_prefixe="calendrier = 'distributeur' and prefixe = 'avant_' and ", alias_prefixe="avant_") }},
+        {{ pivot_cadrans(condition_prefixe="calendrier = 'distributeur' and prefixe = 'apres_' and ", alias_prefixe="apres_") }},
+        -- Calendrier fournisseur (#755) : seules ses classes canoniques (BASE, HP/HC, 4 cadrans)
+        -- sont pivotées ; Tempo, semaine/week-end… restent dans le brut. La famille dit
+        -- laquelle des trois structures porte le relevé, vide sinon : à la différence de
+        -- formule_tarifaire_fournisseur (HPSEM/HCSEM/HPWE/HCWE → hp_hc), la famille ne retient
+        -- que les cadrans pivotés.
+        {{ pivot_cadrans(condition_prefixe="calendrier = 'fournisseur' and prefixe = 'avant_' and ", alias_prefixe="avant_", grandeur="index_fournisseur") }},
+        {{ pivot_cadrans(condition_prefixe="calendrier = 'fournisseur' and prefixe = 'apres_' and ", alias_prefixe="apres_", grandeur="index_fournisseur") }},
+        {%- for p in ['avant_', 'apres_'] %}
+        {%- set f = "filter (where calendrier = 'fournisseur' and prefixe = '" ~ p ~ "')" %}
+        case
+            when bool_and(cadran = 'base') {{ f }} then 'base'
+            when bool_and(cadran in ('hp', 'hc')) {{ f }} then 'hp_hc'
+            when bool_and(cadran in ('hph', 'hch', 'hpb', 'hcb')) {{ f }} then '4_cadrans'
+        end as {{ p }}famille_cadrans_fournisseur,
+        {%- endfor %}
+        -- Date et nature du relevé couvrent les deux calendriers : un point sans index
+        -- distributeur (niveau 0) les porte quand même, via son seul calendrier fournisseur.
         max(case when prefixe = 'avant_' then date_releve end)                as avant_date_releve,
         max(case when prefixe = 'avant_' then nature_index end)               as avant_nature_index,
         max(case when prefixe = 'avant_' then id_calendrier_distributeur end) as avant_id_calendrier_distributeur,

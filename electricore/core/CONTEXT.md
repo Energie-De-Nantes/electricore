@@ -93,7 +93,7 @@ Calendrier HP / HC (deux cadrans).
 Calendrier 4 cadrans (HPH / HCH / HPB / HCB).
 
 **Famille de cadrans** :
-Découpage en cadrans d'un calendrier distributeur, débarrassé de l'identifiant Enedis : `base` (DI000001), `hp_hc` (DI000002), `4_cadrans` (DI000003). C'est le *calendrier de comptage* d'un relevé vu par les consommateurs du contrat méta-périodes (`ObjetReleve.famille_cadrans`) — au grain **relevé**, pas période : un changement de compteur en cours de mois donne deux relevés de familles différentes. Absente quand le calendrier du relevé est inconnu ou hors des trois DI connus. À ne pas confondre avec la **FTA** (structure acheminement/TURPE, par période), corrélée mais distincte.
+Découpage en cadrans d'un calendrier distributeur, débarrassé de l'identifiant Enedis : `base` (DI000001), `hp_hc` (DI000002), `4_cadrans` (DI000003). C'est le *calendrier de comptage* d'un relevé vu par les consommateurs du contrat méta-périodes (`ObjetReleve.famille_cadrans`) — au grain **relevé**, pas période : un changement de compteur en cours de mois donne deux relevés de familles différentes. Absente quand le calendrier du relevé est inconnu ou hors des trois DI connus. À ne pas confondre avec la **FTA** (structure acheminement/TURPE, par période), corrélée mais distincte. Le C15 donne aussi la famille des index du **calendrier fournisseur** (`*_famille_cadrans_fournisseur`, mêmes valeurs, lue sur les classes du relevé), seule disponible au niveau d'ouverture 0 (#755).
 _Éviter_ : type de calendrier, structure de comptage.
 
 ---

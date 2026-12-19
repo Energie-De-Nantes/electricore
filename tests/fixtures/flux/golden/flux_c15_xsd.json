@@ -8,6 +8,7 @@
     "ref_situation_contractuelle": "TEXTE",
     "puissance_souscrite_kva": 1.5,
     "formule_tarifaire_acheminement": "TEXTE",
+    "code_postal": "TEXTE",
     "type_compteur": "TEXTE",
     "num_compteur": "TEXTE",
     "date_derniere_modification_fta": "2024-06-15",
@@ -20,6 +21,10 @@
     "id_affaire": "TEXTE",
     "avant_index_base_kwh": 1000,
     "apres_index_base_kwh": 1333,
+    "avant_index_fournisseur_base_kwh": 1222,
+    "apres_index_fournisseur_base_kwh": 1555,
+    "avant_famille_cadrans_fournisseur": "base",
+    "apres_famille_cadrans_fournisseur": "base",
     "avant_date_releve": "2024-06-15T00:01:00+02:00",
     "avant_nature_index": "REEL",
     "avant_id_calendrier_distributeur": "TEXTE",
@@ -27,7 +32,11 @@
     "apres_date_releve": "2024-06-15T00:01:00+02:00",
     "apres_nature_index": "ESTIME",
     "apres_id_calendrier_distributeur": "TEXTE",
-    "apres_id_calendrier_fournisseur": "TEXTE"
+    "apres_id_calendrier_fournisseur": "TEXTE",
+    "formule_tarifaire_fournisseur": "base",
+    "source": "flux_C15",
+    "unite": "kWh",
+    "precision": "kWh"
   },
   {
     "pdl": "99100000000001",
@@ -38,6 +47,7 @@
     "ref_situation_contractuelle": "TEXTE",
     "puissance_souscrite_kva": 1.5,
     "formule_tarifaire_acheminement": "TEXTE",
+    "code_postal": "TEXTE",
     "type_compteur": "TEXTE",
     "num_compteur": "TEXTE",
     "date_derniere_modification_fta": "2024-06-15",
@@ -50,6 +60,10 @@
     "id_affaire": "TEXTE",
     "avant_index_base_kwh": 1777,
     "apres_index_base_kwh": 2110,
+    "avant_index_fournisseur_base_kwh": 1999,
+    "apres_index_fournisseur_base_kwh": 2332,
+    "avant_famille_cadrans_fournisseur": "base",
+    "apres_famille_cadrans_fournisseur": "base",
     "avant_date_releve": "2024-06-15T00:01:00+02:00",
     "avant_nature_index": "REEL",
     "avant_id_calendrier_distributeur": "TEXTE",
@@ -57,6 +71,10 @@
     "apres_date_releve": "2024-06-15T00:01:00+02:00",
     "apres_nature_index": "ESTIME",
     "apres_id_calendrier_distributeur": "TEXTE",
-    "apres_id_calendrier_fournisseur": "TEXTE"
+    "apres_id_calendrier_fournisseur": "TEXTE",
+    "formule_tarifaire_fournisseur": "base",
+    "source": "flux_C15",
+    "unite": "kWh",
+    "precision": "kWh"
   }
 ]

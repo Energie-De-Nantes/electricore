@@ -49,8 +49,10 @@ models:
   - name: flux_c15
     description: >
       Situation contractuelle C15 : une ligne par PRM, relevés avant/après pivotés
-      en colonnes index_{cadran}_kwh. Parité golden vérifiée
-      (tests/ingestion/test_dbt_c15_golden.py).
+      en colonnes index_{cadran}_kwh (calendrier distributeur) et
+      index_fournisseur_{cadran}_kwh (calendrier fournisseur, seul porteur des index au
+      niveau d'ouverture 0, #755). Parité golden vérifiée
+      (tests/ingestion/test_dbt_flux_golden.py).
     columns:
       - name: pdl
         description: Point de livraison (14 chiffres).
@@ -71,6 +73,11 @@ models:
           ou si sa structure n'est ni l'une ni l'autre.
       - name: code_postal
         description: Code postal de l'installation, seul champ d'adresse extrait (#783).
+      - name: avant_famille_cadrans_fournisseur
+        description: >
+          Famille de cadrans des index fournisseur du relevé avant (#755) : `base`, `hp_hc`,
+          `4_cadrans`, vide si le relevé n'en porte pas ou si ses classes sortent des cadrans
+          canoniques (Tempo, semaine / week-end…). Idem `apres_famille_cadrans_fournisseur`.
 
   - name: flux_r15
     description: >
