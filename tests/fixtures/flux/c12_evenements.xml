@@ -1,0 +1,251 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!--
+  Edge-case C12 forgé (schéma-valide XSD 0130 v1.12.1, issue #758) : tout ce que le
+  premier bloc / la première nature perdaient.
+
+    PRM #3 : deux Type_Evenement (dates distinctes, GUI.0129 §2.2.5) ;
+             bloc 1 = natures cumulées MES + CTF + CPS (liste),
+             bloc 2 = nature unique RELSPE (feuille scalaire après xml_vers_dict) ;
+             BTSUPLU4 avec classe Pointe (annexe 5.2) → puissance_souscrite_pointe_kva.
+    PRM #4 : un Type_Evenement à deux Situation_Contractuelle (situation close puis
+             situation ouverte par un CFN) ; la première sans Evenement.
+
+  Puissances toutes distinctes pour détecter un croisement entre blocs ou situations.
+-->
+<C12>
+  <En_Tete_Flux>
+    <Identifiant_Flux>C12</Identifiant_Flux>
+    <Libelle_Flux>Description contractuelle des PRM du segment C2-C4</Libelle_Flux>
+    <Version_XSD>1.12.1</Version_XSD>
+    <Identifiant_Emetteur>Enedis</Identifiant_Emetteur>
+    <Identifiant_Destinataire>17XFICTIF000001X</Identifiant_Destinataire>
+    <Date_Creation>2024-09-02T00:01:00+02:00</Date_Creation>
+    <Mode_Generation>DELTA</Mode_Generation>
+  </En_Tete_Flux>
+  <Contrat>
+    <Identifiant>CTR0000001</Identifiant>
+    <Date_Debut>2024-01-01</Date_Debut>
+    <Responsable_Equilibre>
+      <Date_Debut>2024-01-01</Date_Debut>
+      <Code_EIC>17XFICTIF000002X</Code_EIC>
+      <Raison_Sociale>FOURNISSEUR EXEMPLE</Raison_Sociale>
+    </Responsable_Equilibre>
+    <Client_Contractant>
+      <Code_EIC>17XFICTIF000003X</Code_EIC>
+      <Raison_Sociale>FOURNISSEUR EXEMPLE</Raison_Sociale>
+    </Client_Contractant>
+    <PRM>
+      <Identifiant>99100000000003</Identifiant>
+      <Type_Evenement>
+        <Contractuel>true</Contractuel>
+        <Comptage>false</Comptage>
+        <Reseau>false</Reseau>
+        <Administratif>false</Administratif>
+        <Date_Evenement>2024-07-01</Date_Evenement>
+        <Adresse_Postale>
+          <Code_Postal>44000</Code_Postal>
+          <Commune Code_INSEE="44109"/>
+        </Adresse_Postale>
+        <CAD>
+          <Num_Depan_24>0000000000</Num_Depan_24>
+        </CAD>
+        <Situation_Contractuelle>
+          <Synthese_Contractuelle>
+            <Date_De_Premiere_Mise_En_Service>2024-07-01</Date_De_Premiere_Mise_En_Service>
+          </Synthese_Contractuelle>
+          <Date_Debut>2024-07-01</Date_Debut>
+          <Evenement>
+            <Nature_Evenement>MES</Nature_Evenement>
+            <Nature_Evenement>CTF</Nature_Evenement>
+            <Nature_Evenement>CPS</Nature_Evenement>
+            <Numero_Affaire>AFF000003</Numero_Affaire>
+          </Evenement>
+          <Utilisateur_Reseau>
+            <Personne_Morale>
+              <Raison_Sociale>CLIENT EXEMPLE</Raison_Sociale>
+              <Code_APE>1071C</Code_APE>
+            </Personne_Morale>
+          </Utilisateur_Reseau>
+          <Option_Tarifaire_TURPE_Souscrite>
+            <Option_Tarifaire_TURPE>
+              <Libelle>BTSUPLU4</Libelle>
+            </Option_Tarifaire_TURPE>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>Pointe</Libelle>
+              <Puissance_Souscrite>120</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPH</Libelle>
+              <Puissance_Souscrite>121</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCH</Libelle>
+              <Puissance_Souscrite>122</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPE</Libelle>
+              <Puissance_Souscrite>123</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCE</Libelle>
+              <Puissance_Souscrite>124</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+          </Option_Tarifaire_TURPE_Souscrite>
+          <Profil>ENT4</Profil>
+        </Situation_Contractuelle>
+        <Alimentation>
+          <Alimentation_Principale>
+            <Tension_De_Livraison>230_400V</Tension_De_Livraison>
+            <Domaine_De_Tension>BTSUP</Domaine_De_Tension>
+          </Alimentation_Principale>
+        </Alimentation>
+      </Type_Evenement>
+      <Type_Evenement>
+        <Contractuel>true</Contractuel>
+        <Comptage>false</Comptage>
+        <Reseau>false</Reseau>
+        <Administratif>false</Administratif>
+        <Date_Evenement>2024-08-15</Date_Evenement>
+        <Adresse_Postale>
+          <Code_Postal>44000</Code_Postal>
+          <Commune Code_INSEE="44109"/>
+        </Adresse_Postale>
+        <CAD>
+          <Num_Depan_24>0000000000</Num_Depan_24>
+        </CAD>
+        <Situation_Contractuelle>
+          <Synthese_Contractuelle>
+            <Date_De_Premiere_Mise_En_Service>2024-07-01</Date_De_Premiere_Mise_En_Service>
+          </Synthese_Contractuelle>
+          <Date_Debut>2024-07-01</Date_Debut>
+          <Evenement>
+            <Nature_Evenement>RELSPE</Nature_Evenement>
+            <Numero_Affaire>AFF000004</Numero_Affaire>
+          </Evenement>
+          <Utilisateur_Reseau>
+            <Personne_Morale>
+              <Raison_Sociale>CLIENT EXEMPLE</Raison_Sociale>
+              <Code_APE>1071C</Code_APE>
+            </Personne_Morale>
+          </Utilisateur_Reseau>
+          <Option_Tarifaire_TURPE_Souscrite>
+            <Option_Tarifaire_TURPE>
+              <Libelle>BTSUPLU4</Libelle>
+            </Option_Tarifaire_TURPE>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>Pointe</Libelle>
+              <Puissance_Souscrite>130</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPH</Libelle>
+              <Puissance_Souscrite>131</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCH</Libelle>
+              <Puissance_Souscrite>132</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPE</Libelle>
+              <Puissance_Souscrite>133</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCE</Libelle>
+              <Puissance_Souscrite>134</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+          </Option_Tarifaire_TURPE_Souscrite>
+          <Profil>ENT4</Profil>
+        </Situation_Contractuelle>
+      </Type_Evenement>
+    </PRM>
+    <PRM>
+      <Identifiant>99100000000004</Identifiant>
+      <Type_Evenement>
+        <Contractuel>true</Contractuel>
+        <Comptage>false</Comptage>
+        <Reseau>false</Reseau>
+        <Administratif>false</Administratif>
+        <Date_Evenement>2024-09-01</Date_Evenement>
+        <Adresse_Postale>
+          <Code_Postal>49000</Code_Postal>
+          <Commune Code_INSEE="49007"/>
+        </Adresse_Postale>
+        <CAD>
+          <Num_Depan_24>0000000000</Num_Depan_24>
+        </CAD>
+        <Situation_Contractuelle>
+          <Synthese_Contractuelle>
+            <Date_De_Premiere_Mise_En_Service>2018-03-01</Date_De_Premiere_Mise_En_Service>
+          </Synthese_Contractuelle>
+          <Date_Debut>2023-01-01</Date_Debut>
+          <Date_Fin>2024-08-31</Date_Fin>
+          <Utilisateur_Reseau>
+            <Personne_Morale>
+              <Raison_Sociale>CLIENT EXEMPLE</Raison_Sociale>
+              <Code_APE>4711D</Code_APE>
+            </Personne_Morale>
+          </Utilisateur_Reseau>
+          <Option_Tarifaire_TURPE_Souscrite>
+            <Option_Tarifaire_TURPE>
+              <Libelle>BTSUPCU4</Libelle>
+            </Option_Tarifaire_TURPE>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPH</Libelle>
+              <Puissance_Souscrite>60</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCH</Libelle>
+              <Puissance_Souscrite>61</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPE</Libelle>
+              <Puissance_Souscrite>62</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCE</Libelle>
+              <Puissance_Souscrite>63</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+          </Option_Tarifaire_TURPE_Souscrite>
+          <Profil>ENT4</Profil>
+        </Situation_Contractuelle>
+        <Situation_Contractuelle>
+          <Synthese_Contractuelle>
+            <Date_De_Premiere_Mise_En_Service>2018-03-01</Date_De_Premiere_Mise_En_Service>
+          </Synthese_Contractuelle>
+          <Date_Debut>2024-09-01</Date_Debut>
+          <Evenement>
+            <Nature_Evenement>CFN</Nature_Evenement>
+            <Numero_Affaire>AFF000005</Numero_Affaire>
+          </Evenement>
+          <Utilisateur_Reseau>
+            <Personne_Morale>
+              <Raison_Sociale>CLIENT EXEMPLE</Raison_Sociale>
+              <Code_APE>4711D</Code_APE>
+            </Personne_Morale>
+          </Utilisateur_Reseau>
+          <Option_Tarifaire_TURPE_Souscrite>
+            <Option_Tarifaire_TURPE>
+              <Libelle>BTSUPCU4</Libelle>
+            </Option_Tarifaire_TURPE>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPH</Libelle>
+              <Puissance_Souscrite>70</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCH</Libelle>
+              <Puissance_Souscrite>71</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPE</Libelle>
+              <Puissance_Souscrite>72</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCE</Libelle>
+              <Puissance_Souscrite>73</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+          </Option_Tarifaire_TURPE_Souscrite>
+          <Profil>ENT4</Profil>
+        </Situation_Contractuelle>
+      </Type_Evenement>
+    </PRM>
+  </Contrat>
+</C12>

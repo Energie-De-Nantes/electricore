@@ -53,6 +53,8 @@ CAS_GOLDEN: list[tuple[str, str, str, str | None]] = [
     # C12 (description contractuelle C2-C4) : fixture hand-crafted (attributs XML requis
     # empêchent le générateur XSD, voir c12_xsd.xml pour le détail).
     ("c12_xsd.xml", "raw_c12", "flux_c12", "flux_c12_xsd"),
+    # Edge-case C12 forgé (#758) : blocs et situations multiples, natures cumulées, Pointe.
+    ("c12_evenements.xml", "raw_c12", "flux_c12", "flux_c12_evenements"),
     # X12/X13 (affaires SGE) : même source raw_affaires, origine dérivée du file_name.
     ("affaires_X12.xml", "raw_affaires", "flux_affaires", None),
     ("affaires_X13.xml", "raw_affaires", "flux_affaires", "flux_affaires_x13"),

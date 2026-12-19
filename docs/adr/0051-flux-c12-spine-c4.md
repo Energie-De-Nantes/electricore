@@ -64,3 +64,23 @@ maximale (`c12_xsd.xml`) et son golden servent de filet de régression en attend
   hors périmètre pour l'instant.
 - `c12()` ne porte pas de validateur Pandera : pas de seam de calcul consommateur établi
   à ce stade (ADR-0035 §5 — même raisonnement que F15/R64).
+
+## Amendement (#758) — tous les blocs, toutes les natures, classe Pointe
+
+Le grain « `Type_Evenement[0].Situation_Contractuelle[0]` » perdait de la donnée : le XSD
+autorise plusieurs blocs *Type_Evenement* par PRM (un par *Date_Evenement* distincte ;
+une affaire SGE en cours retient les événements, qui arrivent ensuite d'un bloc,
+GUI.0129 §2.2.5), plusieurs *Situation_Contractuelle* par bloc et plusieurs
+*Nature_Evenement* par événement (cumuls MES + CTF + CPS, CFN + RELSPE…).
+
+- **Grain** : une ligne par (PRM, bloc *Type_Evenement*, *Situation_Contractuelle*).
+  `date_evenement` est celle du bloc ; le domaine de tension aussi.
+- **Natures** : colonne liste `natures_evenement` (`VARCHAR[]`, ordre du document) à la
+  place de `nature_evenement`. Celle-ci était de plus toujours NULL sur une nature
+  unique : `xml_vers_dict` rend une feuille non répétée en scalaire, que le chemin
+  `Nature_Evenement[0]` ne lisait pas. Les deux formes sont normalisées en liste.
+- **Pointe** : pivotée en `puissance_souscrite_pointe_kva` ; l'annexe 5.2 du guide
+  (v1.12.4) l'attribue au BTSUPLU4 (C4) comme aux tarifs HTA. Restent non pivotées :
+  HPDemiSaison, HCDemiSaison, JA, PM.
+
+Fixture forgée schéma-valide `c12_evenements.xml` et golden `flux_c12_evenements.json`.
