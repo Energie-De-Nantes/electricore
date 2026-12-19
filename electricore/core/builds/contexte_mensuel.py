@@ -41,7 +41,7 @@ from electricore.core.pipelines.historique import _horizon_expr, horizon_par_def
 # Les clés sont des *catégories produit* (labels ERP, cf. LignesFacture) —
 # concept distinct des cadrans malgré l'homonymie ; seules les valeurs
 # (noms de colonnes Enedis) viennent de la convention cadran.
-_MAPPING_CATEGORIE_COLONNE: dict[str, str] = {
+MAPPING_CATEGORIE_COLONNE: dict[str, str] = {
     "HP": col_energie("hp"),
     "HC": col_energie("hc"),
     "Base": col_energie("base"),
@@ -49,7 +49,7 @@ _MAPPING_CATEGORIE_COLONNE: dict[str, str] = {
 }
 
 # Contrat d'entrée `LignesFacture` (les 4 colonnes sur lesquelles rapprocher() branche).
-_COLONNES_CONTRAT: tuple[str, ...] = (
+COLONNES_CONTRAT: tuple[str, ...] = (
     "ref_situation_contractuelle",
     "categorie_produit",
     "quantite",
@@ -59,7 +59,7 @@ _COLONNES_CONTRAT: tuple[str, ...] = (
 # Colonnes produites par le rapprochement (jointures Enedis + dérivations ADR-0014).
 # Sortie = contrat + calculées + passe-plat (issue #142) ; l'ordre des livrables
 # est porté par les feuilles, pas ici.
-_COLONNES_CALCULEES: tuple[str, ...] = (
+COLONNES_CALCULEES: tuple[str, ...] = (
     "quantite_enedis",
     "memo_puissance",
     "pdl",
@@ -275,11 +275,11 @@ def rapprocher(
 
     # Colonnes Enedis nécessaires au calcul de `quantite_enedis` — consommées
     # puis écartées de la sortie (intermédiaires, pas des colonnes calculées).
-    colonnes_quantite = list(dict.fromkeys(_MAPPING_CATEGORIE_COLONNE.values()))
+    colonnes_quantite = list(dict.fromkeys(MAPPING_CATEGORIE_COLONNE.values()))
 
     # Garde au seam : une colonne d'entrée homonyme d'une calculée ou d'un
     # intermédiaire serait silencieusement ambiguë dans la jointure.
-    reservees = set(_COLONNES_CALCULEES) | set(colonnes_quantite)
+    reservees = set(COLONNES_CALCULEES) | set(colonnes_quantite)
     collisions = sorted(set(lignes.columns) & reservees)
     if collisions:
         raise ValueError(
@@ -312,7 +312,7 @@ def rapprocher(
     quantite_enedis_expr = pl.coalesce(
         [
             pl.when(pl.col("categorie_produit") == cat).then(pl.col(col).cast(pl.Float64))
-            for cat, col in _MAPPING_CATEGORIE_COLONNE.items()
+            for cat, col in MAPPING_CATEGORIE_COLONNE.items()
         ]
     ).alias("quantite_enedis")
 
@@ -321,7 +321,7 @@ def rapprocher(
 
     # Vraie passe-plat (issue #142) : toute colonne d'entrée hors contrat ressort
     # telle quelle, dans son ordre d'entrée, après contrat + calculées.
-    passe_plat = [c for c in lignes.columns if c not in _COLONNES_CONTRAT]
+    passe_plat = [c for c in lignes.columns if c not in COLONNES_CONTRAT]
 
     # Le `.collect()` final retourne un `pl.DataFrame` ; le décorateur
     # `@pa.check_types` valide qu'il matche `LignesFactureRapprochees`.
@@ -330,7 +330,7 @@ def rapprocher(
         .join(fact_mois, on="ref_situation_contractuelle", how="left")
         .join(compteur_par_rsc, on="ref_situation_contractuelle", how="left")
         .with_columns([quantite_enedis_expr, a_facturer_expr, a_supprimer_expr])
-        .select([*_COLONNES_CONTRAT, *_COLONNES_CALCULEES, *passe_plat])
+        .select([*COLONNES_CONTRAT, *COLONNES_CALCULEES, *passe_plat])
         .collect()  # type: ignore[return-value]
     )
 
