@@ -375,6 +375,10 @@ _Éviter_ : index de fin de mois manquant (la borne de début compte aussi), rel
 **Séquence manquante** (code `sequence_manquante`) :
 *Signalement* sur un flux : il y manque au moins une archive, un numéro absent entre deux numéros reçus d'une même clé de séquence. Un seul signalement par flux, qui liste ses trous (clé de séquence, numéro ou plage manquants). Il ne dépend pas du mois : rendu quel que soit le mois demandé.
 
+**Classe sans cadran** (code `classe_sans_cadran`) :
+*Signalement* sur un flux : une *classe temporelle* côté distributeur y a été reçue avec une valeur, mais n'a pas de *cadran* dans la correspondance (ex. *INCONNU* du calendrier *DN999999*). Sa valeur reste dans les mesures par classe, mais n'entre dans aucune colonne d'index : la facturation ne la voit pas. Un seul signalement par flux, qui liste par calendrier et classe le nombre de valeurs et de PDL. Le côté fournisseur n'est pas compté : sa liste de classes est ouverte par nature. Il ne dépend pas du mois ([ADR-0061](../../docs/adr/0061-mesures-par-classe-temporelle-en-long.md)).
+_Éviter_ : classe inconnue (Enedis la connaît, c'est la correspondance qui ne l'a pas), cadran manquant.
+
 ## Rôles des dossiers
 
 Voir [ADR-0019](../../docs/adr/0019-roles-loaders-pipelines-builds-integrations.md) pour le cadre complet (règles d'import, garde-fou, alternatives écartées). Vocabulaire canonique :

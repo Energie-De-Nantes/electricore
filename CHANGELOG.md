@@ -9,6 +9,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### ✨ Ajouté
+
+- **Pointe, 8ᵉ cadran** (#819, ADR-0061) : `index_pointe_kwh` / `energie_pointe_kwh` partout
+  où la liste des cadrans se déplie (flux_*, relevés, énergie, méta-périodes, chronologie,
+  provision ; client 0.8.0). Classes `P` (R64 C1-C4) et `Pointe` (R67, R17) ; vide en C5, hors
+  synthèse hp ← hph + hpb, comptée dans le total consommé.
+
+### ⚠️ Au déploiement
+
+- **Tous les `source_hash` des méta-périodes changent une fois** (`energie_pointe_kwh` entre
+  dans l'empreinte) et les tables `flux_*` gagnent leurs colonnes pointe : lancer un `rebuild`
+  dbt au déploiement ; un ERP qui relit un mois déjà tiré le verra comme modifié.
+
 ## [3.11.1] - 2026-12-18
 
 Correctif du module santé : les mesures de `borne_manquante` se lisaient comme une

@@ -45,14 +45,22 @@ Enedis livre des **classes temporelles** (liste ouverte : `HPH`, `HPE`, `INCONNU
 ElectriCore facture des **cadrans** (liste fermée de `core/models/cadrans.py`). Pour ne plus jeter
 en silence une classe inconnue au pivot, les index passent d'abord par une **couche longue par
 flux**, puis le large est un pivot de cette couche. En place pour le R151
-([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)) ; R64, R15, C15 et R67
-suivront le même schéma.
+([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)), le R64
+([#815](https://github.com/Energie-De-Nantes/electricore/issues/815)), le R15
+([#816](https://github.com/Energie-De-Nantes/electricore/issues/816)), le C15
+([#817](https://github.com/Energie-De-Nantes/electricore/issues/817)) et les énergies R67
+([#818](https://github.com/Energie-De-Nantes/electricore/issues/818),
+`int_r67__energie_par_classe`, grandeur `energie`) ; le R17
+([#820](https://github.com/Energie-De-Nantes/electricore/issues/820)) y entre aussi.
 
 ```
 stg_r151 ──▶ int_r151__index_par_classe (vue longue : 2 côtés, toutes les classes)
                  │                        └─ left join seed correspondance_classe_cadran
                  ├──▶ flux_r151            (pivot large : côté distributeur, sur les cadrans)
                  └──▶ mesures_par_classe   (mart : dédoublonné, clé unique, test warn)
+stg_c15 ──▶ int_c15__index_par_classe (vue longue : avant/après, 2 grilles, 1re publication)
+                 ├──▶ flux_c15             (pivot large : côté distributeur, avant_/apres_)
+                 └──▶ mesures_par_classe
 ```
 
 - **Correspondance** : le seed `dbt/seeds/correspondance_classe_cadran.csv` (clé = code de classe
@@ -64,13 +72,40 @@ stg_r151 ──▶ int_r151__index_par_classe (vue longue : 2 côtés, toutes le
 - **Intermédiaire** `int_r151__index_par_classe` : une ligne par (occurrence × côté × classe), avec
   calendrier, cadran éventuel, grandeur (`index`), unité et valeur. Il porte les règles du flux
   (unité d'en-tête, Wh → kWh entier ; identité de relevé ADR-0028).
+- **Intermédiaire** `int_r64__index_par_classe` : même forme, une ligne par (relevé × côté ×
+  calendrier × classe), grandeur CONS/EA. Règles du R64 : métadonnées et unité du **premier couple
+  CONS/EA**, points d'`iv` 0 ou absent (C1-C4, #760), côté distributeur = `DI00000x` ou libellé
+  « distributeur » (calendrier `D` des C1-C4). Il **dédoublonne avant le pivot** : la livraison la
+  plus récente d'un relevé gagne **entière**, quelles que soient ses classes. Une re-livraison qui
+  n'a que des classes sans cadran (ex. `P` seule) vide donc le relevé de `flux_r64` (index tous
+  vides) ; ses valeurs restent dans le mart et le test `warn` les compte (spike #811 §2). Pas de
+  mélange de classes entre livraisons. `HPE` / `HCE` (C1-C4) tombent sur hpb / hcb ; `P` reste
+  sans cadran jusqu'au cadran pointe.
+- **Intermédiaire** `int_r15__index_par_classe` : même forme, côtés distributeur
+  (*Id_Calendrier_Distributeur*) et fournisseur (*Id_Calendrier*). Règles du flux : index seuls
+  (*Classe_Mesure* 1, *Sens_Mesure* 0), relevés annulés écartés (#753). Le choix de la grille
+  (distributeur d'abord, fournisseur en repli au niveau d'ouverture 0) reste au pivot `flux_r15`.
+- **Intermédiaire** `int_c15__index_par_classe` : une ligne par (relevé avant/après × côté × classe),
+  index du calendrier fournisseur compris (points au niveau 0, #755). Règles du flux : première
+  publication (renvois écartés, macro `c15_premiere_publication` partagée avec `flux_c15`),
+  Code_Qualification 1/2, soutirage seul ; `releve_id` minté comme `int_releves__c15`.
+- **Intermédiaire** `int_r67__energie_par_classe` : une ligne par (occurrence × période × grille ×
+  classe), CONS/EA seulement, grille `D` (côté distributeur) et `F` (fournisseur). Wh → kWh par
+  `floor` (négatifs préservés). La grille C4 sans code calendrier (`id_calendrier` vide, classes
+  HPH/HCH/HPE/HCE/Pointe) y est complète ; `flux_r67` en est le pivot et garde la priorité de
+  grille de l'ADR-0047 (règle du flux, pas de la correspondance).
 - **Mart** `mesures_par_classe` : clé `(mesure_id, cote, id_calendrier, classe_temporelle)`, où
-  `mesure_id` = `releve_id` pour un index ; re-livraisons dédoublonnées comme dans `releves`
-  (livraison la plus récente). Unicité gardée par `assert_mesures_par_classe_cle_unique`.
+  `mesure_id` = `releve_id` pour un index, `periode_id` pour une énergie R67 (colonnes `debut` /
+  `fin` renseignées) ; chaque flux dédoublonne dans son propre bloc avant
+  l'union (R151 et R15 comme dans `releves`, R64 déjà par sa couche longue, C15 : première
+  publication, R67 : par (période, grille), la livraison la plus récente). Unicité gardée par
+  `assert_mesures_par_classe_cle_unique`. R64, R15, C15 et R67 étant optionnels (M023 à la
+  demande), leur bloc n'est unioné que si leur table brute existe ; le runner sélectionne donc le mart
+  **sans** `+` (ses ancêtres viennent des `+flux_*`).
 - **Pointe, 8ᵉ cadran** : `index_pointe_kwh` / `energie_pointe_kwh` se déplient partout où la
   liste des cadrans se déplie (var `cadrans_releve`, injectée depuis `CADRANS`). Hors synthèse
-  hp ← hph + hpb, vide en C5. Dans `flux_r67`, la classe `Pointe` de la grille distributeur C4
-  alimente déjà `energie_pointe_kwh` ; dans `flux_r64`, `P` l'alimentera par la couche longue.
+  hp ← hph + hpb, vide en C5. La classe `P` (R64 C1-C4) et `Pointe` (R67, R17, grille
+  distributeur C4) y tombent par le seed de correspondance.
 - **Signal** : le test `warn` `assert_mesures_par_classe_sans_cadran_distributeur` compte, côté
   distributeur, les valeurs sans cadran par (flux, calendrier, classe). Le côté fournisseur (liste
   ouverte par nature) et les relevés sans aucune valeur distributeur n'y entrent pas. Consulter :
@@ -81,6 +116,10 @@ stg_r151 ──▶ int_r151__index_par_classe (vue longue : 2 côtés, toutes le
   where cote = 'distributeur' and cadran is null and valeur is not null
   group by all;
   ```
+
+  Le même compte (plus le nombre de PDL) remonte en signalement santé `classe_sans_cadran`,
+  sujet `flux` ([contrat santé](contrat-sante.md)) : `GET /sante`, `/sante` et la surveillance du
+  bot, l'app santé du Kiosque (#814).
 
 Le runner de production est `electricore/ingestion/runner.py` (lancé par l'API `/ingestion/run`, cron VPS) :
 
@@ -149,7 +188,9 @@ pour les colonnes non testées, étoffer `schema.yml` au fil de l'eau.
 
 `flux_r17` ([#647](https://github.com/Energie-De-Nantes/electricore/issues/647)) linéarise le
 R17 (XSD 0132 v1.9.1) au format **long** : une ligne par (relevé, type de mesure, classe
-temporelle). Pas de pivot sur le domaine fermé des cadrans : les classes R17 sont celles du
+temporelle), copie matérialisée de la couche longue `int_r17__index_par_classe` (convention
+ADR-0061 : `releve_id`, `cote`, `id_calendrier` toujours vide, `classe_temporelle`, `cadran` par
+le seed). Pas de pivot sur le domaine fermé des cadrans : les classes R17 sont celles du
 TURPE HTA/BT>36 (Pointe, HPH, HCH, HPE, HCE, demi-saisons, JA…) et chaque relevé porte
 plusieurs types de mesure d'unités distinctes (`EA` kWh, `ER` kVArh, `PA` kW…). Index
 (`Index_Precedent`/`Index_Nouveau`, xsd:decimal → DOUBLE) et quantité (xsd:integer →
@@ -157,6 +198,13 @@ BIGINT) d'une même classe sont appariés en full join. Restent dans le brut (re
 « ajouter un champ ») : la grille fournisseur (`Donnees_Par_Type_Mesure_Fournisseur`) et la
 branche `Index_Phase`. Comme R67, R17 n'entre pas dans `releves`. Loader `r17()`,
 endpoint `/flux/r17`.
+
+Dans le mart `mesures_par_classe` (`flux = 'R17'`), le R17 apporte l'**index nouveau de
+l'énergie active** (`EA`, kWh entiers par floor) à la fin de période, sans ajustement de date
+(convention de borne non documentée). Règle du flux, dans son bloc du mart : une publication
+`ANNULE` est écartée, le `RECTIFICATIF` fait foi, puis la livraison la plus récente. La table brute
+`raw_r17` étant optionnelle, le bloc R17 n'est unioné que si elle existe (même motif que R64, R15,
+C15 et R67) : le mart se construit sans R17.
 
 ### Le flux JSON à la demande R67 (« mesures facturantes »)
 
@@ -179,8 +227,10 @@ les marts de relevés (`releves`/`chronologie_releves`) — l'y verser ferait ca
 
 Le modèle `flux_r67` (wide, 1 ligne par `(pdl, debut, fin)`) : union de tous les
 `contexte[]` (les motifs partitionnent le temps sans recouvrement) ; **coalesce d'une
-grille par période** (priorité `D/DI000003 ≻ D/DI000001 ≻ F`, repli `F` forcé quand le
-distributeur manque — non-Linky — ou est dégénéré) ; pivot `energie_<cadran>_kwh` ; Wh→kWh
+grille par période** (priorité `D/DI000003 ≻ D/DI000001 ≻ D sans calendrier (C4) ≻ F`, repli
+`F` forcé quand le distributeur manque — non-Linky — ou est dégénéré) ; pivot
+`energie_<cadran>_kwh` depuis la couche longue `int_r67__energie_par_classe` (l'été C4
+*HPE*/*HCE* tombe en hpb/hcb ; toutes les classes restent dans `mesures_par_classe`) ; Wh→kWh
 par `floor` ; **négatifs préservés** (la régularisation `codeNature=C` est une révision
 physique, parfois négative) ; bornes `debut`/`fin` en jour civil `DATE` ; clé propre
 `periode_id`. Requêtable via le loader `r67()` (jamais via `releves()`).

@@ -115,9 +115,14 @@ def _total_periode_expr() -> pl.Expr:
     le mart R67 laisse `base` à null parce que la grille a éclaté l'énergie en cadrans
     (grille D 4-cadrans). On reconstruit donc le total par coalesce : base nominale ≻ hp+hc
     ≻ Σ4. L'invariant `base = hp+hc = Σ4` est ainsi respecté période à période.
+
+    Pointe (ADR-0061, #819) : hors synthèse hp ← hph + hpb, mais dans le total consommé. Elle
+    s'ajoute donc aux replis hp+hc et Σ4 (C4 avec pointe) ; une `base` nominale la contient
+    déjà. Sur un C4 avec pointe, l'invariant devient `base = hp+hc+pointe = Σ4+pointe`.
     """
-    somme_hp_hc = pl.col(col_energie("hp")) + pl.col(col_energie("hc"))
-    somme_4 = pl.sum_horizontal([pl.col(col_energie(c)) for c in _CADRANS_4])
+    pointe = pl.col(col_energie("pointe")).fill_null(0)
+    somme_hp_hc = pl.col(col_energie("hp")) + pl.col(col_energie("hc")) + pointe
+    somme_4 = pl.sum_horizontal([pl.col(col_energie(c)) for c in _CADRANS_4]) + pointe
     return pl.coalesce(
         pl.col(col_energie("base")),
         # hp+hc seulement si les DEUX sont présents (sinon coalesce passe au suivant).

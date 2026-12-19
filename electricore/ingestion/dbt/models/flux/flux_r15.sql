@@ -1,9 +1,13 @@
 -- Linéarisation R15 : une ligne par RELEVÉ, index par cadran en colonnes.
 --
--- Index : Classe_Mesure = 1 (index cumulé) et Sens_Mesure = 0 (soutirage). Agrégation
--- conditionnelle sur le DOMAINE FERMÉ des 8 cadrans (cf. flux_r151) : contrat de
--- colonnes stable pour les loaders core. Extraction en colonnes nommées AVANT le filtre
--- (anti-pushdown).
+-- Pivot large de la couche longue `int_r15__index_par_classe` (ADR-0061, #816) sur les
+-- cadrans (core/models/cadrans.py) : index Classe_Mesure = 1 (index cumulé) et
+-- Sens_Mesure = 0 (soutirage). Agrégation conditionnelle (cf. flux_r151) : contrat de
+-- colonnes stable pour les loaders core. Une classe sans cadran (ex. THN du calendrier
+-- DN999999) ne tombe dans aucune colonne ; elle reste dans le mart `mesures_par_classe`.
+-- La colonne vient du cadran du seed `correspondance_classe_cadran` (clé = code de classe
+-- seul, quel que soit le côté, ADR-0061 §4) et non plus de `lower(Id_Classe_Temporelle)` :
+-- HPE/HCE vont donc en hpb/hcb, y compris côté fournisseur en repli (niveau 0).
 --
 -- Fidélité au guide GUI.0292 v3.0.4 (#753) :
 -- - grille : Classe_Temporelle_Distributeur (base de facturation Enedis) quand elle
@@ -35,40 +39,27 @@ with flat as (
         releve ->> '$.Motif_Releve'                    as motif_releve,
         releve ->> '$.Ref_Demandeur'                   as ref_demandeur,
         releve ->> '$.Id_Affaire'                      as id_affaire,
+        (releve -> '$.Classe_Temporelle_Distributeur') is not null as grille_distributeur,
         unite
     from {{ ref('stg_r15') }}
 ),
 
+-- Index par classe : couche longue `int_r15__index_par_classe` (ADR-0061, #816), qui garde
+-- les deux grilles (index Classe_Mesure 1 / Sens 0, relevés annulés écartés). Le pivot
+-- applique ici la règle de grille du flux : distributeur quand le relevé en porte une,
+-- fournisseur sinon.
 classes as (
-    select releve_id as occurrence_id, c.classe
-    from {{ ref('stg_r15') }},
-        unnest(cast(coalesce(
-            releve -> '$.Classe_Temporelle_Distributeur',
-            releve -> '$.Classe_Temporelle'
-        ) as json[])) as c(classe)
-),
-
-extrait as (
-    select
-        occurrence_id,
-        classe ->> '$.Classe_Mesure'               as classe_mesure,
-        classe ->> '$.Sens_Mesure'                 as sens_mesure,
-        lower(classe ->> '$.Id_Classe_Temporelle') as cadran,
-        cast(classe ->> '$.Valeur' as bigint)      as valeur
-    from classes
-),
-
-filtre as (
-    select occurrence_id, cadran, valeur
-    from extrait
-    where classe_mesure = '1' and sens_mesure = '0'
+    select classes.occurrence_id, classes.cadran, classes.valeur
+    from {{ ref('int_r15__index_par_classe') }} as classes
+    join flat using (occurrence_id)
+    where classes.cote = case when flat.grille_distributeur then 'distributeur' else 'fournisseur' end
 ),
 
 cadrans as (
     select
         occurrence_id,
         {{ pivot_cadrans() }}
-    from filtre
+    from classes
     group by occurrence_id
 )
 
@@ -84,7 +75,7 @@ select
     'kWh'                  as unite,
     'kWh'                  as precision,
     cast(null as varchar)  as formule_tarifaire_acheminement,
-    flat.* exclude (occurrence_id, id_releve, nature_index_source, unite),
+    flat.* exclude (occurrence_id, id_releve, nature_index_source, unite, grille_distributeur),
     occurrence_id,
     cadrans.* exclude (occurrence_id)
 from flat left join cadrans using (occurrence_id)

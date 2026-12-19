@@ -1,5 +1,5 @@
 ---
-fraicheur: 2026-11-03
+fraicheur: 2026-12-19
 ---
 
 # Flux de relevés : R15, R151, R17, R171, R10, P15
@@ -15,7 +15,7 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 | **Obtention** | récurrent SFTP, **quotidien** (week-end et jours fériés compris) : une archive par contrat GRD-F et par direction interrégionale (DIR), qui regroupe les PRM ayant eu un événement déclencheur dans la journée ; aucune archive si aucun PRM de la DIR n'a été relevé. Pour un PRM donné : **au moins une publication tous les deux mois** (guide § 1). Le délai exact entre relevé et publication n'est pas chiffré par le guide |
 | **Prérequis** | être fournisseur titulaire du PRM (contrat GRD-F). Aucune souscription ni consentement : le flux est émis d'office pour les PRM relevés (déduit du § 1, à confirmer) |
 | **Format** | XML + XSD, UTF-8, archive zip chiffrée (comme tous les flux SFTP SGE). Archive *<EIC Enedis>_R15_<destinataire>_<contrat>_<DIR>_<séquence>_<horodatage>.zip*, fichiers *…_XXXXX_YYYYY.xml* ; séquence propre au couple contrat × DIR |
-| **Dans ElectriCore** | ingéré → `flux_r15` (index *Classe_Mesure* 1 de la grille distributeur, repli sur la grille fournisseur ; relevés annulés écartés) et `flux_r15_acc` (énergies d'autoconsommation collective) ; extractions `r15` et `r15_acc` via `/flux/{table_name}`, loaders `r15()` et `r15_acc()`. **Exclu du mart** `releves` (erreurs TURPE constatées sur des clients professionnels, voir les conventions de dates) |
+| **Dans ElectriCore** | ingéré → couche longue `int_r15__index_par_classe` (index *Classe_Mesure* 1 des deux grilles ; relevés annulés écartés) → `flux_r15` (pivot sur les cadrans : grille distributeur, repli sur la grille fournisseur) ; toutes les classes, des deux grilles, dans le mart `mesures_par_classe` (ADR-0061) ; et `flux_r15_acc` (énergies d'autoconsommation collective) ; extractions `r15` et `r15_acc` via `/flux/{table_name}`, loaders `r15()` et `r15_acc()`. **Exclu du mart** `releves` (erreurs TURPE constatées sur des clients professionnels, voir les conventions de dates) |
 
 **Contenu.**
 
@@ -38,9 +38,10 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 **Pièges.**
 
 - **Moisniversaire, pas mois civil.** Les relevés cycliques ont lieu entre le 1er et le 28 du mois (§ 3.1), à la date de relevé propre au PRM, et ce sont eux que le F15 facture. Les énergies du R15 couvrent donc la période entre deux relevés, pas le mois civil : elles sont inexploitables telles quelles pour une facturation calendaire. C'est la raison d'être du R151 et du R64 (index journaliers).
-- **Compteurs non communicants.** Le bloc distributeur est absent quand *Niveau_Ouverture_Services* vaut 0 (§ 4.2.4). `flux_r15` lit alors les index dans la grille fournisseur (#753). Leurs cadrans suivent le calendrier fournisseur, pas forcément la grille DI000001/2/3 (à confirmer). Les PRM sans comptage (*PSC*) restent sans index.
+- **Compteurs non communicants.** Le bloc distributeur est absent quand *Niveau_Ouverture_Services* vaut 0 (§ 4.2.4). `flux_r15` lit alors les index dans la grille fournisseur (#753). Leurs cadrans suivent le calendrier fournisseur, pas forcément la grille DI000001/2/3 (à confirmer). Le pivot passe par le seed `correspondance_classe_cadran` : une classe fournisseur *HPE* / *HCE* remplit donc `index_hpb_kwh` / `index_hcb_kwh`, comme côté distributeur (#816). Les PRM sans comptage (*PSC*) restent sans index.
 - **Annulations écartées.** Une ligne *ANNULE* réémet le relevé qu'elle annule, avec le même *Id_Releve*. `flux_r15` écarte les deux et garde le *RECTIFICATIF*, qui a un nouvel *Id_Releve* (#753). `statut_releve` vaut donc *INITIAL* ou *RECTIFICATIF*. Le motif de correction, porté par la ligne *ANNULE*, est perdu.
 - **Deux calendriers.** *Id_Calendrier* désigne le calendrier **fournisseur** depuis Ginko v2 : il va dans `id_calendrier_fournisseur`, et *Id_Calendrier_Distributeur* dans `id_calendrier_distributeur` (#753).
+- **Classe sans cadran.** Une classe que le seed `correspondance_classe_cadran` ne connaît pas (ex. *THN* du calendrier distributeur *DN999999*, relevée par le spike #811) n'entre dans aucune colonne `index_*_kwh` : le relevé ressort vide dans `flux_r15`, sans repli sur la grille fournisseur. Sa valeur reste lisible dans `mesures_par_classe` (`flux = R15`, `cadran` vide), et le test dbt `warn` `assert_mesures_par_classe_sans_cadran_distributeur` la compte côté distributeur. Les classes fournisseur (y compris celles des compteurs non communicants) sont gardées dans le mart mais pas comptées.
 - **Relevé au forfait.** Une rectification peut ne porter qu'une consommation, sans index. Elle sort de `flux_r15` avec des index vides.
 - `nature_index` : *AUTO-RELEVE* est ramené à « estimé » par prudence, alors que le guide le traite comme un index réel pour *Nature_Consommation*.
 - **Autoconsommation collective.** *Autoconsommation_Collective* = 0 signifie « participant **consommateur** », pas « hors opération » : c'est l'absence de la balise qui signifie la non-participation. Les classes 3 et 4 sont des **énergies** par période de relevé, pas des index, malgré le préfixe `ea_autoproduite_` / `ea_alloproduite_` suivi de « index » dans les noms de colonnes. Elles sont calculées à partir des courbes de charge de l'opération.
@@ -50,7 +51,7 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 - *Classe_Mesure* 2 (consommation par cadran), absente des deux modèles : c'est pourtant le total à comparer à autoproduit + alloproduit.
 - Le relevé précédent : *Id_Releve_Precedent*, *Date_Releve_Precedent*, *Motif_Releve_Precedent*, *Nature_Index_Precedent*, *Valeur_Precedent*.
 - *Nature_Consommation* ; *Motif_Rectif* (les lignes *ANNULE* qui le portent sont écartées de `flux_r15`).
-- Les index de la grille fournisseur *Classe_Temporelle* quand la grille distributeur existe (elle n'est lue qu'en repli) ; *Id_Structure_Horosaisonniere*.
+- Les index de la grille fournisseur *Classe_Temporelle* ne sont dans `flux_r15` qu'en repli ; ils sont tous dans le mart `mesures_par_classe` (`cote = fournisseur`). *Id_Structure_Horosaisonniere* n'est pas extrait.
 - *Type_Client* (professionnel ou résidentiel, piste possible pour les catégories d'accise, à confirmer), *Niveau_Ouverture_Services*, *Num_Sequence*, *Origine_Evenement*, *Date_Theorique_Prochaine_Releve*, *Ref_Regroupement_Demandeur*.
 - Le détail compteur : *Num_Serie*, *Indicateur_Passage_A_Zero*, *Coefficient_Lecture*, *Rang_Cadran*.
 
@@ -107,7 +108,7 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 | **Obtention** | récurrent SFTP, **quotidien** par contrat GRD-F, regroupant les PRM ayant fait l'objet d'une facturation (cyclique ou liée à une intervention) dans la journée. Pour un PRM donné : **au moins une publication par mois**. Après une interruption de service, une archive est émise par journée manquée, donc plusieurs le même jour |
 | **Prérequis** | être fournisseur titulaire (contrat GRD-F) ; émis d'office (déduit du § 1, à confirmer) |
 | **Format** | XML + XSD, archive chiffrée *ENEDIS_R17_<destinataire>_<contrat>_<séquence>_<horodatage>.zip*, fichiers *…_XXXXX_YYYYY.xml* d'environ 100 Mo au plus ; séquence propre au contrat |
-| **Dans ElectriCore** | ingéré → `flux_r17` (#647), **hors** `releves` ; lecture par le loader `r17()` ou `GET /flux/r17`. Format long : une ligne par relevé × `type_mesure` × `classe_temporelle`, grille distributeur seule. Les zips entrent aussi dans `audit_sequences` |
+| **Dans ElectriCore** | ingéré → couche longue `int_r17__index_par_classe` → `flux_r17` (#647, #820), **hors** `releves` ; lecture par le loader `r17()` ou `GET /flux/r17`. Format long : une ligne par relevé × `type_mesure` × `classe_temporelle`, grille distributeur seule, avec `releve_id`, `cote` et `cadran` (ADR-0061). Les index d'énergie active entrent dans le mart `mesures_par_classe`. Les zips entrent aussi dans `audit_sequences` |
 
 **Contenu.**
 
@@ -128,8 +129,10 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 **Pièges.**
 
 - **Deux grilles.** Les classes des index (programmation du compteur) peuvent différer de celles des consommations (TURPE), et la grille fournisseur en ajoute une troisième. Le détail par couple compteur × tarif figure dans GUI.0256.
-- **Libellés de saison.** Le R17 parle de HPE/HCE (« été »), là où ElectriCore attend hpb/hcb. `flux_r17` garde les libellés Enedis tels quels dans `classe_temporelle` : la correspondance reste à faire (et à confirmer) avant tout branchement sur la chaîne C5.
-- **Unités mêlées.** Une même colonne `quantite` porte des kWh (EA), des kVArh (ER) ou des kW (PA) : toujours filtrer par `type_mesure` et lire `unite_mesure`.
+- **Libellés de saison.** Le R17 parle de HPE/HCE (« été »), là où ElectriCore attend hpb/hcb. `flux_r17` garde les libellés Enedis tels quels dans `classe_temporelle`, et donne le cadran dans `cadran` par le seed `correspondance_classe_cadran` (HPE → hpb, HCE → hcb, ADR-0061). Les classes sans cadran (*Pointe*, demi-saisons, *JA*…) gardent un `cadran` vide.
+- **Pas de calendrier.** Le R17 ne porte pas de code calendrier : `id_calendrier` est toujours vide, y compris dans `mesures_par_classe`.
+- **Annulation sans rectificatif.** Le mart écarte les lignes *ANNULE* et retient le *RECTIFICATIF* du même relevé (PDL + fin de période). Une annulation seule laisse l'*INITIAL* en place : le R17 n'a pas d'identifiant de relevé pour les relier.
+- **Unités mêlées.** Une même colonne `quantite` porte des kWh (EA), des kVArh (ER) ou des kW (PA) : toujours filtrer par `type_mesure` et lire `unite_mesure`. Le `cadran` n'a de sens que pour l'énergie active (EA).
 - **Index ou conso seuls.** L'index est optionnel au XSD : une ligne peut avoir `quantite` sans `index_precedent` / `index_nouveau`, ou l'inverse.
 - **Autoconsommation collective.** EAAUTO et EAALLO sont calculés à partir des courbes de charge et peuvent s'écarter de la différence d'index (§ 7.5). Les index fournisseur des PRM en autoconsommation collective sont annoncés « à partir de début 2025 » ; jusque-là, seule la grille distributeur était transmise (§ 3.1).
 - **Rectifications.** Elles réémettent l'original en *ANNULE*, en conservant ses motifs d'origine.
