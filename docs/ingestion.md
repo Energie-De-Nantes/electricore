@@ -45,8 +45,9 @@ Enedis livre des **classes temporelles** (liste ouverte : `HPH`, `HPE`, `INCONNU
 ElectriCore facture des **cadrans** (liste fermée de `core/models/cadrans.py`). Pour ne plus jeter
 en silence une classe inconnue au pivot, les index passent d'abord par une **couche longue par
 flux**, puis le large est un pivot de cette couche. En place pour le R151
-([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)) et le R64
-([#815](https://github.com/Energie-De-Nantes/electricore/issues/815)) ; R15, C15 et R67
+([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)), le R64
+([#815](https://github.com/Energie-De-Nantes/electricore/issues/815)) et le R15
+([#816](https://github.com/Energie-De-Nantes/electricore/issues/816)) ; C15 et R67
 suivront le même schéma.
 
 ```
@@ -73,9 +74,13 @@ stg_r151 ──▶ int_r151__index_par_classe (vue longue : 2 côtés, toutes le
   vides) ; ses valeurs restent dans le mart et le test `warn` les compte (spike #811 §2). Pas de
   mélange de classes entre livraisons. `HPE` / `HCE` (C1-C4) tombent sur hpb / hcb ; `P` reste
   sans cadran jusqu'au cadran pointe.
+- **Intermédiaire** `int_r15__index_par_classe` : même forme, côtés distributeur
+  (*Id_Calendrier_Distributeur*) et fournisseur (*Id_Calendrier*). Règles du flux : index seuls
+  (*Classe_Mesure* 1, *Sens_Mesure* 0), relevés annulés écartés (#753). Le choix de la grille
+  (distributeur d'abord, fournisseur en repli au niveau d'ouverture 0) reste au pivot `flux_r15`.
 - **Mart** `mesures_par_classe` : clé `(mesure_id, cote, id_calendrier, classe_temporelle)`, où
   `mesure_id` = `releve_id` pour un index ; chaque flux dédoublonne dans son propre bloc avant
-  l'union (R151 comme dans `releves`, R64 déjà par sa couche longue). Unicité gardée par `assert_mesures_par_classe_cle_unique`.
+  l'union (R151 et R15 comme dans `releves`, R64 déjà par sa couche longue). Unicité gardée par `assert_mesures_par_classe_cle_unique`.
 - **Signal** : le test `warn` `assert_mesures_par_classe_sans_cadran_distributeur` compte, côté
   distributeur, les valeurs sans cadran par (flux, calendrier, classe). Le côté fournisseur (liste
   ouverte par nature) et les relevés sans aucune valeur distributeur n'y entrent pas. Consulter :
