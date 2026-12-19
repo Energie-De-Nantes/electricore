@@ -36,7 +36,8 @@ def affaires_ouvertes(
     lf = jalons.lazy().filter((pl.col("statut") == "COURS") | pl.col("statut").is_null())
     if exclure_prestations:
         # is_in(...) renvoie null pour une prestation nulle → fill_null(False) garde la
-        # réclamation (prestation absente), seules les prestations exclues sont retirées.
+        # réclamation (prestation absente, typée `est_reclamation`, #762), seules les
+        # prestations exclues sont retirées.
         lf = lf.filter(~pl.col("prestation").is_in(exclure_prestations).fill_null(False))
 
     return (
@@ -46,6 +47,7 @@ def affaires_ouvertes(
             pl.col("origine").last(),
             pl.col("prestation").last(),
             pl.col("prestation_libelle").last(),
+            pl.col("est_reclamation").last(),
             pl.col("pdl").last(),
             pl.col("segment").last(),
             pl.col("affaire_etat").last().alias("dernier_etat"),

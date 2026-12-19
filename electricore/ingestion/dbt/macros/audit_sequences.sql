@@ -8,7 +8,10 @@
 --   nomenclature constatée sur les dépôts Enargia 2023→2026 :
 --   `ENEDIS_R17_<EIC destinataire>_<contrat>_NNNNN_<horodate>`) ; F15 = destinataire×
 --   contrat×DIR×type_facture×fréquence×type_client ; F12 = destinataire×contrat×DIR ;
---   C12 = contrat ; X12/X13 = destinataire×code_flux ; R151 = abonnement (compteur
+--   C12 = contrat ; X12/X13 = destinataire×code_flux — le segment `<num_contrat>` ajouté
+--   au nom par GUI.0322 v2.5.0 (07/05/2026) est optionnel et HORS clé (§5.1.1 : séquence
+--   propre au couple destinataire × flux ; pas de faux trou à la bascule, #762) ;
+--   R151 = abonnement (compteur
 --   INTER-zips, hors macro — la
 --   caller ingestion le traite dans sa propre CTE, cf. `models/marts/audit_sequences.sql`).
 --
@@ -52,10 +55,10 @@
              'cle': '\\1', 'seq': '\\2'},
     'C12':  {'pattern': '^[^_]+_C12_[^_]+_([^_]+)_([0-9]{5})_[0-9]+$',
              'cle': '\\1', 'seq': '\\2'},
-    'X12':  {'pattern': '^[^_]+_X12_([^_]+)_([0-9]{5})_[0-9]+$',
-             'cle': '\\1', 'seq': '\\2'},
-    'X13':  {'pattern': '^[^_]+_X13_([^_]+)_([0-9]{5})_[0-9]+$',
-             'cle': '\\1', 'seq': '\\2'},
+    'X12':  {'pattern': '^[^_]+_X12_([^_]+)(_[^_]+)?_([0-9]{5})_[0-9]+$',
+             'cle': '\\1', 'seq': '\\3'},
+    'X13':  {'pattern': '^[^_]+_X13_([^_]+)(_[^_]+)?_([0-9]{5})_[0-9]+$',
+             'cle': '\\1', 'seq': '\\3'},
 } -%}
 
 with brut as (

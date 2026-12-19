@@ -316,6 +316,24 @@ def test_x13_derive_du_nom_de_zip(tmp_path):
     assert any(cle is not None and cle.startswith("X13|") for cle in cles_x13)
 
 
+def test_x12_nommage_v2_5_0_reconnu_sans_faux_trou(tmp_path):
+    """GUI.0322 v2.5.0 (07/05/2026) insère le numéro de contrat dans le nom d'archive
+    (`ENEDIS_X12_<EIC>_<num_contrat>_<num_seq>_<horodate>`). Ces noms sont reconnus, et la
+    séquence reste propre au couple destinataire × flux (§5.1.1) : la bascule de nommage
+    au milieu d'une séquence ne crée ni faux trou ni nouvelle clé (#762)."""
+    docs = [
+        _doc("raw_affaires", "x12_1.xml", "ENEDIS_X12_17X000001117366M_00041_20260505091056.zip"),
+        _doc("raw_affaires", "x12_2.xml", "ENEDIS_X12_17X000001117366M_00042_20260506091056.zip"),
+        _doc("raw_affaires", "x12_3.xml", "ENEDIS_X12_17X000001117366M_GRD-F139_00043_20260507091056.zip"),
+        _doc("raw_affaires", "x12_4.xml", "ENEDIS_X12_17X000001117366M_GRD-F139_00044_20260508091056.zip"),
+    ]
+    lignes = _construire_audit(tmp_path, {"raw_affaires": docs})
+    x12 = [ligne for ligne in lignes if ligne["flux"] == "X12"]
+    assert [ligne["type_anomalie"] for ligne in x12] == ["queue_inverifiable"]
+    assert x12[0]["cle_sequence"] == "X12|17X000001117366M"
+    assert x12[0]["seq_ou_plage"] == "00044"
+
+
 def test_data_test_severity_warn_zero_anomalie_sur_landing_partiel(tmp_path):
     """Le data test `aucune_anomalie` tourne en `warn` : sur un landing avec un trou franc,
     `dbt build` reste GLOBALEMENT réussi (warning, pas d'échec) — c'est l'invariant du

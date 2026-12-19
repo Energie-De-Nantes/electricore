@@ -29,9 +29,9 @@ def client():
 
 def _jalons() -> pl.DataFrame:
     """Jalons bruts (grain flux_affaires) : une affaire CFN en cours, une AME en cours,
-    une CFN terminée."""
+    une CFN terminée, une réclamation en cours (prestation absente, #762)."""
 
-    def row(aid, num, etat, statut, prestation):
+    def row(aid, num, etat, statut, prestation, est_reclamation=False):
         return {
             "affaire_id": aid,
             "origine": "initiee",
@@ -45,6 +45,7 @@ def _jalons() -> pl.DataFrame:
             "jalon_date_heure": datetime(2024, 11, 20 + num, 9, tzinfo=PARIS),
             "affaire_etat": etat,
             "affaire_etat_libelle": etat,
+            "est_reclamation": est_reclamation,
         }
 
     return pl.DataFrame(
@@ -53,6 +54,7 @@ def _jalons() -> pl.DataFrame:
             row("CFN1", 2, "INPL", "COURS", "CFN"),
             row("AME1", 1, "DMTR", "COURS", "AME"),
             row("OLD1", 1, "CPRE", "TERMN", "MES"),
+            row("REC1", 1, "DMTR", "COURS", None, est_reclamation=True),
         ]
     )
 
@@ -65,8 +67,9 @@ def test_perimetre_affaires_liste_les_non_soldees_hors_ame(client, monkeypatch):
 
     assert response.status_code == 200
     affaires = response.json()["affaires"]
-    assert [a["affaire_id"] for a in affaires] == ["CFN1"]  # AME exclu, TERMN exclu
-    (cfn,) = affaires
+    ids = sorted(a["affaire_id"] for a in affaires)
+    assert ids == ["CFN1", "REC1"]  # AME exclu, TERMN exclu
+    cfn = next(a for a in affaires if a["affaire_id"] == "CFN1")
     assert cfn["dernier_etat"] == "INPL"
     assert isinstance(cfn["anciennete_jours"], int)
 
@@ -79,7 +82,21 @@ def test_perimetre_affaires_inclure_ame(client, monkeypatch):
 
     assert response.status_code == 200
     ids = {a["affaire_id"] for a in response.json()["affaires"]}
-    assert ids == {"CFN1", "AME1"}
+    assert ids == {"CFN1", "AME1", "REC1"}
+
+
+def test_perimetre_affaires_expose_les_reclamations(client, monkeypatch):
+    """Une réclamation (prestation absente) ressort avec `est_reclamation: true` (#762),
+    champ que le bot lit pour l'étiqueter."""
+    monkeypatch.setattr("electricore.api.routers.affaires._load_affaires_df", lambda **kw: _jalons())
+
+    response = client.get("/perimetre/affaires")
+
+    assert response.status_code == 200
+    par_id = {a["affaire_id"]: a for a in response.json()["affaires"]}
+    assert par_id["REC1"]["est_reclamation"] is True
+    assert par_id["REC1"]["prestation"] is None
+    assert par_id["CFN1"]["est_reclamation"] is False
 
 
 def test_perimetre_affaires_exige_la_cle_api():

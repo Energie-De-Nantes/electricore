@@ -78,7 +78,7 @@ def test_affaires_charge_attributs_et_instant_tzaware(base_affaires):
     df = affaires(database_path=base_affaires).collect()
 
     assert df.schema["jalon_date_heure"] == pl.Datetime("us", "Europe/Paris")
-    assert df.height == 8  # 4 + 1 + 2 + 1 jalons des 4 affaires de la fixture
+    assert df.height == 9  # 4 + 1 + 2 + 1 + 1 jalons des 5 affaires de la fixture
     assert df["origine"].unique().to_list() == ["initiee"]
     # L'état CPNR (porté par l'attribut affaireEtat/@code) est bien remonté.
     assert "CPNR" in df["affaire_etat"].to_list()
@@ -95,7 +95,10 @@ def test_affaires_ouvertes_bout_en_bout(base_affaires):
     df = affaires(database_path=base_affaires).collect()
     vue = affaires_ouvertes(df, maintenant=datetime(2024, 11, 25, 9, tzinfo=PARIS))
 
-    # AFF0000004 = CFN COURS (statut attribut-seul) ; AFF0000002 = AME COURS, exclue par défaut.
-    assert vue["affaire_id"].to_list() == ["AFF0000004"]
-    assert vue["dernier_etat"].to_list() == ["DMTR"]
-    assert vue["prestation"].to_list() == ["CFN"]
+    # AFF0000004 = CFN COURS (statut attribut-seul) ; AFF0000002 = AME COURS, exclue par défaut ;
+    # AFF0000005 = réclamation COURS (sans bloc demande) : gardée, typée explicitement (#762).
+    vue = vue.sort("affaire_id")
+    assert vue["affaire_id"].to_list() == ["AFF0000004", "AFF0000005"]
+    assert vue["dernier_etat"].to_list() == ["DMTR", "ENCO"]
+    assert vue["prestation"].to_list() == ["CFN", None]
+    assert vue["est_reclamation"].to_list() == [False, True]

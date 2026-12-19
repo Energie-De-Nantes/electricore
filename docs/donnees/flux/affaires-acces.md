@@ -15,7 +15,7 @@ Le suivi des demandes faites à Enedis, les API REST en préparation, et ce qu'i
 | **Obtention** | récurrent SFTP, quotidien, par contrat GRD-F ; un flux « sans affaires » est émis les jours sans mouvement (§1) |
 | **Prérequis** | contrat GRD-F ; couvre les PRM au périmètre **et** les PRM entrants ou sortants (§1) ; aucune souscription dédiée citée par le guide (à confirmer) |
 | **Format** | XML + XSD, UTF-8 ; ZIP de 1 à 20 XML de 1 000 affaires au plus ; *ENEDIS_<X12\|X13>_<EIC>_<num_contrat>_<num_seq>_<horodatage>.zip*, fichiers *…_XXXXX_YYYYY.xml* (§5.1) ; chiffré AES comme tout flux SFTP |
-| **Dans ElectriCore** | ingéré → `flux_affaires` (grain jalon, colonne `origine` initiee/recue) → `affaires_ouvertes` ; exposé par `GET /perimetre/affaires` (bot `/perimetre affaires`) et `POST /facturation/rsc` |
+| **Dans ElectriCore** | ingéré → `flux_affaires` (grain jalon, colonnes `origine` initiee/recue et `est_reclamation`) → `affaires_ouvertes` ; exposé par `GET /perimetre/affaires` (bot `/perimetre affaires`) et `POST /facturation/rsc` |
 
 **Contenu.**
 
@@ -65,10 +65,14 @@ Le suivi des demandes faites à Enedis, les API REST en préparation, et ce qu'i
 - Les **réclamations** (M009) passent aussi par X12/X13, mais sans bloc *demande*. Depuis SGE 7.1.5,
   seules leurs données générales sont transmises (§4.2, note 1). Résultat : `prestation` est vide et les
   états sont ceux des réclamations (CRAP, ENCO, CCIN), comme constaté sur le corpus EDN.
+  `flux_affaires` les type avec `est_reclamation` (vrai quand le bloc *demande* manque).
+  `affaires_ouvertes` les garde et transmet la colonne ; le bot les affiche « Réclamation » (#762).
 - La v2.5.0 (07/05/2026) ajoute *num_contrat* au nom d'archive et agrège les flux par contrat. Le motif
   d'ingestion `*_X1[23]_*` reste compatible et écarte bien X14/X15. Le numéro de séquence reste
-  propre au couple destinataire × flux selon §5.1.1 : à vérifier sur les archives postérieures à mai
-  2026.
+  propre au couple destinataire × flux selon §5.1.1. `audit_sequences` accepte les deux nommages et
+  laisse *num_contrat* hors de la clé : pas de faux trou à la bascule (#762). Avant ce correctif, les
+  archives v2.5.0 sortaient en `nom_non_reconnu`, sans contrôle de séquence. Continuité réelle à la
+  bascule de mai 2026 (à confirmer).
 - X13 est presque vide en C5 (quelques dizaines d'affaires par an).
 
 **Non extrait aujourd'hui** (brut conservé dans `raw_affaires`) :
