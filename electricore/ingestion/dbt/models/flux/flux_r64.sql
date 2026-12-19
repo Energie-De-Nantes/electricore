@@ -4,7 +4,7 @@
 -- - métadonnées (étape, contexte, grandeur, unité) du PREMIER couple
 --   contexte/grandeur valide (grandeurMetier=CONS, grandeurPhysique=EA) ;
 -- - points collectés sur TOUS les couples valides, calendriers distributeur
---   uniquement, classes SANS idClasseTemporelle ignorées, points iv=0 ;
+--   uniquement, classes SANS idClasseTemporelle ignorées, points iv=0 ou iv null ;
 -- - pivot par (mesure, date) — pas par PDL (grain occurrence, cf. C15/R15).
 --
 -- Accès JSON tolérant + extraction en colonnes nommées AVANT tout filtre
@@ -111,6 +111,8 @@ points as (
 
 -- Filtres legacy, appliqués sur colonnes nommées (anti-pushdown) :
 -- grandeur CONS/EA, calendrier distributeur, classe identifiée, point valide (iv=0).
+-- iv (indice de vraisemblance) n'est valorisé que pour l'énergie active Linky (guide R6X
+-- GUI.0503) : null sur les C1-C4 → point gardé (#760). iv ≠ 0 = index Linky douteux, écarté.
 points_valides as (
     select
         mesure_id,
@@ -126,7 +128,7 @@ points_valides as (
           or libelle_calendrier like '%distributeur%'
       )
       and id_classe is not null
-      and iv = '0'
+      and coalesce(iv, '0') = '0'
       and date_point is not null
       and valeur_point is not null
 ),
