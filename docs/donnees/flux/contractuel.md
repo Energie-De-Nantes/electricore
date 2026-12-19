@@ -40,6 +40,7 @@ Ce que les flux contractuels décrivent du point et de son contrat, et ce qu'Ele
 - Plusieurs affaires terminées le même jour : le point revient autant de fois. Plusieurs opérations dans une même affaire : un seul événement, choisi par prépondérance (CONTRAT l'emporte sur TECHNIQUE ; MES et CFNE l'emportent sur MCT, §2.2). Le détail reste dans *Operation*.
 - Passage d'un compteur non communicant à communicant : deux événements successifs, *CMAT* (activation du calendrier distributeur, le point reste au niveau 0) puis *MDPRM* (niveau cible). *Date_Changement_Niveau_Ouverture_Services* n'a pas été initialisée à la migration Ginko.
 - Index au niveau 0 : le bloc *Classe_Temporelle_Distributeur* est absent (sauf activation de la grille distributeur), seul le calendrier fournisseur peut porter des index. Liste des classes fournisseur non exhaustive (Tempo, EJP, classes propres au fournisseur).
+- Deux calendriers, deux compteurs : sur un Linky communicant, l'index BASE fournisseur diffère de l'index BASE distributeur. `flux_c15` les sort dans des colonnes distinctes (#755) : `avant_index_<cadran>_kwh` pour le distributeur, `avant_index_fournisseur_<cadran>_kwh` pour le fournisseur (idem `apres_`), plus `avant_famille_cadrans_fournisseur` (`base`, `hp_hc`, `4_cadrans`, vide sinon). Seuls les premiers entrent dans `releves` : un point au niveau 0 n'y a toujours pas de borne C15. Les y verser reste une décision de facturation ouverte (ADR-0029).
 - *Num_Sequence* est le rang de la situation contractuelle, sans rapport avec le numéro de séquence du nom d'archive. Ce dernier est continu par couple (contrat, DIR).
 - Saison basse annoncée « du 1er avril au 30 octobre » au §3.2.3.3.1.3 : coquille probable pour le 31 octobre (à confirmer).
 
@@ -50,7 +51,7 @@ Ce que les flux contractuels décrivent du point et de son contrat, et ce qu'Ele
 - Structure tarifaire : *Plages_Heures_Creuses* (saison haute et basse), *Contexte*, *Forfait*, *Unite_Puissance_Souscrite*, groupe de période mobile ; les calendriers de la structure tarifaire (seuls ceux des relevés sont extraits).
 - Point : dernières augmentation et diminution de puissance, jour fixe, périodicité et rang de relève, première pose et refus de pose Linky, télé-opérabilité, autoproducteur, autoconsommation collective, hébergeur / décomptant, *Id_PRM_Rattache* ; *Adresse_Installation* ; *Alimentation* (état, coupure, limitation) ; disjoncteur et détails du compteur.
 - Événement : *Origine_Evenement* (soutirage ou injection), *Ref_Regroupement_Demandeur*, bloc *Operation*.
-- Relevés : les index du calendrier fournisseur (*Classe_Temporelle*). Seuls les index du calendrier distributeur sont pivotés, si bien qu'un point au niveau 0 peut ressortir sans index avant/après alors que le brut en porte (à confirmer sur données réelles). Ni *Id_Structure_Horosaisonniere*, ni *Coefficient_Lecture*, ni *Indicateur_Passage_A_Zero*.
+- Relevés : les classes du calendrier fournisseur (*Classe_Temporelle*) hors cadrans canoniques — Tempo, EJP, semaine / week-end, classes propres au fournisseur ; seules BASE, HP/HC et les 4 cadrans sont pivotées (#755, à confirmer sur données réelles). Ni *Id_Structure_Horosaisonniere*, ni *Coefficient_Lecture*, ni *Indicateur_Passage_A_Zero*.
 
 ## C12 — Description contractuelle des points C2-C4
 
