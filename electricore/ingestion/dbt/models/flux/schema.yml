@@ -71,6 +71,20 @@ models:
           ou si sa structure n'est ni l'une ni l'autre.
       - name: code_postal
         description: Code postal de l'installation, seul champ d'adresse extrait (#783).
+      - name: id_plage_hc_saison_haute
+        description: >
+          Identifiant de la plage heures creuses de saison haute (novembre → mars, #756),
+          valeurs en annexe §5.5.3 du guide C15. C15 ≥ v5.1.1 : plage `Periode = SAISON_HAUTE` ;
+          avant, la plage unique non saisonnalisée (valable toute l'année). Vide si le C15 n'en
+          porte pas (ni HP/HC distributeur, ni HC fournisseur calquées sur le distributeur).
+      - name: libelle_plage_hc_saison_haute
+        description: Libellé horaire de la plage HC de saison haute, ex. `HC (1H00-6H00;12H30-15H30)` (#756).
+      - name: id_plage_hc_saison_basse
+        description: >
+          Identifiant de la plage heures creuses de saison basse (avril → octobre, #756),
+          mêmes règles que `id_plage_hc_saison_haute` (`Periode = SAISON_BASSE`).
+      - name: libelle_plage_hc_saison_basse
+        description: Libellé horaire de la plage HC de saison basse (#756).
 
   - name: flux_r15
     description: >

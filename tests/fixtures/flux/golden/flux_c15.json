@@ -31,6 +31,10 @@
     "apres_date_releve": "2024-10-04T00:02:00+02:00",
     "apres_nature_index": "REEL",
     "apres_id_calendrier_distributeur": "DI000003",
-    "apres_id_calendrier_fournisseur": "FC022034"
+    "apres_id_calendrier_fournisseur": "FC022034",
+    "id_plage_hc_saison_haute": "603",
+    "libelle_plage_hc_saison_haute": "HC (21H02-5H02)",
+    "id_plage_hc_saison_basse": "603",
+    "libelle_plage_hc_saison_basse": "HC (21H02-5H02)"
   }
 ]

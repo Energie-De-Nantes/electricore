@@ -41,7 +41,7 @@ Seulement à partir de l'entrée au périmètre, sans rattrapage d'historique.
 
 | Flux | Contenu | Guide | Dans ElectriCore |
 |---|---|---|---|
-| C15 | Événements contractuels C5, index avant/après | GUI.0300 | `flux_c15` → `releves`, `spine_contrat` |
+| C15 | Événements contractuels C5, index avant/après, plages HC par saison | GUI.0300 | `flux_c15` → `releves`, `spine_contrat` |
 | C12 | Description contractuelle C2-C4 | GUI.0129 | `flux_c12` |
 | R15 | Index et consommations C5 à chaque relevé | GUI.0292 | `flux_r15`, `flux_r15_acc` (hors `releves`) |
 | R151 | Index quotidiens C5 communicants (abonnement F305, consentement) | GUI.0317 | `flux_r151` → `releves` |
