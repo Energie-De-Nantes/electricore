@@ -80,7 +80,10 @@ def base(tmp_path_factory):
             [
                 "build",
                 "--select",
-                "+mesures_par_classe",
+                # Sans raw_r64 (optionnel) : le mart SANS `+`, comme le runner, ancêtres tirés à part.
+                "+int_r15__index_par_classe",
+                "+int_r151__index_par_classe",
+                "mesures_par_classe",
                 "+flux_r15",
                 "--store-failures",
                 "--project-dir",
