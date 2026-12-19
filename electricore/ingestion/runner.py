@@ -287,8 +287,9 @@ def construire_dbt(db_path: Path) -> bool:
     # Les mesures par classe temporelle (mart, ADR-0061) réunissent les couches longues par
     # flux : descendant des couches longues, pas d'un `flux_*` → ajouté dès que raw_r151
     # est landé. SANS `+` : ses ancêtres présents (couches longues, seed) sont déjà tirés
-    # par les `+flux_*`, et un `+` bâtirait `stg_r64`/`stg_r15` sur une table brute absente
-    # (R64 et R15 optionnels, unionés par le mart seulement s'ils existent, #815/#816).
+    # par les `+flux_*`, et un `+` bâtirait `stg_r64`/`stg_r15`/`stg_c15` sur une table
+    # brute absente (R64, R15 et C15 optionnels, unionés par le mart seulement s'ils
+    # existent, #815/#816/#817).
     if "raw_r151" in presentes:
         selection.append("mesures_par_classe")
     # L'audit de séquences (mart, #645/PRD #644) union TOUTES les tables brutes portant

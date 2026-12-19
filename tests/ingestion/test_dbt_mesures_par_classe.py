@@ -61,7 +61,7 @@ def mart(tmp_path, monkeypatch):
         [
             "build",
             "--select",
-            # Sans raw_r64 ni raw_r15 (flux optionnels, #815/#816) : on sélectionne le mart
+            # Sans raw_r64, raw_r15 ni raw_c15 (flux optionnels, #815/#816/#817) : on sélectionne le mart
             # SANS `+`, comme le runner, ses ancêtres R151 étant tirés à part. Le mart se
             # construit avec le seul R151.
             "+int_r151__index_par_classe",

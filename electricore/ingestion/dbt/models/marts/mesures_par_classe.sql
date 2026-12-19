@@ -1,6 +1,7 @@
 -- Mesures par classe temporelle (ADR-0061, #813) : réunit les couches longues par flux,
 -- une ligne par (mesure × côté × calendrier × classe), avec son cadran éventuel et sa
--- grandeur (index ; énergie à venir avec le R67). R151, R64 (#815) et R15 (#816) pour l'instant.
+-- grandeur (index ; énergie à venir avec le R67). R151, R64 (#815), R15 (#816) et C15
+-- (#817) pour l'instant.
 --
 -- Clé : `mesure_id` (identité de relevé ADR-0028 pour les index) + côté + calendrier +
 -- classe, unique (test singulier assert_mesures_par_classe_cle_unique). Chaque flux
@@ -21,6 +22,11 @@
 {%- set src_r15 = source('flux_raw', 'raw_r15') %}
 {%- set r15_present = execute and adapter.get_relation(
         database=src_r15.database, schema=src_r15.schema, identifier=src_r15.identifier) is not none %}
+-- C15 : même motif optionnel que le R64 (#817).
+{%- set int_c15 = ref('int_c15__index_par_classe') %}
+{%- set src_c15 = source('flux_raw', 'raw_c15') %}
+{%- set c15_present = execute and adapter.get_relation(
+        database=src_c15.database, schema=src_c15.schema, identifier=src_c15.identifier) is not none %}
 
 -- R151 : une re-livraison est dédoublonnée comme dans `releves` (la livraison la plus
 -- récente par relevé).
@@ -83,6 +89,31 @@ r15 as (
     qualify dense_rank() over (partition by releve_id order by occurrence_id desc) = 1
 )
 {%- endif %}
+{%- if c15_present %},
+
+-- C15 (#817) : renvois déjà écartés dans la couche longue (première publication, même
+-- prédicat que `flux_c15`). Reste deux événements distincts d'un même PDL au même instant,
+-- qui partagent l'identité de relevé : on garde une seule occurrence, départagée de façon
+-- déterministe par occurrence_id (ordre de nom de fichier) ; `releves` n'a pas
+-- d'occurrence_id C15, les deux peuvent donc retenir des occurrences différentes.
+c15 as (
+    select
+        'C15'       as flux,
+        releve_id   as mesure_id,
+        occurrence_id,
+        pdl,
+        date_releve,
+        grandeur,
+        cote,
+        id_calendrier,
+        classe_temporelle,
+        cadran,
+        unite,
+        valeur
+    from {{ int_c15 }}
+    qualify dense_rank() over (partition by releve_id order by occurrence_id) = 1
+)
+{%- endif %}
 
 select * from r151
 {%- if r64_present %}
@@ -92,4 +123,8 @@ select * from r64
 {%- if r15_present %}
 union all
 select * from r15
+{%- endif %}
+{%- if c15_present %}
+union all
+select * from c15
 {%- endif %}

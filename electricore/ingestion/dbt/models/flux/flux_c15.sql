@@ -5,7 +5,8 @@
 -- (data_fields) devient des chemins JSON, l'axe parent XPath `../Code_Qualification`
 -- du DSL disparaît (après unnest, les champs du Donnees_Releve parent sont en scope,
 -- la condition devient un WHERE), le pivot des cadrans devient une agrégation
--- conditionnelle sur le domaine fermé des cadrans (core/models/cadrans.py).
+-- conditionnelle sur le domaine fermé des cadrans (core/models/cadrans.py), depuis la
+-- couche longue `int_c15__index_par_classe` (ADR-0061, #817).
 --
 -- Accès JSON tolérant (pas de cast struct géant) car le document C15 est profond.
 -- `xml_vers_dict` rend tout conteneur tableau (« conteneur = liste ») → chaque
@@ -64,24 +65,13 @@ with flat as (
     from {{ ref('stg_c15') }}
 ),
 
--- Unnest des relevés en deux étages, chacun dans son CTE : isole le double unnest
--- latéral du WHERE aval. Sans cette césure, l'optimiseur DuckDB pousse le prédicat
--- JSON sous l'unnest et le caste contre la mauvaise valeur (objet pré-unnest).
+-- Unnest des relevés dans son propre CTE (isole l'unnest latéral, cf. la couche longue).
 donnees as (
     select
         prm_id,
         t1.donnee
     from {{ ref('stg_c15') }},
         unnest(cast(prm -> '$.Evenement_Declencheur[0].Releves[0].Donnees_Releve' as json[])) as t1(donnee)
-),
-
-classes as (
-    select
-        prm_id,
-        donnee,
-        t2.classe
-    from donnees,
-        unnest(cast(donnee -> '$.Classe_Temporelle_Distributeur' as json[])) as t2(classe)
 ),
 
 -- Formule tarifaire fournisseur d'un calendrier fournisseur (#783, ADR-0059), lue sur les classes que
@@ -108,39 +98,24 @@ formules_fournisseur as (
     group by id_calendrier_situation
 ),
 
--- Extraction en colonnes VARCHAR nommées AVANT tout filtre/cast : le prédicat ne
--- peut plus se faufiler dans l'unnest.
-extrait as (
-    select
-        prm_id,
-        donnee ->> '$.Code_Qualification'          as code_qualif,
-        classe ->> '$.Classe_Mesure'               as classe_mesure,
-        classe ->> '$.Sens_Mesure'                 as sens_mesure,
-        lower(classe ->> '$.Id_Classe_Temporelle') as cadran,
-        classe ->> '$.Valeur'                      as valeur,
-        donnee ->> '$.Date_Releve'                 as date_releve,
-        donnee ->> '$.Nature_Index'                as nature_index,
-        donnee ->> '$.Id_Calendrier_Distributeur'  as id_calendrier_distributeur,
-        donnee ->> '$.Id_Calendrier'               as id_calendrier_fournisseur
-    from classes
-),
-
+-- Relevés avant/après : pivot large du côté distributeur de la couche longue
+-- `int_c15__index_par_classe` (ADR-0061, #817), sur les cadrans (core/models/cadrans.py).
+-- Les filtres du flux (Code_Qualification 1/2, Classe_Mesure 1, Sens_Mesure 0) et la
+-- correspondance classe → cadran vivent dans la couche longue. Une classe sans cadran ne
+-- tombe dans aucune colonne ; la grille fournisseur (points au niveau 0, #755) est servie
+-- par le mart `mesures_par_classe`, sans colonnes larges dédiées.
 releves as (
     select
-        prm_id,
-        case when code_qualif = '1' then 'avant_' else 'apres_' end as prefixe,
+        occurrence_id                                       as prm_id,
+        case when ordre_index then 'apres_' else 'avant_' end as prefixe,
         cadran,
-        cast(valeur as bigint)           as valeur,
-        cast(date_releve as timestamptz) as date_releve,
+        valeur,
+        date_releve,
         nature_index,
         id_calendrier_distributeur,
         id_calendrier_fournisseur
-    -- Code_Qualification : 1 = relevé avant événement, 2 = après. Classe_Mesure = 1
-    -- (énergie) et Sens_Mesure = 0 (soutirage) écartent injection et autres mesures.
-    from extrait
-    where code_qualif in ('1', '2')
-      and classe_mesure = '1'
-      and sens_mesure = '0'
+    from {{ ref('int_c15__index_par_classe') }}
+    where cote = 'distributeur'
 ),
 
 releves_agg as (
@@ -171,12 +146,7 @@ select
 from flat
 left join releves_agg using (prm_id)
 left join formules_fournisseur using (id_calendrier_situation)
--- Renvoi d'événement C15 (glossaire ingestion, #740) : Enedis ré-émet parfois un
--- événement déjà publié avec la situation *au moment de l'extraction* (MES renvoyée
--- « RESILIE »). Ce n'est pas une correction → la PREMIÈRE publication fait foi, à
--- l'inverse de `flux_affaires`/R64 (la plus récente gagne). file_name départage à
--- égalité de date de publication (déterminisme). Le brut conserve les renvois.
-qualify row_number() over (
-    partition by pdl, ref_situation_contractuelle, date_evenement, evenement_declencheur
-    order by modification_date asc, file_name asc
-) = 1
+-- Renvoi d'événement C15 (#740) : la première publication fait foi. Prédicat partagé avec
+-- la couche longue (macro `c15_premiere_publication`) : le long et le large écartent les
+-- mêmes renvois.
+qualify {{ c15_premiere_publication() }}
