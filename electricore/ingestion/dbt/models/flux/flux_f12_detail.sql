@@ -1,9 +1,15 @@
 -- Linéarisation F12 : une ligne par Element_Valorise (détail valorisé distributeur).
 --
 -- Éclatement Sous_Lot → Element_Valorise. Les champs du Sous_Lot parent (PDL, tarif,
--- puissance pondérée…) sont en scope après unnest. Les valeurs d'acheminement vivent
--- sous Element_Valorise.Acheminement[0]. taux_tva reste VARCHAR (« 20.000 », code) ;
--- les quantités/prix/montants sont typés.
+-- puissance pondérée…) sont en scope après unnest. Chaque Element_Valorise porte UNE
+-- seule des quatre classes (choice XSD, GUI.0124 § 5.2.2.6) : Acheminement, Prestations,
+-- Option, Frais_Divers — toutes ont Quantite / Unite_Quantite / Prix_Unitaire / Montant_HT,
+-- lus par coalesce sur la classe présente (`classe_ev`, #759). Dates propres aux classes :
+-- Prestations = date_effet / date_envoi / num_dossier (affaire SGE), pas de période ;
+-- Option = date_souscription en plus de date_debut / date_fin.
+-- Signe : montant_ht et prix_unitaire sont DÉJÀ signés dans le flux (crédit Z → négatif,
+-- somme des montants = Sous_Total) ; ne pas réappliquer code_debit_credit.
+-- taux_tva reste VARCHAR (« 20.000 », code) ; les quantités/prix/montants sont typés.
 
 with sl as (
     select flux, num_facture, date_facture, s.v as sl
@@ -15,6 +21,24 @@ ev as (
     select flux, num_facture, date_facture, sl, e.v as ev
     from sl,
         unnest(cast(sl -> '$.Element_Valorise' as json[])) as e(v)
+),
+
+cl as (
+    select
+        *,
+        case
+            when (ev -> '$.Acheminement') is not null then 'Acheminement'
+            when (ev -> '$.Prestations') is not null then 'Prestations'
+            when (ev -> '$.Option') is not null then 'Option'
+            when (ev -> '$.Frais_Divers') is not null then 'Frais_Divers'
+        end as classe_ev,
+        coalesce(
+            ev -> '$.Acheminement[0]',
+            ev -> '$.Prestations[0]',
+            ev -> '$.Option[0]',
+            ev -> '$.Frais_Divers[0]'
+        ) as cl
+    from ev
 )
 
 select
@@ -33,13 +57,18 @@ select
     ev ->> '$.CSPE_Applicable'                  as cspe_applicable,
     ev ->> '$.Taux_TVA_Applicable'              as taux_tva_applicable,
     ev ->> '$.Code_Debit_Credit'                as code_debit_credit,
-    cast(ev ->> '$.Acheminement[0].Date_Debut' as date) as date_debut,
-    cast(ev ->> '$.Acheminement[0].Date_Fin' as date)   as date_fin,
-    ev ->> '$.Acheminement[0].Unite_Quantite'  as unite,
-    cast(ev ->> '$.Acheminement[0].Quantite' as double)      as quantite,
-    cast(ev ->> '$.Acheminement[0].Prix_Unitaire' as double) as prix_unitaire,
-    cast(ev ->> '$.Acheminement[0].Montant_HT' as double)    as montant_ht,
+    classe_ev,
+    cast(cl ->> '$.Date_Debut' as date)         as date_debut,
+    cast(cl ->> '$.Date_Fin' as date)           as date_fin,
+    cast(cl ->> '$.Date_Effet' as date)         as date_effet,
+    cast(cl ->> '$.Date_Envoi' as date)         as date_envoi,
+    cast(cl ->> '$.Date_Souscription' as date)  as date_souscription,
+    cl ->> '$.Num_Dossier'                      as num_dossier,
+    cl ->> '$.Unite_Quantite'                   as unite,
+    cast(cl ->> '$.Quantite' as double)         as quantite,
+    cast(cl ->> '$.Prix_Unitaire' as double)    as prix_unitaire,
+    cast(cl ->> '$.Montant_HT' as double)       as montant_ht,
     flux,
     num_facture,
     date_facture
-from ev
+from cl

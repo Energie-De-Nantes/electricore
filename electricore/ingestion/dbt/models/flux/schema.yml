@@ -132,8 +132,9 @@ models:
 
   - name: flux_f12_detail
     description: >
-      Détail valorisé F12 (facturation distributeur) : une ligne par Element_Valorise.
-      Parité golden.
+      Détail valorisé F12 (facturation distributeur) : une ligne par Element_Valorise,
+      quelle que soit sa classe (acheminement, prestation, option, frais divers). Parité
+      golden.
     columns:
       - name: pdl
         description: Point de livraison (14 chiffres).
@@ -141,6 +142,17 @@ models:
       - name: id_ev
         description: Identifiant de l'élément de valorisation.
         data_tests: [not_null]
+      - name: classe_ev
+        description: >
+          Classe de l'élément (choice XSD, une seule par élément) : Acheminement,
+          Prestations, Option, Frais_Divers. Quantité, prix et montant sont lus dans
+          la classe présente.
+        data_tests: [not_null]
+      - name: montant_ht
+        description: >
+          Montant HT déjà signé par Enedis : un crédit (code_debit_credit Z) arrive
+          négatif ; la somme des montants d'un sous-lot égale son Sous_Total. Ne pas
+          réappliquer le code débit/crédit.
 
   - name: flux_f15_detail
     description: >
