@@ -85,3 +85,30 @@ def test_nom_valide_200_avec_metadonnees(client, base_flux):
     payload = response.json()
     assert payload["table"] == "flux_c15"
     assert payload["count"] == 1
+
+
+def test_info_expose_premiere_et_derniere_date_metier(client, base_flux):
+    """#763 : `/info` borne l'historique des deux côtés (min et max de la date métier)."""
+    conn = duckdb.connect(str(base_flux))
+    conn.execute("INSERT INTO flux_enedis.flux_c15 VALUES ('pdl2', '2023-01-02 00:00:00')")
+    conn.close()
+
+    payload = client.get("/flux/c15/info").json()
+
+    assert payload["premiere_date"] == "2023-01-02"
+    assert payload["derniere_date"] == "2026-06-01"
+
+
+def test_releves_info_expose_premiere_date(client, base_flux):
+    """#763 : `/releves/info` (mart sans préfixe) expose aussi la première `date_releve`."""
+    conn = duckdb.connect(str(base_flux))
+    conn.execute("CREATE TABLE flux_enedis.releves (pdl VARCHAR, date_releve TIMESTAMP)")
+    conn.execute(
+        "INSERT INTO flux_enedis.releves VALUES ('pdl1', '2024-03-01 00:00:00'), ('pdl1', '2025-02-01 00:00:00')"
+    )
+    conn.close()
+
+    payload = client.get("/releves/info").json()
+
+    assert payload["premiere_date"] == "2024-03-01"
+    assert payload["derniere_date"] == "2025-02-01"
