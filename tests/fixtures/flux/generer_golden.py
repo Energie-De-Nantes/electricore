@@ -47,6 +47,8 @@ CAS_GOLDEN: list[tuple[str, str, str, str | None]] = [
     ("f15_xsd.xml", "raw_f15", "flux_f15_detail", "flux_f15_detail_xsd"),
     # R64 : document JSON natif, même landing.
     ("r64.json", "raw_r64", "flux_r64", None),
+    # Edge-case forgé (schéma R64 v1.2.1) : C1-C4, relève mensuelle FMR/RM, iv=null (#760).
+    ("r64_c1c4.json", "raw_r64", "flux_r64", "flux_r64_c1c4"),
     # R67 (mesures facturantes, ADR-0047) : fixture = LISTE de documents JSON (un par PDL),
     # landés en plusieurs lignes (un document par fichier) — cf. lignes_via_dbt.
     ("r67.json", "raw_r67", "flux_r67", None),

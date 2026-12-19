@@ -64,6 +64,10 @@ Sites BT > 36 kVA. Tertiaire et industriel léger ; quatre puissances souscrites
 Plage tarifaire temporelle (heures × saison) groupant des périodes au même tarif. Le découpage en cadrans est fixé par le *calendrier distributeur*. La liste canonique des 7 cadrans, la relation de synthèse (hp ← hph+hpb, hc ← hch+hcb) et les constructeurs de noms de colonnes (`grandeur_cadran_unité`) vivent dans `core/models/cadrans.py`.
 _Éviter_ : créneau, plage tarifaire.
 
+**Plage heures creuses** :
+Horaires des heures creuses d'un PDL, fixés par Enedis (identifiant de l'annexe §5.5.3 du guide C15 + libellé, ex. `HC (1H00-6H00;12H30-15H30)`). Depuis TURPE 7 (C15 v5.1.1), une plage par saison : haute (novembre → mars) et basse (avril → octobre). Lue sur `flux_c15` (`{id,libelle}_plage_hc_saison_{haute,basse}`), sans effet sur les calculs : les relevés arrivent déjà ventilés par cadran.
+_Éviter_ : confondre avec le *cadran* HC (la plage dit *quand*, le cadran *ce qui est compté*).
+
 **Base** :
 Tarif unique 24h/24, sans découpage temporel.
 

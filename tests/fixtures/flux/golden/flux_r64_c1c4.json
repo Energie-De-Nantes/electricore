@@ -1,0 +1,25 @@
+[
+  {
+    "releve_id": "ba5ed0d51af70377",
+    "nature_index": "réel",
+    "pdl": "99000000000760",
+    "etape_metier": "BRUT",
+    "contexte_releve": "FMR",
+    "type_releve": "RM",
+    "grandeur_physique": "EA",
+    "grandeur_metier": "CONS",
+    "unite": "kWh",
+    "id_demande": "00000760",
+    "si_demandeur": "501",
+    "code_flux": "R64",
+    "format": "JSON",
+    "occurrence_id": "r64_c1c4.json#1",
+    "source": "flux_R64",
+    "date_releve": "2026-06-01T00:00:00+02:00",
+    "id_calendrier_distributeur": "DI000003",
+    "index_hph_kwh": 41250,
+    "index_hch_kwh": 18760,
+    "index_hpb_kwh": 52310,
+    "index_hcb_kwh": 23004
+  }
+]

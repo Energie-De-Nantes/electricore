@@ -30,6 +30,21 @@ with flat as (
         cast(prm ->> '$.Situation_Contractuelle[0].Structure_Tarifaire[0].Puissance_Souscrite' as double) as puissance_souscrite_kva,
         prm ->> '$.Situation_Contractuelle[0].Structure_Tarifaire[0].Formule_Tarifaire_Acheminement' as formule_tarifaire_acheminement,
         prm ->> '$.Situation_Contractuelle[0].Structure_Tarifaire[0].Id_Calendrier' as id_calendrier_situation,
+        -- Plages heures creuses par saison (#756). C15 ≥ v5.1.1 (TURPE 7) : une plage par
+        -- saison sous Plages_Heures_Creuses, repérée par Periode (pas par sa position).
+        -- Avant : une plage unique non saisonnalisée, à plat, qui vaut toute l'année →
+        -- elle remplit les deux saisons.
+        {%- for saison in ['haute', 'basse'] %}
+        {%- for champ, colonne in [('Id', 'id'), ('Libelle', 'libelle')] %}
+        coalesce(
+            list_filter(
+                cast(prm -> '$.Situation_Contractuelle[0].Structure_Tarifaire[0].Plages_Heures_Creuses[0].Plage_Heures_Creuses' as json[]),
+                lambda p: p ->> '$.Periode' = 'SAISON_{{ saison | upper }}'
+            )[1] ->> '$.{{ champ }}_Plage_Heures_Creuses',
+            prm ->> '$.Situation_Contractuelle[0].Structure_Tarifaire[0].{{ champ }}_Plage_Heures_Creuses'
+        ) as {{ colonne }}_plage_hc_saison_{{ saison }},
+        {%- endfor %}
+        {%- endfor %}
         -- Seul champ extrait de l'adresse d'installation (#783, ADR-0059) : ni rue, ni commune.
         prm ->> '$.Adresse_Installation[0].Code_Postal'                     as code_postal,
         prm ->> '$.Dispositif_De_Comptage[0].Compteur[0].Type'              as type_compteur,

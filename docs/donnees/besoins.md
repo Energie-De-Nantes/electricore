@@ -105,17 +105,25 @@ plutôt qu'un script refait à chaque fois).
   MES le même jour signalent un changement d'occupant ; « au périmètre Enedis » ≠
   « client chez nous » (l'ERP fait autorité).
 
-### Situation contractuelle d'un PDL (FTA, puissance, calendrier)
+### Situation contractuelle d'un PDL (FTA, puissance, calendrier, plages HC)
 
 - **Statut** : lu (C15, C12), calculé (situation propagée jour par jour).
 - **Où** : `flux_c15` (C5), `flux_c12` (C2-C4, quatre puissances), mart `spine_contrat`.
+  Plages heures creuses par saison : `flux_c15.{id,libelle}_plage_hc_saison_{haute,basse}`
+  (identifiant de l'annexe §5.5.3 du guide C15 + libellé horaire, ex.
+  `HC (1H00-6H00;12H30-15H30)`).
 - **Accès** : `POST /perimetre/etat-enedis` ([contrat](../contrat-etat-enedis.md)), client
   `ElectricoreClient.etat_enedis()` pour tout un parc · `GET /flux/c15?prm=…`,
-  `GET /flux/c12?prm=…` · loaders `c15()`, `c12()`, `spine_contrat()`.
+  `/flux/c15.xlsx`, `/flux/c15.arrow`, `GET /flux/c12?prm=…` · loaders `c15()`, `c12()`,
+  `spine_contrat()`.
 - **Pièges** : `flux_c12` n'alimente pas encore la chaîne de facturation (C4 à
-  construire) ; le C15 porte les plages heures creuses saison haute et saison basse
-  (depuis la v5.1.1 de son guide, TURPE 7), mais `flux_c15` ne les extrait pas ; une photo de tout le périmètre à une date passe par un C68
-  (non ingéré, demande M023).
+  construire) ; le C15 donne l'identifiant du calendrier distributeur, pas sa grille
+  complète ; les plages HC sont celles du **dernier C15 reçu** pour la RSC — un PDL sans
+  événement depuis le guide C15 v5.1.1 (20/10/2025, TURPE 7) n'a que l'ancienne plage
+  unique, reportée sur les deux saisons (les renvois d'octobre 2026 qui ajoutaient les
+  plages saisonnalisées à des événements passés sont écartés : la première publication
+  fait foi), et une reprogrammation HC par Enedis n'arrive que par un C15 ; une photo
+  de tout le périmètre à une date passe par un C68 (non ingéré, demande M023).
 
 ### Affaires SGE en cours, résolution d'une affaire en RSC
 
