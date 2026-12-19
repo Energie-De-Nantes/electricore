@@ -61,7 +61,9 @@ def mart(tmp_path, monkeypatch):
         [
             "build",
             "--select",
-            "+mesures_par_classe",
+            # Sélection du runner : ancêtres via +flux_r151, mart seul (R67 optionnel absent).
+            "+flux_r151",
+            "mesures_par_classe",
             "--store-failures",
             "--project-dir",
             str(PROJET_DBT),
