@@ -40,7 +40,7 @@ def _q(local: str) -> str:
     return f"{{{XSD_NS}}}{local}"
 
 
-# Échantillons par pattern (l'ensemble des patterns des 5 XSD est fini ; un pattern
+# Échantillons par pattern (l'ensemble des patterns des XSD est fini ; un pattern
 # inconnu lèvera KeyError et la validation finale attraperait toute dérive).
 ECHANTILLONS_PATTERN = {
     "0[1-4]": "01",
@@ -78,6 +78,10 @@ SURCHARGES_NOM = {
     "Valeur_Precedent": lambda occ: str(next(_COMPTEUR_VALEUR)),
     # C12 : Code_APE (APE fictif plausible pour la production électricité)
     "Code_APE": lambda occ: ("3514Z", "4321A")[occ % 2],
+    # R17 : quantités et index distincts (xsd:integer / xsd:decimal sans pattern).
+    "Quantite_Mesure": lambda occ: str(next(_COMPTEUR_VALEUR)),
+    "Index_Precedent": lambda occ: str(next(_COMPTEUR_VALEUR)),
+    "Index_Nouveau": lambda occ: str(next(_COMPTEUR_VALEUR)),
     # C15 ≥ 5.1.1 : une plage HC par saison (valeurs de l'annexe §5.5.3 du guide C15,
     # Periode ∈ {SAISON_HAUTE, SAISON_BASSE} — xsd:string, le guide fixe le domaine).
     "Id_Plage_Heures_Creuses": lambda occ: ("1", "2")[occ % 2],
@@ -114,6 +118,9 @@ class SpecFixture:
     # Occurrences par nom d'élément répétable. Défaut 1 (conservateur) : on ne monte
     # à 2+ que là où les deux chemins (legacy et dbt) gèrent la multiplicité.
     multiplicites: dict[str, int] = field(default_factory=dict)
+    # Branche retenue dans un xs:choice (défaut : la première). R17 : `Index` plutôt
+    # qu'`Index_Phase`, le cas courant des compteurs C2-C4.
+    choix: frozenset[str] = frozenset()
 
 
 SPECS: tuple[SpecFixture, ...] = (
@@ -156,6 +163,20 @@ SPECS: tuple[SpecFixture, ...] = (
         "F15_Detail_Facturation",
         multiplicites={"Donnees_Valorisation": 2, "Groupe_Valorise": 2, "Element_Valorise": 2},
     ),
+    SpecFixture(
+        "r17_xsd.xml",
+        "Enedis.SGE.GUI.0131.Flux R17_v1.11.4/ENEDIS.SGE.XSD.0132.R17_v1.9.1.xsd",
+        "Index_C2_C3_C4",
+        # Type de mesure ×2 (EA, ER) × classe temporelle ×2 (Pointe, HP) : l'index et la
+        # conso d'une même classe s'apparient par position (enums cyclées en phase).
+        multiplicites={
+            "Corps_PRM": 2,
+            "Donnees_Par_Type_Mesure": 2,
+            "Index_Par_Classe_Temporelle": 2,
+            "Conso_Par_Classe_Temporelle": 2,
+        },
+        choix=frozenset({"Index"}),
+    ),
 )
 
 
@@ -169,11 +190,12 @@ class GenerateurXsd:
     des schémas flux).
     """
 
-    def __init__(self, chemin_xsd: Path, multiplicites: dict[str, int]):
+    def __init__(self, chemin_xsd: Path, multiplicites: dict[str, int], choix: frozenset[str] = frozenset()):
         self.schema_tree = etree.parse(str(chemin_xsd))
         self.schema = etree.XMLSchema(self.schema_tree)
         racine = self.schema_tree.getroot()
         self.multiplicites = multiplicites
+        self.choix = choix
         self.elements_globaux = {e.get("name"): e for e in racine.findall(_q("element"))}
         self.types_nommes = {t.get("name"): t for tag in ("complexType", "simpleType") for t in racine.findall(_q(tag))}
 
@@ -223,7 +245,11 @@ class GenerateurXsd:
     def _genere_contenu(self, noeud: etree._Element, conteneur: etree._Element, occ: int) -> None:
         """Marche un modèle de contenu (sequence/choice imbriqués) et émet les éléments."""
         est_choice = conteneur.tag == _q("choice")
-        for enfant in conteneur:
+        enfants = list(conteneur)
+        if est_choice:
+            # choice : une seule branche — la préférée (`choix`) si présente, sinon la première.
+            enfants = [next((e for e in enfants if e.get("name") in self.choix), enfants[0])]
+        for enfant in enfants:
             if enfant.tag == _q("element"):
                 maxi = enfant.get("maxOccurs", "1")
                 repetable = maxi == "unbounded" or int(maxi) > 1
@@ -234,9 +260,6 @@ class GenerateurXsd:
                     noeud.append(self._genere(enfant, occ=i if repetable else occ))
             elif enfant.tag in (_q("sequence"), _q("choice")):
                 self._genere_contenu(noeud, enfant, occ)
-            if est_choice:
-                # choice : première branche uniquement.
-                break
 
     # -- valeurs ------------------------------------------------------------
 
@@ -290,7 +313,7 @@ def main() -> None:
     if not RACINE_XSD.is_dir():
         raise SystemExit(f"XSD Enedis introuvables : {RACINE_XSD} (régénération impossible sans eux)")
     for spec in SPECS:
-        generateur = GenerateurXsd(RACINE_XSD / spec.xsd, spec.multiplicites)
+        generateur = GenerateurXsd(RACINE_XSD / spec.xsd, spec.multiplicites, spec.choix)
         element = generateur.instance(spec.racine)
         contenu = etree.tostring(element, pretty_print=True, xml_declaration=True, encoding="UTF-8")
         (ICI / spec.nom_sortie).write_bytes(contenu)

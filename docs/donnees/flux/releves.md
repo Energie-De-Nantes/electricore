@@ -106,7 +106,7 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 | **Obtention** | récurrent SFTP, **quotidien** par contrat GRD-F, regroupant les PRM ayant fait l'objet d'une facturation (cyclique ou liée à une intervention) dans la journée. Pour un PRM donné : **au moins une publication par mois**. Après une interruption de service, une archive est émise par journée manquée, donc plusieurs le même jour |
 | **Prérequis** | être fournisseur titulaire (contrat GRD-F) ; émis d'office (déduit du § 1, à confirmer) |
 | **Format** | XML + XSD, archive chiffrée *ENEDIS_R17_<destinataire>_<contrat>_<séquence>_<horodatage>.zip*, fichiers *…_XXXXX_YYYYY.xml* d'environ 100 Mo au plus ; séquence propre au contrat |
-| **Dans ElectriCore** | **non ingéré** (issue #210 ouverte). Les zips sont vus par le relais (`relais_livraisons`, statut « vu ») et la macro `audit_sequences` connaît déjà leur nomenclature |
+| **Dans ElectriCore** | ingéré → `flux_r17` (#647), **hors** `releves` ; lecture par le loader `r17()` ou `GET /flux/r17`. Format long : une ligne par relevé × `type_mesure` × `classe_temporelle`, grille distributeur seule. Les zips entrent aussi dans `audit_sequences` |
 
 **Contenu.**
 
@@ -121,16 +121,23 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 **À quoi ça sert.**
 
 - Facturer et contrôler un C4 : consommations par classe TURPE et dépassements de puissance, rapprochables du F12 par le sous-lot.
-- **Volumes d'autoconsommation collective d'un C4** : EAAUTO et EAALLO par classe temporelle (annexe 7.5). Aujourd'hui, ElectriCore ne les a qu'au travers de `flux_f12_detail`.
+- **Volumes d'autoconsommation collective d'un C4** : EAAUTO et EAALLO par classe temporelle (annexe 7.5), lisibles dans `flux_r17` par `type_mesure` (à confirmer sur données réelles) ; montants dans `flux_f12_detail`.
 - Énergie réactive et dépassements, pour du conseil (optimisation de puissance, compensation).
 
 **Pièges.**
 
 - **Deux grilles.** Les classes des index (programmation du compteur) peuvent différer de celles des consommations (TURPE), et la grille fournisseur en ajoute une troisième. Le détail par couple compteur × tarif figure dans GUI.0256.
-- **Libellés de saison.** Le R17 parle de HPE/HCE (« été »), là où ElectriCore attend hpb/hcb : la correspondance est à confirmer avant toute ingestion.
+- **Libellés de saison.** Le R17 parle de HPE/HCE (« été »), là où ElectriCore attend hpb/hcb. `flux_r17` garde les libellés Enedis tels quels dans `classe_temporelle` : la correspondance reste à faire (et à confirmer) avant tout branchement sur la chaîne C5.
+- **Unités mêlées.** Une même colonne `quantite` porte des kWh (EA), des kVArh (ER) ou des kW (PA) : toujours filtrer par `type_mesure` et lire `unite_mesure`.
+- **Index ou conso seuls.** L'index est optionnel au XSD : une ligne peut avoir `quantite` sans `index_precedent` / `index_nouveau`, ou l'inverse.
 - **Autoconsommation collective.** EAAUTO et EAALLO sont calculés à partir des courbes de charge et peuvent s'écarter de la différence d'index (§ 7.5). Les index fournisseur des PRM en autoconsommation collective sont annoncés « à partir de début 2025 » ; jusque-là, seule la grille distributeur était transmise (§ 3.1).
 - **Rectifications.** Elles réémettent l'original en *ANNULE*, en conservant ses motifs d'origine.
-- **Période.** Les bornes suivent la facturation (moisniversaire), pas le mois civil. Leur convention « début » ou « fin de journée » n'est pas documentée (à confirmer).
+- **Période.** Les bornes suivent la facturation (moisniversaire), pas le mois civil. Leur convention « début » ou « fin de journée » n'est pas documentée (à confirmer) ; `date_debut` et `date_fin` les reprennent sans ajustement.
+
+**Non extrait aujourd'hui** :
+
+- La **grille fournisseur** (*Donnees_Par_Type_Mesure_Fournisseur*, avec *Correspondance_Index*).
+- La branche *Index_Phase* (index par phase) : seul *Index* est lu.
 
 ## R171 — Index quotidiens C1-C4 et P1-P3, sur abonnement
 

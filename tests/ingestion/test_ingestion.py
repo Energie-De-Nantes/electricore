@@ -72,6 +72,13 @@ def test_selection_accepte_c12_et_affaires():
     assert plan.selection == ["C12", "AFFAIRES"]
 
 
+def test_selection_accepte_r17():
+    """R17 (index et consommations C2-C4) est un flux connu : `python -m
+    electricore.ingestion r17` le sélectionne (#647)."""
+    plan = interpreter_flux(["r17"], max_files=None)
+    assert plan.selection == ["R17"]
+
+
 def test_flux_inconnu_leve_une_erreur_explicite():
     """Un typo dans la liste de flux doit échouer fort — pas sélectionner silencieusement
     rien (#535 : le runner valide via le même helper `flux_connus()` que l'API)."""

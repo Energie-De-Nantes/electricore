@@ -55,6 +55,8 @@ CAS_GOLDEN: list[tuple[str, str, str, str | None]] = [
     # C12 (description contractuelle C2-C4) : fixture hand-crafted (attributs XML requis
     # empêchent le générateur XSD, voir c12_xsd.xml pour le détail).
     ("c12_xsd.xml", "raw_c12", "flux_c12", "flux_c12_xsd"),
+    # R17 (index et consommations C2-C4, #647) : fixture générée du XSD 0132 v1.9.1.
+    ("r17_xsd.xml", "raw_r17", "flux_r17", "flux_r17_xsd"),
     # X12/X13 (affaires SGE) : même source raw_affaires, origine dérivée du file_name.
     ("affaires_X12.xml", "raw_affaires", "flux_affaires", None),
     ("affaires_X13.xml", "raw_affaires", "flux_affaires", "flux_affaires_x13"),

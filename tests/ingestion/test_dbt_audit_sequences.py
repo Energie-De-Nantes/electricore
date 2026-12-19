@@ -64,6 +64,9 @@ _CONTENUS = {
     "raw_r151": xml_vers_dict((FIXTURES / "r151.xml").read_bytes()),
     "raw_c12": xml_vers_dict((FIXTURES / "c12_xsd.xml").read_bytes()),
     "raw_affaires": xml_vers_dict((FIXTURES / "affaires_X12.xml").read_bytes()),
+    # R17 : table brute OPTIONNELLE (un fournisseur sans PRM C2-C4 n'en reçoit jamais) —
+    # absente du socle, landée seulement par les scénarios qui la demandent.
+    "raw_r17": xml_vers_dict((FIXTURES / "r17_xsd.xml").read_bytes()),
 }
 
 # Une ligne saine par flux requis (audit_sequences union les 7 tables) — sert de socle,
@@ -92,7 +95,8 @@ def _construire_audit(tmp_path, overrides: dict[str, list[dict]]) -> list[dict]:
         destination=dlt.destinations.duckdb(str(db_path)),
         dataset_name="flux_raw",
     )
-    for raw, zip_sain in _ZIPS_SAINS.items():
+    for raw in [*_ZIPS_SAINS, *(r for r in overrides if r not in _ZIPS_SAINS)]:
+        zip_sain = _ZIPS_SAINS.get(raw)
         documents = overrides.get(
             raw,
             [
@@ -338,3 +342,34 @@ def test_base_saine_aucune_anomalie_actionnable(tmp_path):
     lignes = _construire_audit(tmp_path, {})
     assert lignes, "une queue par clé de séquence est attendue même sur base saine"
     assert {ligne["type_anomalie"] for ligne in lignes} == {"queue_inverifiable"}
+
+
+_ZIP_R17 = "ENEDIS_R17_17X000001117366M_GRD-F139_{seq}_2024010{j}000000.zip"
+
+
+def test_r17_trou_detecte_des_que_sa_table_brute_existe(tmp_path):
+    """#647 : R17 entre dans la vue dès que `raw_r17` est landée — la règle de la macro
+    (destinataire×contrat, sans segment DIR) s'applique sans modification."""
+    docs = [
+        _doc("raw_r17", "r17_1.xml", _ZIP_R17.format(seq="00001", j=1)),
+        # 00002 manque
+        _doc("raw_r17", "r17_3.xml", _ZIP_R17.format(seq="00003", j=3)),
+    ]
+    lignes = _construire_audit(tmp_path, {"raw_r17": docs})
+    r17 = [ligne for ligne in lignes if ligne["flux"] == "R17"]
+    assert not any(ligne["type_anomalie"] == "nom_non_reconnu" for ligne in r17)
+    trous = [ligne for ligne in r17 if ligne["type_anomalie"] == "trou"]
+    assert [(t["cle_sequence"], t["seq_ou_plage"]) for t in trous] == [("R17|17X000001117366M|GRD-F139", "00002")]
+
+
+def test_r17_intra_zip_rang_manquant_detecte(tmp_path):
+    """Les XML d'un zip R17 portent le compteur intra-zip `_XXXXX_YYYYY` : un rang
+    annoncé mais jamais atterri → 'intra_zip_incomplet' (#647)."""
+    zip_name = _ZIP_R17.format(seq="00001", j=1)
+    docs = [_doc("raw_r17", "ENEDIS_R17_17X000001117366M_GRD-F139_00001_00001_00002.xml", zip_name)]
+    lignes = _construire_audit(tmp_path, {"raw_r17": docs})
+    incomplets = [
+        ligne for ligne in lignes if ligne["flux"] == "R17" and ligne["type_anomalie"] == "intra_zip_incomplet"
+    ]
+    assert len(incomplets) == 1
+    assert "1/2" in incomplets[0]["seq_ou_plage"]

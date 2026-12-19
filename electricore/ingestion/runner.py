@@ -234,6 +234,7 @@ def _msg_flux_aveugles(aveugles: list[str]) -> str:
 MODELES_PAR_RAW = {
     "raw_c15": ["flux_c15"],
     "raw_c12": ["flux_c12"],
+    "raw_r17": ["flux_r17"],
     "raw_r15": ["flux_r15", "flux_r15_acc"],
     "raw_r151": ["flux_r151"],
     "raw_f12": ["flux_f12_detail"],
@@ -287,6 +288,8 @@ def construire_dbt(db_path: Path) -> bool:
     # un numéro de séquence nommé (R64/R67 ponctuels exclus, hors champ des règles) : même
     # motif que les marts périodiques — on ne le construit que si toutes ses sources sont
     # matérialisables, sinon dbt échoue sur une source absente (smoke/dev partiel).
+    # `raw_r17` n'en fait PAS partie : table optionnelle (pas de PRM C2-C4 → jamais de
+    # R17), unionée par le mart seulement si elle existe (#647).
     audit_sequences_ok = {
         "raw_c15",
         "raw_r15",

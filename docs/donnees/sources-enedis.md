@@ -50,7 +50,7 @@ Seulement à partir de l'entrée au périmètre, sans rattrapage d'historique.
 | F12 | Facturation distributeur C2-C4 | GUI.0124 | `flux_f12_detail` |
 | F15 | Facturation TURPE C5 détaillée (et P4 en injection) | GUI.0298 | `flux_f15_detail` |
 | X12 / X13 | Suivi des affaires SGE | GUI.0322 | `flux_affaires` |
-| R17 | Index et consommations C2-C4 | GUI.0131 | **non ingéré** |
+| R17 | Index et consommations C2-C4 | GUI.0131 | `flux_r17` (format long, hors `releves`) |
 
 ### À la demande (service M023 sur le portail SGE)
 
