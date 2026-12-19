@@ -101,7 +101,7 @@ relève de l'ERP.
 | Relevés canoniques disponibles ? | `GET /releves/info` |
 | Base accessible, ingestion en cours ? | `GET /health`, `GET /ingestion/jobs` — bot `/ingestion` |
 | Une archive Enedis a-t-elle été manquée ? | vue `audit_sequences` (DuckDB direct, pas d'API) — [ingestion](../ingestion.md) |
-| Une classe temporelle reçue n'a-t-elle pas de cadran ? | mart `mesures_par_classe` (`cadran is null`, côté distributeur), test warn `assert_mesures_par_classe_sans_cadran_distributeur` — [ingestion](../ingestion.md) |
+| Une classe temporelle reçue n'a-t-elle pas de cadran ? | mart `mesures_par_classe` (`cadran is null`, côté distributeur), test warn `assert_mesures_par_classe_sans_cadran_distributeur`, signalement `classe_sans_cadran` de `GET /sante` — [ingestion](../ingestion.md) |
 | Ce PDL a-t-il des relevés sur la période ? | `GET /releves?prm=…&debut=…&fin=…` |
 
 !!! warning "Profondeur d'historique"

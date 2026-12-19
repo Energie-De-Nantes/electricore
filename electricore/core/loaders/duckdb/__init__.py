@@ -33,6 +33,7 @@ from .helpers import (
     f12_detail,
     f15_detail,
     flux,
+    mesures_sans_cadran,
     r15,
     r15_acc,
     r17,
@@ -74,6 +75,7 @@ __all__ = [
     "dernieres_dates_releves",
     "derniers_releves_contrats",
     "audit_sequences",
+    "mesures_sans_cadran",
     "affaires",
     "FluxInconnu",
     # Groupings C15 canoniques (cf. CONTEXT.md)

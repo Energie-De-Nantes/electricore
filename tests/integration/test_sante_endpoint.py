@@ -78,9 +78,33 @@ def _audit(*lignes: tuple[str, str | None, str, str]) -> pl.DataFrame:
 AUDIT_SAIN = _audit(("C15", "C15|GRD-F139|0327", "queue_inverifiable", "00042"))
 
 
+def _mesures(*lignes: tuple[str, str, str, str, str, str | None, int | None]) -> pl.DataFrame:
+    """Lignes du mart `mesures_par_classe` : (flux, pdl, cote, id_calendrier, classe_temporelle, cadran, valeur)."""
+    return pl.DataFrame(
+        lignes,
+        schema={
+            "flux": pl.Utf8,
+            "pdl": pl.Utf8,
+            "cote": pl.Utf8,
+            "id_calendrier": pl.Utf8,
+            "classe_temporelle": pl.Utf8,
+            "cadran": pl.Utf8,
+            "valeur": pl.Int64,
+        },
+        orient="row",
+    )
+
+
+# Toutes les classes ont un cadran côté distributeur ; le fournisseur a les siennes, non comptées.
+MESURES_SAINES = _mesures(
+    ("R151", "99000000000001", "distributeur", "DI000001", "BASE", "base", 1200),
+    ("R151", "99000000000001", "fournisseur", "FC000001", "HPSEM", None, 800),
+)
+
+
 @pytest.fixture
 def brancher(monkeypatch):
-    def _brancher(*contrats: pl.DataFrame, dates=DATES, derniers=DERNIERS, audit=AUDIT_SAIN):
+    def _brancher(*contrats: pl.DataFrame, dates=DATES, derniers=DERNIERS, audit=AUDIT_SAIN, mesures=MESURES_SAINES):
         vide = pl.LazyFrame()
         contexte = ContexteMensuel(
             mois=MOIS.isoformat(),
@@ -99,6 +123,7 @@ def brancher(monkeypatch):
 
         monkeypatch.setattr(sante_service, "_charger", _charger)
         monkeypatch.setattr(sante_service, "_audit_sequences", lambda: audit)
+        monkeypatch.setattr(sante_service, "_mesures_sans_cadran", lambda: mesures)
         return demandes
 
     return _brancher
@@ -367,6 +392,7 @@ def base_sans_periode(monkeypatch):
         raise AssertionError("le contexte du mois ne doit pas être chargé")
 
     monkeypatch.setattr(sante_service, "_charger", _charger)
+    monkeypatch.setattr(sante_service, "_mesures_sans_cadran", lambda: MESURES_SAINES)
 
 
 def test_exploitation_repond_sans_charger_le_contexte(http, base_sans_periode, jobs):
@@ -454,3 +480,35 @@ def test_trou_de_sequence_rendu_quel_que_soit_le_mois_hors_filtre_contrat(client
     brancher(_contrat("RSC-1", recus=(True, True, False)), audit=_audit(("C15", "C15|A|B", "trou", "00007")))
     assert [s.code for s in client.sante(mois="2026-11-15").signalements] == ["borne_manquante", "sequence_manquante"]
     assert [s.code for s in client.sante(sujet="contrat_mois").signalements] == ["borne_manquante"]
+
+
+def test_classe_distributeur_sans_cadran_signalee_sur_le_flux(http, brancher):
+    """#814 : une classe distributeur sans correspondance (calendrier inconnu) → un signalement
+    par flux, avec ses comptes ; la classe fournisseur sans cadran n'est pas comptée."""
+    brancher(
+        _contrat("RSC-1"),
+        mesures=_mesures(
+            ("R151", "99000000000001", "distributeur", "DN999999", "INCONNU", None, 300),
+            ("R151", "99000000000002", "distributeur", "DN999999", "INCONNU", None, 40),
+            ("R151", "99000000000002", "fournisseur", "FC000001", "HCWE", None, 20),
+        ),
+    )
+    assert http.get("/sante", params={"code": "classe_sans_cadran"}).json()["signalements"] == [
+        {
+            "code": "classe_sans_cadran",
+            "sujet": {
+                "type": "flux",
+                "ref_situation_contractuelle": None,
+                "mois": None,
+                "pdl": None,
+                "flux": "R151",
+                "designation": None,
+            },
+            "mesures": {
+                "classes": [{"id_calendrier": "DN999999", "classe_temporelle": "INCONNU", "n_valeurs": 2, "n_pdl": 2}]
+            },
+        }
+    ]
+    assert [s["code"] for s in http.get("/sante", params={"sujet": "flux"}).json()["signalements"]] == [
+        "classe_sans_cadran"
+    ]
