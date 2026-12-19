@@ -226,6 +226,41 @@ def test_aucune_derive_loader_mart(base_prod_dbt, flux):
         con.close()
 
 
+def test_flux_c15_sert_les_plages_hc_par_saison(base_prod_dbt, monkeypatch):
+    """#756 : plages HC saison haute / basse servies par `GET /flux/c15` et son export Arrow.
+    La fixture réelle est antérieure au C15 v5.1.1 : sa plage unique vaut pour les deux saisons."""
+    import zipfile
+    from io import BytesIO
+
+    from fastapi.testclient import TestClient
+
+    from electricore.api.main import app
+    from electricore.api.security import get_current_api_key
+
+    monkeypatch.setenv("DUCKDB__PATH", str(base_prod_dbt))
+    monkeypatch.setitem(app.dependency_overrides, get_current_api_key, lambda: "test-key")
+    client = TestClient(app)
+    attendu = {
+        "id_plage_hc_saison_haute": "603",
+        "libelle_plage_hc_saison_haute": "HC (21H02-5H02)",
+        "id_plage_hc_saison_basse": "603",
+        "libelle_plage_hc_saison_basse": "HC (21H02-5H02)",
+    }
+
+    reponse = client.get("/flux/c15")
+    export = client.get("/flux/c15.arrow")
+    export_xlsx = client.get("/flux/c15.xlsx")
+
+    assert (reponse.status_code, export.status_code, export_xlsx.status_code) == (200, 200, 200)
+    (ligne,) = reponse.json()["data"]
+    assert {c: ligne[c] for c in attendu} == attendu
+    (ligne_arrow,) = pl.read_ipc_stream(BytesIO(export.content)).select(list(attendu)).to_dicts()
+    assert ligne_arrow == attendu
+    with zipfile.ZipFile(BytesIO(export_xlsx.content)) as zf:
+        chaines_xlsx = zf.read("xl/sharedStrings.xml").decode()
+    assert all(f">{c}<" in chaines_xlsx for c in attendu)
+
+
 def test_etat_enedis_du_xml_a_la_reponse_sans_donnee_personnelle(base_prod_dbt, monkeypatch):
     """#783 : chemin réel complet (XML → dbt → loaders → service → HTTP). La fixture C15 porte
     nom, téléphone et adresse : rien n'en sort, sauf le code postal de l'installation."""

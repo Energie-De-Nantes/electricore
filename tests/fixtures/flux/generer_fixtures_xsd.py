@@ -78,6 +78,11 @@ SURCHARGES_NOM = {
     "Valeur_Precedent": lambda occ: str(next(_COMPTEUR_VALEUR)),
     # C12 : Code_APE (APE fictif plausible pour la production électricité)
     "Code_APE": lambda occ: ("3514Z", "4321A")[occ % 2],
+    # C15 ≥ 5.1.1 : une plage HC par saison (valeurs de l'annexe §5.5.3 du guide C15,
+    # Periode ∈ {SAISON_HAUTE, SAISON_BASSE} — xsd:string, le guide fixe le domaine).
+    "Id_Plage_Heures_Creuses": lambda occ: ("1", "2")[occ % 2],
+    "Libelle_Plage_Heures_Creuses": lambda occ: ("HC (1H00-6H00;12H30-15H30)", "HC (1H00-7H00;11H00-13H00)")[occ % 2],
+    "Periode": lambda occ: ("SAISON_HAUTE", "SAISON_BASSE")[occ % 2],
 }
 
 VALEURS_BASE = {
@@ -117,7 +122,13 @@ SPECS: tuple[SpecFixture, ...] = (
         "Enedis SGE GUI 0300 Flux C15_v5.1.3/GRD.XSD.0301.Flux_C15_v5.2.0.xsd",
         "C15",
         # Donnees_Releve ×2 → Code_Qualification cycle {1,2} = avant/après.
-        multiplicites={"PRM": 2, "Donnees_Releve": 2, "Classe_Temporelle_Distributeur": 2},
+        # Plage_Heures_Creuses ×2 → une plage par saison (Periode cyclée).
+        multiplicites={
+            "PRM": 2,
+            "Donnees_Releve": 2,
+            "Classe_Temporelle_Distributeur": 2,
+            "Plage_Heures_Creuses": 2,
+        },
     ),
     SpecFixture(
         "r15_xsd.xml",
