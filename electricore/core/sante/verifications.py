@@ -3,8 +3,9 @@
 Une vérification est une fonction pure : elle reçoit ce que le service a lu et rend des
 signalements, aucun quand tout va bien. `VERIFICATIONS` liste celles qui prennent le contexte
 du mois et la dernière date de relevé par source puis par contrat ; en ajouter une : écrire la fonction,
-l'inscrire dans `VERIFICATIONS`. `sequence_manquante` n'y est pas : elle lit la vue d'audit
-des séquences, pas le mois, et le service l'appelle directement.
+l'inscrire dans `VERIFICATIONS`. `sequence_manquante` et `classe_sans_cadran` n'y sont pas : elles
+lisent la vue d'audit des séquences et le mart des mesures par classe, pas le mois, et le
+service les appelle directement.
 """
 
 import datetime as dt
@@ -79,6 +80,30 @@ def sequence_manquante(audit: pl.DataFrame) -> list[Signalement]:
             },
         )
         for (flux,), lignes in trous.group_by("flux", maintain_order=True)
+    ]
+
+
+def classe_sans_cadran(mesures: pl.DataFrame) -> list[Signalement]:
+    """Flux dont une classe temporelle distributeur n'a pas de cadran (#814, ADR-0061).
+
+    Lit des lignes du mart `mesures_par_classe`. Sa valeur n'entre dans aucune colonne
+    `index_*_kwh` : un signalement par flux, avec par (calendrier, classe) le nombre de
+    valeurs et de PDL. Côté fournisseur exclu (liste ouverte par nature) ; une valeur vide
+    (relevé aux index vides, autre cause) n'est pas comptée.
+    """
+    sans_cadran = (
+        mesures.filter((pl.col("cote") == "distributeur") & pl.col("cadran").is_null() & pl.col("valeur").is_not_null())
+        .group_by("flux", "id_calendrier", "classe_temporelle")
+        .agg(n_valeurs=pl.len(), n_pdl=pl.col("pdl").n_unique())
+        .sort("flux", "id_calendrier", "classe_temporelle")
+    )
+    return [
+        Signalement(
+            code="classe_sans_cadran",
+            sujet=Sujet(type="flux", flux=flux),
+            mesures={"classes": lignes.drop("flux").to_dicts()},
+        )
+        for (flux,), lignes in sans_cadran.group_by("flux", maintain_order=True)
     ]
 
 

@@ -4,7 +4,8 @@ models:
   - name: flux_r64
     description: >
       Relevés R64 linéarisés au format wide : une ligne par (PDL, date de relevé),
-      un index par cadran distributeur. Parité golden vérifiée
+      un index par cadran distributeur, pivot de la couche longue
+      `int_r64__index_par_classe` (ADR-0061, #815). Parité golden vérifiée
       (tests/ingestion/test_dbt_r64_golden.py).
     columns:
       - name: pdl

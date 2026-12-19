@@ -61,8 +61,10 @@ def mart(tmp_path, monkeypatch):
         [
             "build",
             "--select",
-            # Sélection du runner : ancêtres via +flux_r151, mart seul (R67 optionnel absent).
-            "+flux_r151",
+            # Sans raw_r64, raw_r15, raw_c15 ni raw_r67 (flux optionnels, #815-#818) : on
+            # sélectionne le mart SANS `+`, comme le runner, ses ancêtres R151 étant tirés à
+            # part. Le mart se construit avec le seul R151.
+            "+int_r151__index_par_classe",
             "mesures_par_classe",
             "--store-failures",
             "--project-dir",
@@ -73,14 +75,14 @@ def mart(tmp_path, monkeypatch):
             str(tmp_path / "target"),
         ]
     )
-    assert resultat.success, f"dbt build +mesures_par_classe a échoué : {resultat.exception}"
+    assert resultat.success, f"dbt build mesures_par_classe a échoué : {resultat.exception}"
     statuts = {r.node.name: (str(r.status), r.failures) for r in resultat.result.results}
 
     con = duckdb.connect(str(db_path))
     cur = con.execute("select * from flux_enedis.mesures_par_classe")
     cols = [d[0] for d in cur.description]
     lignes = [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
-    warn = con.execute(f"select * from flux_enedis_dbt_test__audit.{TEST_WARN}").fetchall()
+    warn = con.execute(f"select * from flux_enedis_dbt_test__audit.{TEST_WARN} where flux = 'R151'").fetchall()
     con.close()
     return lignes, statuts, warn
 
@@ -140,3 +142,12 @@ def test_warn_compte_les_classes_sans_cadran_cote_distributeur(mart):
 
     assert statuts[TEST_WARN] == ("warn", 1)
     assert warn == [("R151", "DN999999", "INCONNU", 1, 1)]
+
+
+def test_sans_raw_optionnels_le_mart_ne_porte_que_le_r151(mart):
+    """R64, R15, C15 et R67 optionnels (#815-#818) : une base sans leurs tables brutes bâtit
+    quand même le mart, avec le R151 ; les bornes `debut`/`fin` des énergies R67 existent,
+    vides."""
+    lignes, _, _ = mart
+    assert lignes and {x["flux"] for x in lignes} == {"R151"}
+    assert {(x["debut"], x["fin"]) for x in lignes} == {(None, None)}

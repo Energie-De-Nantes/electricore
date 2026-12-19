@@ -1,5 +1,5 @@
 ---
-fraicheur: 2026-11-03
+fraicheur: 2026-12-19
 ---
 
 # Mesures à la demande : R63 à R67, compte rendu M023, IFJ
@@ -50,7 +50,7 @@ Les mesures commandées sur le portail SGE (service M023) et leurs variantes ré
 | **Obtention** | **Ponctuel R64** : M023 (portail ou *CommandeHistoriqueDonneesMesuresFines*), avec compte rendu. **Récurrent R64A** (quotidien seulement) / **R64B** (quotidien ou mensuel) : abonnement F305 / F305A, ou *CommandeServicesAccesDonnees*. D'après le fichier de correspondance CAR.0549, R64B remplace le R151 et R64A le R171 |
 | **Prérequis** | C5 : **consentement** déclaré ; historique ponctuel sur **36 mois**, coupé à la dernière mise en service (NMO-CF_016E § 4.2.4). Abonnement : 36 mois renouvelables, délai 3 jours ; depuis le 08/12/2025, index et Pmax font l'objet de **deux souscriptions distinctes** (§ 4.2.5). C2-C4 : autorisation expresse (NMO-CF_015E § 4.2.2) ; profondeur ponctuelle non précisée (à confirmer) |
 | **Format** | JSON zippé (CSV possible au portail). Archive M023 *ENEDIS_R64_P_INDEX_<idDemande>_<numSequence>_<horodate>.zip* ; récurrent *ENEDIS_R64B_Q_INDEX_<idDemande>_<codeContrat>_<numSequence>_<horodate>.zip* (ou *_M_*). Constaté en production : le JSON interne a une extension en majuscules (*.JSON*), contrairement au guide |
-| **Dans ElectriCore** | ingéré (M023 seulement) → `flux_r64` → `releves` → `chronologie_releves`. Le motif `**/R63_R64_R65_R66_R67_C68/*_R64_*.zip` **ne capte pas** les récurrents : *_R64B_* et *_R64A_* ne contiennent pas la chaîne *_R64_*, et leur répertoire SFTP n'est pas connu (à confirmer). Aucune issue identifiée pour R64B |
+| **Dans ElectriCore** | ingéré (M023 seulement) → couche longue `int_r64__index_par_classe` → `flux_r64` (pivot sur les cadrans) → `releves` → `chronologie_releves` ; toutes les classes CONS/EA, des deux grilles, dans le mart `mesures_par_classe` (ADR-0061). Le motif `**/R63_R64_R65_R66_R67_C68/*_R64_*.zip` **ne capte pas** les récurrents : *_R64B_* et *_R64A_* ne contiennent pas la chaîne *_R64_*, et leur répertoire SFTP n'est pas connu (à confirmer). Aucune issue identifiée pour R64B |
 
 **Contenu.**
 - Par PDL : des blocs *contexte* (*etapeMetier* *BRUT*, *contexteReleve*, *typeReleve*, *motifReleve*) contenant des *grandeur* (*grandeurMetier* × *grandeurPhysique*, *unite*), puis des *calendrier* (*idCalendrier*, *libelleGrille* distributeur ou fournisseur), puis des *classeTemporelle* (*idClasseTemporelle*, *codeCadran*), enfin des valeurs (*d*, *v* entier, *iv*).
@@ -72,16 +72,18 @@ Les mesures commandées sur le portail SGE (service M023) et leurs variantes ré
 - En récurrent, sélection en date transactionnelle : plusieurs versions d'un index pour une même date, à intégrer dans l'ordre des *numSequence* (§ 1.1.1).
 - Un PDL peut porter plusieurs contextes le même jour (*AQ* et *AV*/*AS*/*AP* lors d'une reprogrammation, ou *CRD*/*RHF*/collecte qui coexistent en C1-C4).
 - *idCalendrier* vaut parfois juste « D » ou « F » quand aucun code calendrier n'existe.
+- **Classes C1-C4.** Les relevés C1-C4 (calendrier *D*) portent *P* (pointe), *HPH*, *HCH*, *HPE*, *HCE* ou *HP*, *HC*, *P*. *HPE* / *HCE* (« été ») tombent sur `index_hpb_kwh` / `index_hcb_kwh` (seed `correspondance_classe_cadran`). *P* n'a pas encore de cadran : sa valeur est dans `mesures_par_classe` (`cadran` vide), pas dans `flux_r64`, et le test dbt `warn` `assert_mesures_par_classe_sans_cadran_distributeur` la compte.
+- **Re-livraison.** Le dédoublonnage garde la livraison la plus récente d'un relevé (PDL, type, date) **entière**, sans mélanger ses classes avec une livraison plus ancienne. Si elle n'a que des classes sans cadran, le relevé ressort aux index vides dans `flux_r64` ; ses valeurs restent dans `mesures_par_classe`.
 - Le numéro de séquence s'incrémente pour chaque fichier d'une demande (§ 2.1.1). Une grosse demande M023 donne donc plusieurs archives : le compte rendu indique combien il faut en attendre.
 
-**Non extrait aujourd'hui** (`flux_r64` ne garde que CONS × EA, grille distributeur, points d'*iv* = 0 ou sans *iv*) :
-- la grille **fournisseur** (*IDX_EAS_F1* à *F10*) et les **totalisateurs** (*IDX_EAS_T*, *IDX_EAI_T*) ;
+**Non extrait aujourd'hui** (`flux_r64` ne garde que CONS × EA, grille distributeur, points d'*iv* = 0 ou sans *iv* ; `mesures_par_classe` ajoute la grille fournisseur et les classes sans cadran) :
+- les registres **sans classe temporelle** (*IDX_EAS_F1* à *F10*, *IDX_EAS_D1* à *D4* des relevés *AS*) et les **totalisateurs** (*IDX_EAS_T*, *IDX_EAI_T*) ;
 - toute la grandeur **PROD** (injection) et les index réactifs ;
 - les grandeurs C1-C4 *DD*, *DE*, *DQ*, *PMA* et *TF* ;
 - *motifReleve*, *codeCadran*, les libellés de calendrier et de classe ;
 - les points d'*iv* ≠ 0 (index Linky douteux), écartés sans trace.
 
-Les index C1-C4, sans *iv*, sont gardés depuis #760 et arrivent dans `releves`. Seule une fixture forgée conforme au schéma R64 v1.2.1 l'exerce (à confirmer sur un échantillon C4 réel).
+Les index C1-C4, sans *iv*, sont gardés depuis #760 et arrivent dans `releves`. Les fixtures C1-C4 des tests sont forgées sur le schéma R64 v1.2.1 et sur la forme relevée par le spike #811 (calendrier *D*, *iv* absent) ; le libellé exact du calendrier *D* reste à confirmer sur un échantillon C4 réel.
 
 ---
 
