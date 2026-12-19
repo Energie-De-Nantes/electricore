@@ -104,6 +104,8 @@ def base(tmp_path_factory):
     statuts = {r.node.name: str(r.status) for r in resultat.result.results}
 
     con = duckdb.connect(str(db_path))
+    # Instants TIMESTAMPTZ lus en heure de Paris, quel que soit le fuseau de la machine (CI en UTC).
+    con.execute("SET TimeZone='Europe/Paris'")
     try:
         mart = con.execute("select * from flux_enedis.mesures_par_classe where flux = 'C15'").pl().to_dicts()
         large = con.execute("select * from flux_enedis.flux_c15").pl().to_dicts()
