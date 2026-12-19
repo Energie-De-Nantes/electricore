@@ -38,7 +38,8 @@ with source_union as (
 ),
 
 anomalies_sequences as (
-    {{ audit_sequences('source_union', 'nom_zip') }}
+    -- `file_name` = second témoin (#649) : éteint les faux trous de re-livraison.
+    {{ audit_sequences('source_union', 'nom_zip', 'file_name') }}
 ),
 
 -- Intra-zip (C15/R15/C12/X12/X13/F12) : rang/total = les deux derniers groupes à 5

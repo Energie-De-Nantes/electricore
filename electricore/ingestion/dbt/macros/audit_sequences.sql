@@ -2,7 +2,7 @@
 -- par le relais de flux #646 via import dbt package local).
 --
 -- SEUL lieu où vivent les règles de nomenclature Enedis : extraction du *numéro de
--- séquence* et de la *clé de séquence* depuis le nom du zip (glossaire, `CONTEXT.md`
+-- séquence* et de la *clé de séquence* depuis le nom du zip, et du XML atterri (#649) (glossaire, `CONTEXT.md`
 -- « Complétude des flux »), propres à chaque type de flux (guides SGE) :
 --   C15/R15 = (contrat, DIR) ; R17 = destinataire×contrat (pas de segment DIR —
 --   nomenclature constatée sur les dépôts Enargia 2023→2026 :
@@ -19,6 +19,15 @@
 --                 l'union avec ce nom de colonne).
 --   colonne_zip : nom de la colonne portant le nom de l'archive (`_source_zip` côté
 --                 ingestion — même colonne côté relais #646).
+--   colonne_xml : OPTIONNELLE (#649) — nom de la colonne portant le nom du XML atterri
+--                 (`file_name` côté ingestion). Second témoin : pour les flux XML à archive
+--                 multiple, le numéro de séquence figure aussi dans le nom des fichiers
+--                 internes (`…_<seq>_FA.xml`, `…_<seq>_FL_XXXXX_YYYYY.xml`,
+--                 `…_<seq>_XXXXX_YYYYY.xml` — guides SGE §« Règles de nommage »). Un
+--                 numéro vu dans le nom d'un XML est REÇU, quel que soit le zip retenu par
+--                 le merge dlt sur `file_name` → éteint les faux trous de re-livraison
+--                 (même XML re-livré dans un zip au nom tronqué). Le relais (#646) n'a que
+--                 des noms de zips : il appelle sans ce paramètre, comportement inchangé.
 --
 -- Publications ponctuelles (R64, R67) HORS CHAMP : séquence toujours figée à 00001 —
 -- ne pas les unioner dans `relation` (pas de règle ici, un flux inconnu du dict `regles`
@@ -33,28 +42,43 @@
 --   - 'queue_inverifiable' : le numéro le plus RÉCENT (chronologiquement, via
 --     l'horodate du nom de zip) d'une clé — jamais déclaré sain, un trou n'est
 --     constatable qu'entre deux numéros observés (le suivant n'est pas encore arrivé).
+--     Un témoin XML n'a pas d'horodate propre : il hérite de celle de son zip, sinon
+--     (zip tronqué) de celle du numéro voisin de la même clé — sans casser segments ni queue.
 --   - 'nom_non_reconnu' : nom de zip qui ne correspond à aucune règle connue pour son
 --     flux — jamais ignoré en silence.
-{% macro audit_sequences(relation, colonne_zip) %}
+{% macro audit_sequences(relation, colonne_zip, colonne_xml=none) %}
+
+{#- Queue d'un nom de XML (après le numéro de séquence) : `_FA`/`_FR`/`_FT` (hors
+    numérotation, facturation), `_FL`/`_FX_XXXXX_YYYYY` (détail facturation) ou
+    `_XXXXX_YYYYY` (C15/R15/C12/X12/X13). X12/X13 : le guide place un `<num_contrat>`
+    avant la séquence, absent des noms de zip constatés — segment rendu optionnel. #}
+{%- set queue_xml = '(_F[A-Z]|_F[A-Z]_[0-9]{5}_[0-9]{5}|_[0-9]{5}_[0-9]{5})$' -%}
 
 {%- set regles = {
     'C15':  {'pattern': '^[^_]+_C15_[^_]+_([^_]+)_([^_]+)_([0-9]{5})_[0-9]+$',
+             'xml': '^[^_]+_C15_[^_]+_([^_]+)_([^_]+)_([0-9]{5})' ~ queue_xml,
              'cle': '\\1|\\2', 'seq': '\\3'},
     'R15':  {'pattern': '^[^_]+_R15_[^_]+_([^_]+)_([^_]+)_([0-9]{5})_[0-9]+$',
+             'xml': '^[^_]+_R15_[^_]+_([^_]+)_([^_]+)_([0-9]{5})' ~ queue_xml,
              'cle': '\\1|\\2', 'seq': '\\3'},
     'R17':  {'pattern': '^[^_]+_R17_([^_]+)_([^_]+)_([0-9]{5})_[0-9]+$',
              'cle': '\\1|\\2', 'seq': '\\3'},
     'F15':  {'pattern': '^[^_]+_F15_([^_]+)_([^_]+)_([^_]+)_([^_]+)_([^_]+)_([^_]+)_[^_]+_([0-9]{5})_[0-9]+$',
+             'xml': '^[^_]+_F15_([^_]+)_([^_]+)_([^_]+)_([^_]+)_([^_]+)_([^_]+)_[^_]+_([0-9]{5})' ~ queue_xml,
              'cle': '\\1|\\2|\\3|\\4|\\5|\\6', 'seq': '\\7'},
     'F12':  {'pattern': '^[^_]+_F12_([^_]+)_([^_]+)_([^_]+)_([0-9]{5})_[^_]+_[^_]+_[0-9]+$',
+             'xml': '^[^_]+_F12_([^_]+)_([^_]+)_([^_]+)_([0-9]{5})' ~ queue_xml,
              'cle': '\\1|\\2|\\3', 'seq': '\\4'},
     'R151': {'pattern': '^[^_]+_R151_[^_]+_[^_]+_([^_]+)_([0-9]{5})_[^_]+_[0-9]{5}_[0-9]{5}_[0-9]+$',
              'cle': '\\1', 'seq': '\\2'},
     'C12':  {'pattern': '^[^_]+_C12_[^_]+_([^_]+)_([0-9]{5})_[0-9]+$',
+             'xml': '^[^_]+_C12_[^_]+_([^_]+)_([0-9]{5})' ~ queue_xml,
              'cle': '\\1', 'seq': '\\2'},
     'X12':  {'pattern': '^[^_]+_X12_([^_]+)_([0-9]{5})_[0-9]+$',
+             'xml': '^[^_]+_X12_([^_]+)(?:_[^_]+)?_([0-9]{5})' ~ queue_xml,
              'cle': '\\1', 'seq': '\\2'},
     'X13':  {'pattern': '^[^_]+_X13_([^_]+)_([0-9]{5})_[0-9]+$',
+             'xml': '^[^_]+_X13_([^_]+)(?:_[^_]+)?_([0-9]{5})' ~ queue_xml,
              'cle': '\\1', 'seq': '\\2'},
 } -%}
 
@@ -63,6 +87,9 @@ with brut as (
         flux,
         {{ colonne_zip }}                               as nom_zip,
         regexp_replace({{ colonne_zip }}, '\.zip$', '')  as base
+        {%- if colonne_xml %},
+        regexp_replace({{ colonne_xml }}, '\.xml$', '')  as base_xml
+        {%- endif %}
     from {{ relation }}
 ),
 
@@ -95,15 +122,70 @@ extraits as (
         -- fiable pour distinguer un redémarrage (numéro qui repart en arrière dans le
         -- temps) d'un simple tri numérique (qui confondrait redémarrage et trou).
         regexp_extract(base, '_([0-9]{14})$', 1)         as horodate
+        {%- if colonne_xml %},
+        base_xml
+        {%- endif %}
     from brut
+),
+
+-- Témoins : un numéro vu dans le nom du zip, OU (#649) dans le nom d'un XML atterri.
+temoins as (
+    select flux, cle_sequence, numero_sequence, horodate
+    from extraits
+    where nom_reconnu and cle_sequence is not null and numero_sequence is not null
+    {%- if colonne_xml %}
+    union all
+    select * from (
+        select
+            flux,
+            case flux
+            {%- for f, r in regles.items() if 'xml' in r %}
+                when '{{ f }}' then case when regexp_matches(base_xml, '{{ r.xml }}')
+                    then flux || '|' || regexp_replace(base_xml, '{{ r.xml }}', '{{ r.cle }}') end
+            {%- endfor %}
+            end as cle_sequence,
+            case flux
+            {%- for f, r in regles.items() if 'xml' in r %}
+                when '{{ f }}' then case when regexp_matches(base_xml, '{{ r.xml }}')
+                    then try_cast(regexp_replace(base_xml, '{{ r.xml }}', '{{ r.seq }}') as integer) end
+            {%- endfor %}
+            end as numero_sequence,
+            -- Horodate du zip porteur ; NULL si zip tronqué (placé ci-dessous).
+            nullif(horodate, '') as horodate
+        from extraits
+    )
+    where cle_sequence is not null and numero_sequence is not null
+    {%- endif %}
+),
+
+-- Un témoin sans horodate (XML sous un zip tronqué) est écarté si son numéro est déjà
+-- daté par un autre témoin ; sinon il hérite de l'horodate du numéro voisin (précédent,
+-- à défaut suivant) de la même clé — se place entre ses voisins, ne casse ni segment ni
+-- queue. Sans `colonne_xml`, toutes les horodates sont non nulles : no-op.
+-- ponytail: voisin NUMÉRIQUE — peut tomber dans l'autre segment à la frontière d'un
+-- redémarrage (ou en cas de numéro dupliqué) ; à affiner par segment si un tel cas est constaté.
+places as (
+    select
+        flux, cle_sequence, numero_sequence,
+        coalesce(
+            horodate,
+            last_value(horodate ignore nulls) over (
+                partition by flux, cle_sequence order by numero_sequence
+                rows between unbounded preceding and current row),
+            first_value(horodate ignore nulls) over (
+                partition by flux, cle_sequence order by numero_sequence
+                rows between current row and unbounded following)
+        ) as horodate_placee,
+        horodate is null and count(horodate) over (partition by flux, cle_sequence, numero_sequence) > 0 as redondant
+    from temoins
 ),
 
 -- Occurrences reconnues, dédoublonnées par (flux, clé, numéro) : une re-livraison sous
 -- un nom de zip différent pour le même numéro ne doit pas se compter deux fois.
 reconnus as (
-    select distinct flux, cle_sequence, numero_sequence, horodate
-    from extraits
-    where nom_reconnu and cle_sequence is not null and numero_sequence is not null
+    select distinct flux, cle_sequence, numero_sequence, horodate_placee as horodate
+    from places
+    where not redondant
 ),
 
 ordonnes as (

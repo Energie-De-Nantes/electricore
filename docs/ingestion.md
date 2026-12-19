@@ -190,9 +190,17 @@ absente (landing partiel, smoke `max_files`).
   continuité d'une demande à l'autre. Ne pas les
   chercher dans la vue, ne pas s'étonner de leur absence.
 - **`trou` = « à vérifier », pas certain.** Un trou signale qu'Enedis a annoncé un numéro
-  jamais atterri — mais une re-livraison sous un nom de zip *différent* pour le même
-  contenu (dédoublonnée par le merge dlt sur `file_name`) peut ponctuellement produire un
-  faux positif. Vérifier sur le SFTP / auprès d'Enedis avant d'escalader.
+  jamais atterri. Un numéro est **reçu** s'il est vu dans le nom d'un zip **ou** dans le
+  nom d'un XML atterri (`file_name` : `…_<seq>_FA.xml`, `…_<seq>_FL_XXXXX_YYYYY.xml`,
+  `…_<seq>_XXXXX_YYYYY.xml` — [#649](https://github.com/Energie-De-Nantes/electricore/issues/649)).
+  Le faux trou de **re-livraison** (même XML re-livré dans un zip au nom tronqué, le merge
+  dlt sur `file_name` garde ce dernier `_source_zip`) est donc **éteint pour les flux XML**
+  (C15, R15, C12, X12/X13, F12, F15) ; le zip tronqué reste un `nom_non_reconnu` (son juste
+  statut). Il ne subsiste qu'en théorie, pour un zip re-livré dont **aucun** XML ne porte
+  la séquence. Un témoin XML sans horodate (zip tronqué) hérite de celle du numéro voisin
+  de sa clé : il ne casse ni les segments ni la queue. Le relais (#646) appelle la macro
+  sans ce second témoin (il n'a que des noms de zips, pas de merge). Vérifier sur le SFTP
+  / auprès d'Enedis avant d'escalader.
 - **`queue_inverifiable` n'est jamais un feu vert — mais n'est pas une anomalie.** Le
   dernier numéro observé d'une clé n'est jamais requalifié en « sain » — un trou n'est
   constatable qu'*entre* deux numéros. La queue est l'état permanent de toute séquence
