@@ -114,3 +114,5 @@ Accepté (discovery #147). Cadre les instances déjà décidées ([ADR-0028](002
 [ADR-0029](0029-modele-releves-canonique-dbt-assemble-coeur-arbitre.md),
 [ADR-0034](0034-index-kwh-entiers-floor-au-boundary-dbt.md)) et clôt le candidat 4 de la revue
 d'architecture (ADR-0021).
+
+Amendé par [ADR-0061](0061-mesures-par-classe-temporelle-en-long.md) : le fan-out des cadrans (§1) se fait depuis une couche longue de mesures par classe temporelle, via une correspondance versionnée ; la liste des cadrans passe à 8 (pointe).
