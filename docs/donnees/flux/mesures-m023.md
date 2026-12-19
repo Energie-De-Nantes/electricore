@@ -157,7 +157,7 @@ Les index C1-C4, sans *iv*, sont gardés depuis #760 et arrivent dans `releves`.
 | **Obtention** | ponctuel seulement : M023 (portail, ou webservice *CommandeHistoriqueDonneesMesuresFacturantes*), avec compte rendu ; publié sur le portail et sur le SFTP. Pas de variante récurrente |
 | **Prérequis** | être le **fournisseur titulaire actif** du PDL (constat d'usage d'un fournisseur : une demande sur un PDL qui n'est plus au périmètre est refusée). C5 : NMO-CF_016E § 4.2.3 demande de **déclarer l'autorisation** du client et donne 24 mois, portés à **36 mois** chez Enedis (36 mois constatés en M023 ; l'API Mesures en annonce 60). C2-C4 : autorisation expresse, 12 mois portés à **24 mois** chez Enedis (NMO-CF_015E § 4.2.4). Dans tous les cas, coupé à la dernière mise en service |
 | **Format** | JSON zippé (CSV possible au portail, mais non ingéré) ; *ENEDIS_R67_P_Mfact_<idDemande>_<numSequence>_<horodate>.zip* ; JSON interne en minuscules (*.json*) |
-| **Dans ElectriCore** | ingéré → `flux_r67`, **hors** `releves` (ADR-0047) ; lecture par le loader `r67()` ou `GET /flux/r67` |
+| **Dans ElectriCore** | ingéré → couche longue `int_r67__energie_par_classe` → `flux_r67` (pivot sur les cadrans), **hors** `releves` (ADR-0047) ; toutes les classes, des deux grilles, dans le mart `mesures_par_classe` (grandeur `energie`, ADR-0061) ; lecture par le loader `r67()` ou `GET /flux/r67` |
 
 **Contenu.**
 - *etapeMetier* fixé à *FACT* : les mesures transmises dans les flux de relevé du titulaire (§ 1.2.5), c'est-à-dire les consommations retenues pour la facturation.
@@ -166,6 +166,7 @@ Les index C1-C4, sans *iv*, sont gardés depuis #760 et arrivent dans `releves`.
 - *codeNature* : E estimé, I inconnu, C régularisé, R réel. *codeStatut* : I initial, A annulé, R rectificatif.
 - Grandeurs : *EA* (Wh) pour tous les segments ; en C1-C4, aussi *ER*, *ERN* (réactive négative, ajoutée en v1.5.3 pour le TURPE 7 CER HTA), *PA* (puissance atteinte, VA ou W), *DD* et *TF* (en **heures**), *DE*, *DQ*.
 - Deux grilles parallèles : distributeur (jusqu'à 4 cadrans saisonniers) et fournisseur (Base ou HP/HC).
+- En C4, la grille distributeur arrive **sans code calendrier**, avec les classes *HPH*, *HCH*, *HPE*, *HCE* (« été ») et *Pointe* (spike #811). *HPE* / *HCE* tombent sur hpb / hcb (seed `correspondance_classe_cadran`, ADR-0061).
 
 **À quoi ça sert.**
 - Amorcer la provision d'un mensualisé sans attendre 12 mois de relevés (ADR-0047 et ADR-0048), quand le client est resté sur place (CFNE).
@@ -182,7 +183,8 @@ Les index C1-C4, sans *iv*, sont gardés depuis #760 et arrivent dans `releves`.
 - Après un changement d'occupant (MES/PMES), l'historique s'arrête à l'entrée et la demande n'apporte rien. La *periode* de l'en-tête est la fenêtre d'éligibilité, pas la couverture réelle des données.
 
 **Non extrait aujourd'hui** (`flux_r67` ne garde que CONS × EA, une grille par période) :
-- la grille **fournisseur** quand une grille distributeur existe : elle se re-dérive par somme des cadrans, à l'arrondi près ;
+- la grille **fournisseur** quand une grille distributeur existe, dans `flux_r67` : elle se re-dérive par somme des cadrans, à l'arrondi près, et reste lisible dans `mesures_par_classe` (`cote = fournisseur`) ;
+- une classe sans cadran (ex. *Pointe* tant que le cadran pointe n'existe pas) : absente de `flux_r67`, gardée dans `mesures_par_classe` et comptée par le test `warn` ;
 - la grandeur PROD, et toutes les grandeurs C2-C4 hors énergie active : *ER*, *ERN*, *PA*, *DD*, *DE*, *DQ*, *TF* ;
 - les libellés (*libelleMotifReleve*, *libelleCalendrier*, *libelleClasseTemporelle*, *libelleNature*, *libelleStatut*) ;
 - *codeStatut* est conservé (`code_statut`) mais **pas interprété** : une ligne *A* (annulé) ou *R* (rectificatif) republiée gagnerait la déduplication comme n'importe quelle livraison plus récente (cas non exercé, échantillon 100 % *Initial*).

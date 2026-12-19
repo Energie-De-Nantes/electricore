@@ -61,9 +61,9 @@ def mart(tmp_path, monkeypatch):
         [
             "build",
             "--select",
-            # Sans raw_r64, raw_r15 ni raw_c15 (flux optionnels, #815/#816/#817) : on sélectionne le mart
-            # SANS `+`, comme le runner, ses ancêtres R151 étant tirés à part. Le mart se
-            # construit avec le seul R151.
+            # Sans raw_r64, raw_r15, raw_c15 ni raw_r67 (flux optionnels, #815-#818) : on
+            # sélectionne le mart SANS `+`, comme le runner, ses ancêtres R151 étant tirés à
+            # part. Le mart se construit avec le seul R151.
             "+int_r151__index_par_classe",
             "mesures_par_classe",
             "--store-failures",
@@ -79,7 +79,7 @@ def mart(tmp_path, monkeypatch):
     statuts = {r.node.name: (str(r.status), r.failures) for r in resultat.result.results}
 
     con = duckdb.connect(str(db_path))
-    cur = con.execute("select * from flux_enedis.mesures_par_classe where flux = 'R151'")
+    cur = con.execute("select * from flux_enedis.mesures_par_classe")
     cols = [d[0] for d in cur.description]
     lignes = [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
     warn = con.execute(f"select * from flux_enedis_dbt_test__audit.{TEST_WARN} where flux = 'R151'").fetchall()
@@ -144,8 +144,10 @@ def test_warn_compte_les_classes_sans_cadran_cote_distributeur(mart):
     assert warn == [("R151", "DN999999", "INCONNU", 1, 1)]
 
 
-def test_sans_raw_r64_ni_r15_le_mart_ne_porte_que_le_r151(mart):
-    """R64 et R15 optionnels (#815/#816) : une base sans `raw_r64` ni `raw_r15` bâtit quand
-    même le mart, avec le R151."""
+def test_sans_raw_optionnels_le_mart_ne_porte_que_le_r151(mart):
+    """R64, R15, C15 et R67 optionnels (#815-#818) : une base sans leurs tables brutes bâtit
+    quand même le mart, avec le R151 ; les bornes `debut`/`fin` des énergies R67 existent,
+    vides."""
     lignes, _, _ = mart
     assert lignes and {x["flux"] for x in lignes} == {"R151"}
+    assert {(x["debut"], x["fin"]) for x in lignes} == {(None, None)}

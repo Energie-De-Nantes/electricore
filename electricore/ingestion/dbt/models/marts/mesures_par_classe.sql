@@ -1,9 +1,10 @@
 -- Mesures par classe temporelle (ADR-0061, #813) : réunit les couches longues par flux,
 -- une ligne par (mesure × côté × calendrier × classe), avec son cadran éventuel et sa
--- grandeur (index ; énergie à venir avec le R67). R151, R64 (#815), R15 (#816) et C15
--- (#817) pour l'instant.
+-- grandeur (index ; énergie R67, #818). R151, R64 (#815), R15 (#816), C15 (#817) et
+-- R67 (#818).
 --
--- Clé : `mesure_id` (identité de relevé ADR-0028 pour les index) + côté + calendrier +
+-- Clé : `mesure_id` (identité de relevé ADR-0028 pour les index, `periode_id` ADR-0047
+-- pour les énergies R67, qui portent aussi `debut`/`fin`) + côté + calendrier +
 -- classe, unique (test singulier assert_mesures_par_classe_cle_unique). Chaque flux
 -- applique SA règle de dédoublonnage dans son bloc, avant l'union (jamais de qualify
 -- global). Une classe sans cadran côté distributeur est signalée par le test warn
@@ -27,6 +28,12 @@
 {%- set src_c15 = source('flux_raw', 'raw_c15') %}
 {%- set c15_present = execute and adapter.get_relation(
         database=src_c15.database, schema=src_c15.schema, identifier=src_c15.identifier) is not none %}
+-- R67 : même motif optionnel que le R64 (#818) ; colonnes `debut`/`fin` propres aux
+-- énergies, d'où l'union finale `by name`.
+{%- set int_r67 = ref('int_r67__energie_par_classe') %}
+{%- set src_r67 = source('flux_raw', 'raw_r67') %}
+{%- set r67_present = execute and adapter.get_relation(
+        database=src_r67.database, schema=src_r67.schema, identifier=src_r67.identifier) is not none %}
 
 -- R151 : une re-livraison est dédoublonnée comme dans `releves` (la livraison la plus
 -- récente par relevé).
@@ -114,17 +121,58 @@ c15 as (
     qualify dense_rank() over (partition by releve_id order by occurrence_id) = 1
 )
 {%- endif %}
+{%- if r67_present %},
+
+-- Dédup re-livraison R67 (règle de flux_r67, ADR-0047) : par (période, grille), la
+-- livraison la plus récente (modification_date SFTP, puis dateCreation Enedis).
+r67_occurrences as (
+    select
+        *,
+        max(date_creation) over (partition by occurrence_id, periode_id, code_grille) as date_creation_occurrence
+    from {{ int_r67 }}
+),
+
+r67 as (
+    select
+        'R67'        as flux,
+        periode_id   as mesure_id,
+        occurrence_id,
+        pdl,
+        debut,
+        fin,
+        grandeur,
+        cote,
+        id_calendrier,
+        classe_temporelle,
+        cadran,
+        unite,
+        valeur
+    from r67_occurrences
+    qualify dense_rank() over (
+        partition by periode_id, code_grille
+        order by modification_date desc, date_creation_occurrence desc, occurrence_id desc
+    ) = 1
+)
+{%- endif %}
 
 select * from r151
 {%- if r64_present %}
-union all
+union all by name
 select * from r64
 {%- endif %}
 {%- if r15_present %}
-union all
+union all by name
 select * from r15
 {%- endif %}
 {%- if c15_present %}
-union all
+union all by name
 select * from c15
+{%- endif %}
+{%- if r67_present %}
+union all by name
+select * from r67
+{%- else %}
+-- Sans R67, mêmes colonnes (bornes de période des énergies, vides).
+union all by name
+select cast(null as date) as debut, cast(null as date) as fin where false
 {%- endif %}
