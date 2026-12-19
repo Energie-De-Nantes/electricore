@@ -181,6 +181,7 @@ Les index C1-C4, sans *iv*, sont gardés depuis #760 et arrivent dans `releves`.
 - La grille distributeur peut manquer (compteur non communicant, grille F seule) ou être dégénérée (Base seule en début de période, puis passage à 4 cadrans en cours de mesure).
 - La somme des cadrans distributeur diffère du total fournisseur d'environ 1 kWh sur la moitié des périodes (arrondi par cadran).
 - Après un changement d'occupant (MES/PMES), l'historique s'arrête à l'entrée et la demande n'apporte rien. La *periode* de l'en-tête est la fenêtre d'éligibilité, pas la couverture réelle des données.
+- **C4 avec pointe** : la grille distributeur n'a pas de *codeCalendrier* et porte *Pointe*, *HPH*, *HCH*, *HPE*, *HCE*. *Pointe* va dans `energie_pointe_kwh`, un cadran à part qui n'entre pas dans HP (ADR-0061). La colonne reste vide en C5.
 
 **Non extrait aujourd'hui** (`flux_r67` ne garde que CONS × EA, une grille par période) :
 - la grille **fournisseur** quand une grille distributeur existe, dans `flux_r67` : elle se re-dérive par somme des cadrans, à l'arrondi près, et reste lisible dans `mesures_par_classe` (`cote = fournisseur`) ;

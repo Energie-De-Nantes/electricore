@@ -6,6 +6,21 @@ le versionnage suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-19
+
+### Ajouté
+- Pointe, 8ᵉ cadran (#819, ADR-0061) : options C4/HTA « avec pointe ». Champs additifs,
+  vides (`None`) en C5 et sur une base bâtie avant cette version :
+  - `index_pointe_kwh` : `ObjetReleve`, `LigneReleve` ;
+  - `energie_pointe_kwh` : `PeriodeMeta`, `LignePeriodeEnergie`, `EstimationProvision`
+    (plus `energie_pointe_mensuel_kwh`).
+  Hors synthèse HP/HC (hp ← hph + hpb) ; compte dans le total consommé.
+
+### Modifié
+- `PeriodeMeta.source_hash` (contrat v3 inchangé) : `energie_pointe_kwh` entre dans
+  l'empreinte, donc **toutes les empreintes changent une fois** ; l'ERP re-tire toutes les
+  méta-périodes au premier tirage après le déploiement.
+
 ## [0.7.0] — 2026-12-18
 
 ### Ajouté

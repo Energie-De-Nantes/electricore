@@ -2,7 +2,7 @@
 -- une ligne par (relevé, type de mesure, classe temporelle), avec les colonnes de la
 -- couche longue : identité de relevé `releve_id` (ADR-0028), `cote`, `id_calendrier`,
 -- `classe_temporelle` et `cadran` éventuel (seed `correspondance_classe_cadran` ; NULL si
--- la classe n'y est pas, ex. Pointe, JA, HPDemiSaison). `flux_r17` en est la copie
+-- la classe n'y est pas, ex. JA, HPDemiSaison ; Pointe → pointe). `flux_r17` en est la copie
 -- matérialisée ; le mart `mesures_par_classe` en lit l'énergie active (EA).
 --
 -- Pourquoi pas le pivot sur le domaine fermé des cadrans (flux_r15/r151) : les classes

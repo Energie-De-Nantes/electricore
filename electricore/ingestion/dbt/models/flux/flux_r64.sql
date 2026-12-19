@@ -3,9 +3,9 @@
 -- Pivot large de la couche longue `int_r64__index_par_classe` (ADR-0061, #815) : côté
 -- distributeur, sur les cadrans (core/models/cadrans.py). Les règles du flux (premier
 -- couple CONS/EA, unité, filtre iv, dédoublonnage par livraison la plus récente) sont
--- appliquées par la couche longue, AVANT ce pivot. Une classe sans cadran (ex. P en
--- attendant le cadran pointe) ne tombe dans aucune colonne ; elle reste dans la couche
--- longue (mart `mesures_par_classe`, test warn). HPE / HCE (C1-C4) tombent sur hpb / hcb.
+-- appliquées par la couche longue, AVANT ce pivot. Une classe sans cadran (ex. HPSEM
+-- côté fournisseur) ne tombe dans aucune colonne ; elle reste dans la couche
+-- longue (mart `mesures_par_classe`, test warn). HPE / HCE (C1-C4) tombent sur hpb / hcb, P sur pointe.
 --
 -- Agrégation conditionnelle sur le DOMAINE FERMÉ des cadrans (comme flux_r151) : contrat
 -- de colonnes stable quel que soit le corpus, là où un PIVOT ne crée que les cadrans

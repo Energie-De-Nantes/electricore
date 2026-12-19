@@ -25,7 +25,7 @@
 
 -- Lecture de la couche longue `int_r67__energie_par_classe` (ADR-0061, #818) : extraction
 -- JSON, filtre CONS/EA, Wh → kWh (floor) et correspondance classe → cadran y sont faits une
--- fois. Une classe sans cadran (ex. Pointe tant qu'elle n'a pas de colonne) ne tombe dans
+-- fois. Une classe sans cadran ne tombe dans
 -- aucune colonne ; elle reste dans la couche longue (mart `mesures_par_classe`).
 with quantites as (
     select

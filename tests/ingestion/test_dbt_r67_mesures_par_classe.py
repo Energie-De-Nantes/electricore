@@ -102,10 +102,9 @@ def test_mart_garde_toutes_les_classes_c4_des_deux_grilles(base):
 
 def test_ete_c4_tombe_sur_les_cadrans_saison_basse(base):
     lignes = _lire(base, f"select * from flux_enedis.mesures_par_classe where flux = 'R67' and pdl = '{PDL_C4}'")
-    cadrans = {x["classe_temporelle"]: x["cadran"] for x in lignes if x["classe_temporelle"] != "Pointe"}
+    cadrans = {x["classe_temporelle"]: x["cadran"] for x in lignes}
 
-    # Pointe : son cadran vient avec le 8ᵉ cadran (#819), pas ici.
-    assert cadrans == {"HPH": "hph", "HCH": "hch", "HPE": "hpb", "HCE": "hcb", "BASE": "base"}
+    assert cadrans == {"HPH": "hph", "HCH": "hch", "HPE": "hpb", "HCE": "hcb", "BASE": "base", "Pointe": "pointe"}
 
 
 def test_flux_r67_c4_complet_ete_compris(base):
@@ -118,6 +117,8 @@ def test_flux_r67_c4_complet_ete_compris(base):
     ]
 
     assert energies == [(JANVIER, 4213, 2587, 0, 0), (JUILLET, 0, 0, 3104, 1896)]
+    # Pointe (#819) : la classe `Pointe` de la grille D alimente energie_pointe_kwh.
+    assert [x["energie_pointe_kwh"] for x in lignes] == [912, 0]
     assert {(x["code_grille"], x["code_calendrier"]) for x in lignes} == {("D", None)}
     assert all(x["energie_base_kwh"] is None for x in lignes)
 

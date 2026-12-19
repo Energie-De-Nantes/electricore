@@ -106,12 +106,13 @@ def test_classes_r17_mappees_par_le_seed(mart):
 
 
 def test_toutes_les_classes_gardees_pointe_comprise(mart):
-    """La classe Pointe reste dans le mart avec sa valeur (son cadran dépend du seed)."""
+    """La classe Pointe reste dans le mart avec sa valeur et tombe sur le cadran pointe (#819)."""
     lignes, _ = mart
     (pointe,) = [x for x in lignes if x["classe_temporelle"] == "Pointe"]
 
     assert pointe["pdl"] == "99000000000821"
     assert pointe["valeur"] == 1200
+    assert pointe["cadran"] == "pointe"
 
 
 def test_convention_des_lignes_longues(mart):

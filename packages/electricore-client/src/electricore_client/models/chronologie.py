@@ -72,6 +72,7 @@ class LigneReleve(_LigneBase):
     index_hch_kwh: int | None = None
     index_hpb_kwh: int | None = None
     index_hcb_kwh: int | None = None
+    index_pointe_kwh: int | None = None
 
 
 class LignePeriodeEnergie(_LigneBase):
@@ -94,6 +95,7 @@ class LignePeriodeEnergie(_LigneBase):
     energie_hch_kwh: float | None = None
     energie_hpb_kwh: float | None = None
     energie_hcb_kwh: float | None = None
+    energie_pointe_kwh: float | None = None
 
 
 # Union discriminée sur `type_ligne` : pydantic résout chaque ligne au bon sous-type.

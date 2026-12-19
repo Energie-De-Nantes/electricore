@@ -1,7 +1,7 @@
 -- Couche longue R64 (ADR-0061, #815) : une ligne par (relevé × côté × calendrier × classe
 -- temporelle), grandeur CONS/EA. TOUTES les classes sont gardées, côté distributeur ET
 -- fournisseur, avec leur cadran éventuel (seed `correspondance_classe_cadran` ; NULL si la
--- classe n'y est pas, ex. P en attendant le cadran pointe, HPSEM côté fournisseur).
+-- classe n'y est pas, ex. HPSEM côté fournisseur ; P → pointe, ADR-0061).
 --
 -- Règles propres au flux, appliquées ici une fois :
 -- - métadonnées (étape, contexte, type, unité) du PREMIER couple CONS/EA de la mesure ;

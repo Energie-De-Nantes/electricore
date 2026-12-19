@@ -1,6 +1,6 @@
 """Source unique du fan-out cadran (ADR-0035 §1, #292).
 
-`core/models/cadrans.py` est le propriétaire unique du vocabulaire des 7 cadrans
+`core/models/cadrans.py` est le propriétaire unique du vocabulaire des 8 cadrans
 (`index_*_kwh`). Côté dbt il est *injecté* via la var `cadrans_releve` ; côté cœur
 il est *importé* par Pandera (`RelevéIndex` dérive ses colonnes d'index de `CADRANS`).
 Ces tests prouvent l'**unicité de la décision** : la liste cesse d'être recopiée à la
@@ -52,3 +52,13 @@ def test_correspondance_classe_cadran_vise_les_cadrans_du_coeur():
     assert all(ligne["source"].strip() for ligne in lignes)
     assert len(classes) == len(set(classes))
     assert {c.upper(): c for c in CADRANS}.items() <= {(x["classe_temporelle"], x["cadran"]) for x in lignes}
+
+
+def test_correspondance_p_et_pointe_vont_sur_le_cadran_pointe():
+    """P (R64 C1-C4) et Pointe (R67 C4) sont la classe de pointe du guide C12 §5.2 (ADR-0061, #819).
+    La clé du seed est en majuscules : la couche longue compare sur `upper(classe)`."""
+    with (PROJET_DBT / "seeds" / "correspondance_classe_cadran.csv").open(encoding="utf-8") as f:
+        correspondance = {ligne["classe_temporelle"]: ligne["cadran"] for ligne in csv.DictReader(f)}
+
+    assert correspondance["P"] == "pointe"
+    assert correspondance["POINTE"] == "pointe"

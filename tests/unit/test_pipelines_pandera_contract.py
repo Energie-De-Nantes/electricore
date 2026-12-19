@@ -312,6 +312,7 @@ def test_releve_index_accepte_la_forme_du_mart_sans_unite_precision():
             "index_hpb_kwh": [None],
             "index_hch_kwh": [None],
             "index_hcb_kwh": [None],
+            "index_pointe_kwh": [None],
             "type_releve": [None],
             "contexte_releve": [None],
             "etape_metier": [None],
@@ -335,6 +336,7 @@ def test_releve_index_accepte_la_forme_du_mart_sans_unite_precision():
             "index_hpb_kwh": pl.Int64,
             "index_hch_kwh": pl.Int64,
             "index_hcb_kwh": pl.Int64,
+            "index_pointe_kwh": pl.Int64,
         },
     )
     # Ne doit PAS lever : le contrat n'exige plus unite/precision (DI000001 ⟹ base présent,

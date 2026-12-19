@@ -6,7 +6,7 @@ relevée par le spike #811 : calendrier distributeur `D` (sans code), points SAN
 types RM / RC, classes P / HPH / HCH / HPE / HCE et HP / HC / P.
 
 Situations :
-- PRM …816 (RM) : P, HPH, HCH, HPE, HCE → HPE/HCE tombent sur hpb/hcb, P sans cadran ;
+- PRM …816 (RM) : P, HPH, HCH, HPE, HCE → HPE/HCE tombent sur hpb/hcb, P sur pointe (#819) ;
 - PRM …817 (RC) : HP, HC, P, puis RE-LIVRÉ plus tard avec la seule classe P (spike §2) ;
 - `r64.json` (Linky C5, iv=0) : DI000003 côté distributeur, FC… côté fournisseur.
 
@@ -140,9 +140,9 @@ def _classes(mart, pdl):
 
 
 def test_c1c4_toutes_les_classes_dans_le_mart(base):
-    """HPE/HCE → hpb/hcb ; P reste sans cadran (tranche pointe à venir) mais garde sa valeur."""
+    """HPE/HCE → hpb/hcb ; P → pointe (8ᵉ cadran, #819)."""
     assert _classes(base["mart"], C4_SAISONS) == {
-        ("distributeur", "D", "P", None, 3120),
+        ("distributeur", "D", "P", "pointe", 3120),
         ("distributeur", "D", "HPH", "hph", 41250),
         ("distributeur", "D", "HCH", "hch", 18760),
         ("distributeur", "D", "HPE", "hpb", 52310),
@@ -162,15 +162,22 @@ def test_c1c4_le_large_recoit_hpe_hce_en_saison_basse(base):
     assert large["index_base_kwh"] is None and large["index_hp_kwh"] is None
 
 
+def test_c1c4_la_classe_p_alimente_index_pointe(base):
+    """#819 : la classe P du calendrier `D` (C1-C4) remplit `index_pointe_kwh`, sans se
+    fondre dans les heures pleines ; les C5 Linky l'ont vide."""
+    assert base["large"][C4_SAISONS]["index_pointe_kwh"] == 3120
+    assert base["large"]["99331145115979"]["index_pointe_kwh"] is None
+
+
 def test_relivraison_aux_seules_classes_sans_cadran_gagne_entiere(base):
     """Spike §2 : la livraison la plus récente gagne ENTIÈRE, quelles que soient ses
-    classes (dédoublonner puis pivoter). Ici elle n'a que P : le relevé large ressort aux
-    index vides, la valeur P reste dans le mart (et le warn la signale) ; les HP/HC de
-    l'ancienne livraison ne sont pas mélangés à la nouvelle."""
-    assert _classes(base["mart"], C4_RELIVRE) == {("distributeur", "D", "P", None, 1520)}
+    classes (dédoublonner puis pivoter). Ici elle n'a que P : le relevé large ne porte que
+    la pointe ; les HP/HC de l'ancienne livraison ne sont pas mélangés à la nouvelle."""
+    assert _classes(base["mart"], C4_RELIVRE) == {("distributeur", "D", "P", "pointe", 1520)}
 
     large = base["large"][C4_RELIVRE]
     assert large["occurrence_id"] == "r64_c1c4_relivraison.json#1"
+    assert large["index_pointe_kwh"] == 1520
     assert all(large[f"index_{c}_kwh"] is None for c in ("base", "hp", "hc", "hph", "hch", "hpb", "hcb"))
 
 
@@ -185,7 +192,7 @@ def test_linky_les_deux_cotes(base):
     }
 
 
-def test_cle_unique_et_warn_sur_la_pointe(base):
+def test_cle_unique_et_plus_de_warn_sur_la_pointe(base):
     assert base["statuts"]["assert_mesures_par_classe_cle_unique"][0] == "pass"
-    # P sans cadran côté distributeur : 2 valeurs, 2 relevés (…816 et la re-livraison …817).
-    assert base["warn"] == [("R64", "D", "P", 2, 2)]
+    # P a son cadran (#819) : plus aucune valeur distributeur sans cadran côté R64.
+    assert base["warn"] == []

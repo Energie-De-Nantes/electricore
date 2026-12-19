@@ -42,6 +42,8 @@ class PeriodeMeta(pa.DataFrameModel):
     energie_base_kwh: pl.Float64 | None = pa.Field(nullable=True, ge=0.0)
     energie_hp_kwh: pl.Float64 | None = pa.Field(nullable=True, ge=0.0)
     energie_hc_kwh: pl.Float64 | None = pa.Field(nullable=True, ge=0.0)
+    # Pointe (ADR-0061) : vide sans option pointe (C5), jamais remplie à 0.
+    energie_pointe_kwh: pl.Float64 | None = pa.Field(nullable=True, ge=0.0)
 
     # Montants TURPE en euros
     turpe_fixe_eur: pl.Float64 | None = pa.Field(nullable=True, ge=0.0)
