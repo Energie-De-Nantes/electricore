@@ -39,6 +39,44 @@ SFTP Enedis ──(dlt : decrypt AES, unzip, incrémental)──▶ flux_raw.raw
    loaders) et type selon les **XSD Enedis** (`dateTime`→TIMESTAMPTZ, `date`→DATE, `integer`→BIGINT,
    `decimal`→DOUBLE). Matérialisation dans `flux_enedis.flux_*`, schéma lu par les loaders core.
 
+### La couche longue des mesures par classe temporelle (ADR-0061)
+
+Enedis livre des **classes temporelles** (liste ouverte : `HPH`, `HPE`, `INCONNU`, `HPSEM`…) ;
+ElectriCore facture des **cadrans** (liste fermée de `core/models/cadrans.py`). Pour ne plus jeter
+en silence une classe inconnue au pivot, les index passent d'abord par une **couche longue par
+flux**, puis le large est un pivot de cette couche. En place pour le R151
+([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)) ; R64, R15, C15 et R67
+suivront le même schéma.
+
+```
+stg_r151 ──▶ int_r151__index_par_classe (vue longue : 2 côtés, toutes les classes)
+                 │                        └─ left join seed correspondance_classe_cadran
+                 ├──▶ flux_r151            (pivot large : côté distributeur, sur les cadrans)
+                 └──▶ mesures_par_classe   (mart : dédoublonné, clé unique, test warn)
+```
+
+- **Correspondance** : le seed `dbt/seeds/correspondance_classe_cadran.csv` (clé = code de classe
+  seul, colonne `source` qui cite le guide) : les 7 codes identiques aux cadrans, plus `HPE` → hpb et
+  `HCE` → hcb (guides C12 §5.2, R17 §7.3). Ajouter une correspondance = **une ligne sourcée**, sans
+  toucher au SQL. Un cadran du seed hors de `CADRANS` fait échouer
+  `tests/ingestion/test_cadrans_source_unique.py`.
+- **Intermédiaire** `int_r151__index_par_classe` : une ligne par (occurrence × côté × classe), avec
+  calendrier, cadran éventuel, grandeur (`index`), unité et valeur. Il porte les règles du flux
+  (unité d'en-tête, Wh → kWh entier ; identité de relevé ADR-0028).
+- **Mart** `mesures_par_classe` : clé `(mesure_id, cote, id_calendrier, classe_temporelle)`, où
+  `mesure_id` = `releve_id` pour un index ; re-livraisons dédoublonnées comme dans `releves`
+  (livraison la plus récente). Unicité gardée par `assert_mesures_par_classe_cle_unique`.
+- **Signal** : le test `warn` `assert_mesures_par_classe_sans_cadran_distributeur` compte, côté
+  distributeur, les valeurs sans cadran par (flux, calendrier, classe). Le côté fournisseur (liste
+  ouverte par nature) et les relevés sans aucune valeur distributeur n'y entrent pas. Consulter :
+
+  ```sql
+  select flux, id_calendrier, classe_temporelle, count(*) as n_valeurs
+  from flux_enedis.mesures_par_classe
+  where cote = 'distributeur' and cadran is null and valeur is not null
+  group by all;
+  ```
+
 Le runner de production est `electricore/ingestion/runner.py` (lancé par l'API `/ingestion/run`, cron VPS) :
 
 ```bash

@@ -63,7 +63,7 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 | **Obtention** | récurrent SFTP, **sur abonnement**, à fréquence **quotidienne** ou **mensuelle** (§ 1). En quotidien, la journée J est publiée dans la nuit de J+1 à J+2 (vers 3 h à J+2). Une donnée absente lors de cette publication est rattrapée par un R151 ultérieur, jusqu'à 20 jours après J et tant que la souscription est active. En mensuel, la publication intervient au plus tard le 3e jour ouvré après le dernier jour de collecte, à un jour du mois choisi entre 1 et 28 |
 | **Prérequis** | fournisseur titulaire et « demande de prestations sur le portail SGE » (§ 1). Le guide ne nomme pas le code : F305 selon les sources ElectriCore, à confirmer au catalogue. Consentement du client exigé pour des index quotidiens (règle Enedis, absente du guide) |
 | **Format** | XML + XSD, UTF-8, archive chiffrée. **Un XML par zip** ; archive *…_R151_<destinataire>_<contrat>_<id_abonnement>_<séquence>_<Q\|M>_<XXXXX>_<YYYYY>_<horodatage>.zip* (le préfixe *ERDF_* du guide a pu évoluer). Le compteur XXXXX/YYYYY porte **entre zips** d'une même séquence et d'un même abonnement. Index en Wh, puissance en VA |
-| **Dans ElectriCore** | ingéré → `flux_r151` → mart `releves` (puis `chronologie_releves`) ; extraction `r151`, loader `r151()` |
+| **Dans ElectriCore** | ingéré → couche longue `int_r151__index_par_classe` → `flux_r151` (pivot sur les cadrans) → mart `releves` (puis `chronologie_releves`) ; toutes les classes, des deux grilles, dans le mart `mesures_par_classe` (ADR-0061) ; extraction `r151`, loader `r151()` |
 
 **Contenu.**
 
@@ -85,6 +85,7 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 - **Convention « fin de journée ».** L'index daté J est celui de la fin de J. `flux_r151` sert directement l'instant J+1 à 0 h (heure de Paris), conversion posée à l'ingestion (ADR-0042), tandis que `releve_id` reste calculé sur la date brute.
 - **Livraisons tardives.** Une même journée peut arriver plusieurs fois, ou jusqu'à 20 jours plus tard dans un autre fichier. La déduplication par `releve_id` dans `releves` garde la livraison la plus récente.
 - **Journée sans mesure.** Le bloc *Donnees_Releve* est publié vide, avec des calendriers à *INCONNU* et sans cadran. Ces lignes existent dans `flux_r151`, mais le loader `r151()` les écarte (filtre sur DI000001 à DI000003).
+- **Classe sans cadran.** Une classe distributeur que le seed `correspondance_classe_cadran` ne connaît pas (ex. *INCONNU* du calendrier *DN999999*, relevé par le spike #811) n'entre dans aucune colonne `index_*_kwh` : le relevé ressort vide dans `flux_r151`. Sa valeur reste lisible dans `mesures_par_classe` (`cadran` vide), et le test dbt `warn` `assert_mesures_par_classe_sans_cadran_distributeur` la compte par calendrier et classe. La grille fournisseur (codes libres, ex. *HPSEM*, *HCWE*) est gardée dans le mart mais n'est pas comptée.
 - `nature_index` vaut toujours « réel » : le flux n'a pas de *Nature_Index*, et une valeur marquée *Indice_Vraisemblance* = 1 n'est pas signalée.
 - **Pas d'historique.** Seuls les jours postérieurs à la souscription sont publiés. Pour le passé, voir R64 (M023).
 - **Unité.** Wh, ramenés en kWh entiers par troncature (ADR-0034).
@@ -93,7 +94,7 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 
 - *Puissance_Maximale* (Pmax quotidienne, VA) — #761.
 - *Indice_Vraisemblance*.
-- Les index de la **grille fournisseur** (*Classe_Temporelle*) : seul l'identifiant du calendrier fournisseur est lu.
+- Les index de la **grille fournisseur** (*Classe_Temporelle*) ne sont pas dans `flux_r151` (seul l'identifiant du calendrier fournisseur y est) : ils sont dans le mart `mesures_par_classe` (`cote = fournisseur`).
 - *Rang_Cadran* et les libellés.
 - *Numero_Abonnement* et *Identifiant_Contrat* (en-tête).
 

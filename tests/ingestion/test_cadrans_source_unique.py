@@ -7,6 +7,7 @@ Ces tests prouvent l'**unicité de la décision** : la liste cesse d'être recop
 main (~7 fois) ; toute dérive entre les deux côtés rougit.
 """
 
+import csv
 from pathlib import Path
 
 import yaml
@@ -36,3 +37,18 @@ def test_releve_index_derive_ses_index_de_cadrans_py():
     assert index_attendus <= colonnes, f"colonnes d'index manquantes : {index_attendus - colonnes}"
     index_presents = {c for c in colonnes if c.startswith("index_") and c.endswith("_kwh")}
     assert index_presents == index_attendus, f"index hors cadrans.py : {index_presents - index_attendus}"
+
+
+def test_correspondance_classe_cadran_vise_les_cadrans_du_coeur():
+    """Seed de correspondance classe temporelle → cadran (ADR-0061, #813) : chaque cadran
+    visé appartient à `CADRANS`, chaque ligne cite sa source, la clé (code de classe seul)
+    est unique, et les 7 codes identiques aux cadrans y sont."""
+    with (PROJET_DBT / "seeds" / "correspondance_classe_cadran.csv").open(encoding="utf-8") as f:
+        lignes = list(csv.DictReader(f))
+    classes = [ligne["classe_temporelle"] for ligne in lignes]
+
+    assert lignes
+    assert {ligne["cadran"] for ligne in lignes} <= set(CADRANS)
+    assert all(ligne["source"].strip() for ligne in lignes)
+    assert len(classes) == len(set(classes))
+    assert {c.upper(): c for c in CADRANS}.items() <= {(x["classe_temporelle"], x["cadran"]) for x in lignes}
