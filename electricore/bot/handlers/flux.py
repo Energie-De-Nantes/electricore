@@ -21,10 +21,10 @@ DESCRIPTIONS = {
     "c12": "Description contractuelle C2-C4 (>36 kVA)",
     "f12_detail": "Facturation distributeur (F12)",
     "f15_detail": "Factures détaillées (F15)",
-    "r15": "Relevés quotidiens + événements",
+    "r15": "Index à chaque relevé + événements",
     "r15_acc": "Relevés autoconsommation (R15)",
     "r151": "Relevés périodiques",
-    "r64": "Relevés courbe (JSON)",
+    "r64": "Index quotidiens demandés (SGE, JSON)",
     "r67": "Mesures facturantes (énergie par période)",
     "affaires": "Affaires SGE (suivi opérationnel)",
 }

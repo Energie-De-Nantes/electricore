@@ -5,7 +5,7 @@ Voir `core/CONTEXT.md` (entrée *Contexte mensuel de facturation*).
 `charger()` prend `historique` et `relevés` en LazyFrame et ne déclenche
 aucune I/O — c'est la composition pure, l'interface des tests (fixtures).
 `contexte_du_mois()` est l'entrée I/O (#145) : elle résout les sources par
-défaut (loaders DuckDB `c15` / `releves`) puis délègue à
+défaut (loaders DuckDB `spine_contrat` / `chronologie_releves`, ADR-0041) puis délègue à
 `charger()` — application du scindage pur/I-O prévu par les « Limites »
 d'ADR-0019.
 
