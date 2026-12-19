@@ -102,6 +102,19 @@ pour les colonnes non testées, étoffer `schema.yml` au fil de l'eau.
 4. `MODELES_PAR_RAW` dans `runner.py` ;
 5. Fixture anonymisée (`anonymiser.py`) et/ou XSD, golden, spec dans `test_dbt_flux_golden.py`.
 
+### Le flux R17 (index et consommations C2-C4)
+
+`flux_r17` ([#647](https://github.com/Energie-De-Nantes/electricore/issues/647)) linéarise le
+R17 (XSD 0132 v1.9.1) au format **long** : une ligne par (relevé, type de mesure, classe
+temporelle). Pas de pivot sur le domaine fermé des cadrans : les classes R17 sont celles du
+TURPE HTA/BT>36 (Pointe, HPH, HCH, HPE, HCE, demi-saisons, JA…) et chaque relevé porte
+plusieurs types de mesure d'unités distinctes (`EA` kWh, `ER` kVArh, `PA` kW…). Index
+(`Index_Precedent`/`Index_Nouveau`, xsd:decimal → DOUBLE) et quantité (xsd:integer →
+BIGINT) d'une même classe sont appariés en full join. Restent dans le brut (recette
+« ajouter un champ ») : la grille fournisseur (`Donnees_Par_Type_Mesure_Fournisseur`) et la
+branche `Index_Phase`. Comme R67, R17 n'entre pas dans `releves`. Loader `r17()`,
+endpoint `/flux/r17`.
+
 ### Le flux JSON à la demande R67 (« mesures facturantes »)
 
 Le **R67** n'est pas un flux du quotidien : Enedis le publie **à la demande** (prestation
@@ -181,7 +194,9 @@ l'ingestion (le relais ne dézippe rien en base), donc hors macro.
 **Sélection runner.** Comme les marts périodiques (`releves`/`chronologie_releves`),
 `construire_dbt()` n'ajoute `+audit_sequences` que si **toutes** ses tables brutes sources
 (C15, R15, F12, F15, R151, C12, X12/X13) sont présentes — sinon dbt échoue sur une source
-absente (landing partiel, smoke `max_files`).
+absente (landing partiel, smoke `max_files`). `raw_r17` est **optionnelle** (un fournisseur
+sans PRM C2-C4 n'en reçoit jamais) : le mart ne l'unione que si elle existe
+(`adapter.get_relation` à l'exécution), sans bloquer la construction.
 
 **Limites à connaître avant d'agir sur une ligne :**
 
@@ -198,12 +213,13 @@ absente (landing partiel, smoke `max_files`).
   ouverte : elle reste dans la vue (consultation « jusqu'où ai-je vérifié ? ») mais est
   exclue du data test `warn` — un fichier perdu en queue se déclarera de lui-même comme
   trou encadré à l'arrivée du numéro suivant.
-- **R17 : règle posée, table brute absente.** La règle `R17` est dans le dict `regles` de
-  la macro depuis le 2026-08-24 (`5c71d64`) — clé **destinataire×contrat** (pas « contrat
-  seul comme C12 »), nomenclature `ENEDIS_R17_<EIC>_<contrat>_NNNNN_<horodate>` sans segment
-  DIR, **constatée sur les dépôts Enargia 2023→2026** et non déduite du guide. Ce qui manque
-  côté ingestion est la table `raw_r17` ([#647](https://github.com/Energie-De-Nantes/electricore/issues/647))
-  — le jour où `sources.yml` la déclarera, il ne reste qu'à l'unioner dans `source_union` du mart.
+- **R17 : clé destinataire×contrat, table optionnelle.** La règle `R17` du dict `regles`
+  de la macro (`5c71d64`) a une clé **destinataire×contrat** (pas « contrat seul comme
+  C12 »), nomenclature `ENEDIS_R17_<EIC>_<contrat>_NNNNN_<horodate>` sans segment DIR,
+  **constatée sur les dépôts Enargia 2023→2026** et non déduite du guide. Depuis
+  [#647](https://github.com/Energie-De-Nantes/electricore/issues/647), `raw_r17` est
+  unionée dans le mart dès qu'elle existe (contrôle intra-zip compris). L'ingestion étant
+  sans filtre de date, la couverture est rétroactive sur tout ce que le SFTP retient.
 - **Data test `warn`, jamais bloquant, discriminant.** `aucune_anomalie` (0 anomalie
   *actionnable* attendue : `trou`, `nom_non_reconnu`, `intra_zip_incomplet` — queues
   exclues) tourne en `severity: warn` à chaque `dbt build` — silencieux sur base saine,

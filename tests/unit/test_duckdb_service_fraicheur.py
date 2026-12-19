@@ -33,6 +33,9 @@ def base_flux(tmp_path, monkeypatch):
     conn.execute("INSERT INTO flux_enedis.flux_c12 VALUES ('pdl1', '2026-03-10 00:00:00')")
     conn.execute("CREATE TABLE flux_enedis.flux_r67 (pdl VARCHAR, fin DATE, date_creation TIMESTAMP)")
     conn.execute("INSERT INTO flux_enedis.flux_r67 VALUES ('pdl1', '2026-04-01', '2026-06-30 00:00:00')")
+    # #647 : r17 → date_fin (fin de la période de mesure), pas date_sous_lot.
+    conn.execute("CREATE TABLE flux_enedis.flux_r17 (pdl VARCHAR, date_fin DATE, date_sous_lot DATE)")
+    conn.execute("INSERT INTO flux_enedis.flux_r17 VALUES ('pdl1', '2026-05-31', '2026-06-03')")
     conn.execute("CREATE TABLE flux_enedis.flux_affaires (pdl VARCHAR, jalon_date_heure TIMESTAMPTZ)")
     conn.execute("INSERT INTO flux_enedis.flux_affaires VALUES ('pdl1', '2026-05-20 00:00:00+02')")
     conn.close()
@@ -73,6 +76,12 @@ def test_get_table_info_expose_la_derniere_date_pour_r67(base_flux):
     production, #537)."""
     info = duckdb_service.get_table_info("r67")
     assert info["derniere_date"] == "2026-04-01"
+
+
+def test_get_table_info_expose_la_derniere_date_pour_r17(base_flux):
+    """r17 → date_fin (fin de la période de mesure), pas date_sous_lot (#647)."""
+    info = duckdb_service.get_table_info("r17")
+    assert info["derniere_date"] == "2026-05-31"
 
 
 def test_get_table_info_expose_la_derniere_date_pour_affaires(base_flux):

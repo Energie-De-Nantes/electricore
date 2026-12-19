@@ -90,6 +90,28 @@ def c12(database_path: str | Path | None = None) -> DuckDBQuery:
     return flux("c12", database_path)
 
 
+def r17(database_path: str | Path | None = None) -> DuckDBQuery:
+    """
+    Crée un DuckDBQuery pour le flux R17 (index et consommations C2-C4, #647).
+
+    Format long : une ligne par (relevé, type de mesure, classe temporelle) de la grille
+    distributeur — `type_mesure` (EA active, ER réactive, PA puissance atteinte…),
+    `unite_mesure`, `classe_temporelle` (Pointe, HPH, HCH, HPE, HCE…), `quantite`,
+    `index_precedent`/`index_nouveau`, période `[date_debut, date_fin]`.
+
+    Args:
+        database_path: Chemin vers la base DuckDB (optionnel)
+
+    Returns:
+        DuckDBQuery configuré pour flux_r17
+
+    Example:
+        >>> # Énergie active d'un PDL C4
+        >>> df = r17().filter({"pdl": "PDL123", "type_mesure": "EA"}).collect()
+    """
+    return flux("r17", database_path)
+
+
 def r151(database_path: str | Path | None = None) -> DuckDBQuery:
     """
     Crée un DuckDBQuery pour les données flux R151 (relevés périodiques).

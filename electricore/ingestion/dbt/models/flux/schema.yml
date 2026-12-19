@@ -184,6 +184,28 @@ models:
         description: État fin de l'affaire au jalon (DMTR, DMREC, CPRE, CPNR…).
         data_tests: [not_null]
 
+  - name: flux_r17
+    description: >
+      Index et consommations R17 (PRM C2-C4, dont autoconsommation collective, #647) —
+      format LONG : une ligne par (relevé, type de mesure, classe temporelle), grille
+      distributeur seule. Index (xsd:decimal) et quantité (xsd:integer) appariés par
+      classe en full join. Parité golden vérifiée (tests/ingestion/test_dbt_flux_golden.py).
+    columns:
+      - name: pdl
+        description: PRM du Corps_PRM (14 chiffres).
+        data_tests: [not_null]
+      - name: id_prm_releve
+        description: Id_PRM porté par le relevé (Donnees_Releve).
+      - name: date_fin
+        description: Fin de la période de mesure (DATE, jour civil) — date métier de fraîcheur.
+        data_tests: [not_null]
+      - name: type_mesure
+        description: Type de mesure (EA, ER, ERN, DD, TF, DQ, PA, DP, DE, EAAUTO, EAALLO).
+        data_tests: [not_null]
+      - name: classe_temporelle
+        description: Classe temporelle TURPE (Pointe, HPH, HCH, HPE, HCE, Base…).
+        data_tests: [not_null]
+
   - name: flux_c12
     description: >
       Description contractuelle C12 : une ligne par PRM, segment C2-C4 (>36 kVA).

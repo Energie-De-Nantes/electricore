@@ -67,6 +67,18 @@ DESCRIPTOR_C12 = FluxDescriptor(
 )
 
 
+# Flux R17 - Index et consommations C2-C4 (#647). SELECT * sur le modèle dbt `flux_r17`
+# (format long : relevé × type de mesure × classe temporelle, grille distributeur). Pas de
+# validateur Pandera : aucun seam de calcul core ne consomme encore R17 (ADR-0035 §5,
+# même raisonnement que C12) — le premier consommateur établira le contrat.
+DESCRIPTOR_R17 = FluxDescriptor(
+    flux_name="R17",
+    table="flux_enedis.flux_r17",
+    transform=None,
+    validator=None,
+)
+
+
 # Flux R151 - Relevés périodiques. SELECT * (ADR-0042, #395) : la forme résiduelle
 # (source, ordre_index, placeholders null RSC/FTA, precision) et l'instant J+1 vivent
 # désormais dans le modèle dbt `flux_r151`. date_releve sert l'INSTANT harmonisé (révise
@@ -199,6 +211,7 @@ DESCRIPTOR_AFFAIRES = FluxDescriptor(
 FLUX_DESCRIPTORS: dict[str, FluxDescriptor] = {
     "c15": DESCRIPTOR_C15,
     "c12": DESCRIPTOR_C12,
+    "r17": DESCRIPTOR_R17,
     "r151": DESCRIPTOR_R151,
     "r15": DESCRIPTOR_R15,
     "r15_acc": DESCRIPTOR_R15_ACC,

@@ -25,8 +25,8 @@ plutôt qu'un script refait à chaque fois).
 ### Consommation par mois civil d'un PDL au périmètre
 
 - **Statut** : calculé pour le **C5** ; **à construire pour le C4** (la chaîne part du
-  C15 : `flux_c12` ne l'alimente pas, R17 n'est pas ingéré). Grain `(RSC, mois civil)`,
-  bornes tronquées aux entrées/sorties.
+  C15 : `flux_c12` ne l'alimente pas ; `flux_r17` est ingéré mais non branché). Grain
+  `(RSC, mois civil)`, bornes tronquées aux entrées/sorties.
 - **Où** : méta-périodes (`pipeline_energie` → `pipeline_facturation`), à partir de
   `chronologie_releves`.
 - **Accès** : `GET /facturation/meta-periodes?mois=…` (JSONL,
@@ -82,7 +82,8 @@ plutôt qu'un script refait à chaque fois).
 
 - **Statut** : lu (C5), à construire (C4).
 - **Où** : `flux_r15_acc` pour les C5 (énergies mensuelles par classe de mesure, pas des
-  index) ; `flux_f12_detail` pour les C4 ; R17 (relevés C4) n'est pas ingéré.
+  index) ; `flux_f12_detail` pour les C4 ; `flux_r17` (index et consommations C2-C4,
+  dont types de mesure `EAAUTO`/`EAALLO`) est ingéré, sans consommateur aval.
 - **Accès** : `GET /flux/r15_acc` et exports `.xlsx` / `.arrow` · loader `r15_acc()`.
 - **Pièges** : le F15 ne distingue pas autoproduit et alloproduit, le F12 si ; les
   volumes suivent les périodes de relevé, pas le mois civil.

@@ -19,6 +19,7 @@ from .duckdb import (
     f15_detail,
     r15,
     r15_acc,
+    r17,
     r64,
     r67,
     r151,
@@ -30,6 +31,7 @@ __all__ = [
     # API fluide DuckDB (recommandée)
     "c12",
     "c15",
+    "r17",
     "r151",
     "r15",
     "r15_acc",
