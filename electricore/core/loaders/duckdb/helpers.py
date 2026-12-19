@@ -73,9 +73,12 @@ def c12(database_path: str | Path | None = None) -> DuckDBQuery:
     Crée un DuckDBQuery pour les données flux C12 (description contractuelle C2-C4).
 
     C12 porte la spine contractuelle des PRM >36 kVA : option tarifaire TURPE,
-    puissances souscrites pivotées par cadran (HPH/HCH/hpb/hcb/HP/HC/Base),
+    puissances souscrites pivotées par cadran (Pointe/HPH/HCH/hpb/hcb/HP/HC/Base),
     utilisateur réseau (Raison_Sociale, Code_APE — proxy accise #226), profil,
     domaine de tension. Pas de Segment_Clientele natif (ADR-0051).
+
+    Grain : une ligne par (PRM, bloc Type_Evenement, Situation_Contractuelle) —
+    un même PRM peut donc remonter sur plusieurs lignes (ADR-0051, amendement #758).
 
     Args:
         database_path: Chemin vers la base DuckDB (optionnel)

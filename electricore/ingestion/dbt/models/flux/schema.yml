@@ -186,10 +186,12 @@ models:
 
   - name: flux_c12
     description: >
-      Description contractuelle C12 : une ligne par PRM, segment C2-C4 (>36 kVA).
-      Puissances souscrites par cadran TURPE pivotées en colonnes (HPE→hpb, HCE→hcb) ;
-      classes HTA (Pointe, HPDemiSaison, HCDemiSaison, JA, PM) ignorées → NULL.
-      Pas de Segment_Clientele natif : inféré en aval (ADR-0051, #344).
+      Description contractuelle C12, segment C2-C4 (>36 kVA). Grain : une ligne par
+      (PRM, bloc Type_Evenement, Situation_Contractuelle) — tous les blocs et toutes les
+      situations d'un PRM sont lus (#758). Puissances souscrites par cadran TURPE pivotées
+      en colonnes (HPE→hpb, HCE→hcb, Pointe→pointe) ; classes HTA HPDemiSaison,
+      HCDemiSaison, JA, PM non pivotées. Pas de Segment_Clientele natif : inféré en aval
+      (ADR-0051, #344).
       Parité golden vérifiée (tests/ingestion/test_dbt_flux_golden.py).
     columns:
       - name: pdl
@@ -198,6 +200,14 @@ models:
       - name: date_debut
         description: Date de début de la situation contractuelle (DATE).
         data_tests: [not_null]
+      - name: date_evenement
+        description: Date_Evenement du bloc Type_Evenement porteur de la situation (DATE).
+        data_tests: [not_null]
+      - name: natures_evenement
+        description: >
+          Natures d'événement contractuel de la situation, cumulables (MES + CTF + CPS,
+          CFN + RELSPE…), dans l'ordre du document. NULL si la situation ne porte pas
+          d'Evenement.
       - name: option_tarifaire_turpe
         description: >
           Option tarifaire TURPE souscrite (Libelle XSD). Valeurs XSD : BTSUPLU, BTSUPMU,

@@ -104,7 +104,8 @@ plutôt qu'un script refait à chaque fois).
 ### Situation contractuelle d'un PDL (FTA, puissance, calendrier)
 
 - **Statut** : lu (C15, C12), calculé (situation propagée jour par jour).
-- **Où** : `flux_c15` (C5), `flux_c12` (C2-C4, quatre puissances), mart `spine_contrat`.
+- **Où** : `flux_c15` (C5), `flux_c12` (C2-C4, puissances par classe dont la Pointe,
+  une ligne par bloc d'événement et situation), mart `spine_contrat`.
 - **Accès** : `POST /perimetre/etat-enedis` ([contrat](../contrat-etat-enedis.md)), client
   `ElectricoreClient.etat_enedis()` pour tout un parc · `GET /flux/c15?prm=…`,
   `GET /flux/c12?prm=…` · loaders `c15()`, `c12()`, `spine_contrat()`.

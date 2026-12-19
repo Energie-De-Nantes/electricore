@@ -39,8 +39,10 @@ _Éviter_ : confondre avec les *mesures fines* (courbe de charge R63/R66, soumis
 **C12** :
 Flux de description contractuelle des PRM du segment C2-C4 (>36 kVA, SGE GUI 0129) ; même
 plomberie que C15 mais sans `Segment_Clientele` natif (segment inféré) ni attribut fiscal ;
-puissance par classe temporelle TURPE → pivot vers les 4 cadrans C4 + scalaire mono ;
-classes HTA non mappées (gardées) ; `Personne_Morale` (`Raison_Sociale`, `Code_APE`) = proxy
+une ligne par (PRM, bloc *Type_Evenement*, *Situation_Contractuelle*), natures
+d'événement cumulées en liste (`natures_evenement`) ; puissance par classe temporelle
+TURPE → pivot vers les 4 cadrans C4, la Pointe et le scalaire mono ; classes HTA
+restantes non mappées (gardées) ; `Personne_Morale` (`Raison_Sociale`, `Code_APE`) = proxy
 nature économique pour l'accise (#226). Voir [ADR-0051](../../docs/adr/0051-flux-c12-spine-c4.md).
 
 **CAR (Consommation Annuelle de Référence)** :

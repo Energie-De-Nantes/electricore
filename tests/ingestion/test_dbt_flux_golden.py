@@ -203,7 +203,18 @@ SPECS = [
             "puissance_souscrite_hch_kva": "BIGINT",
             "puissance_souscrite_hpb_kva": "BIGINT",
             "puissance_souscrite_hcb_kva": "BIGINT",
+            "puissance_souscrite_pointe_kva": "BIGINT",
+            "natures_evenement": "VARCHAR[]",
         },
+    ),
+    # Edge-case C12 forgé (#758) : plusieurs Type_Evenement par PRM, plusieurs
+    # Situation_Contractuelle par bloc, natures cumulées, classe Pointe (BTSUPLU4).
+    FluxSpec(
+        "flux_c12",
+        "c12_evenements.xml",
+        "raw_c12",
+        cas="flux_c12_evenements",
+        type_contract={"natures_evenement": "VARCHAR[]", "puissance_souscrite_pointe_kva": "BIGINT"},
     ),
     # X12/X13 (affaires SGE) : id d'affaire + codes statut/objet/état portés en
     # *attributs* XML (premier flux à en exposer) ; origine dérivée du file_name.

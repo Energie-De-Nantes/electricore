@@ -4,6 +4,9 @@
     "date_evenement": "2024-06-15",
     "date_debut": "2024-01-01",
     "date_premiere_mise_en_service": "2020-01-01",
+    "natures_evenement": [
+      "MES"
+    ],
     "numero_affaire": "AFF000001",
     "option_tarifaire_turpe": "BTSUPLU4",
     "profil": "ENT4",
