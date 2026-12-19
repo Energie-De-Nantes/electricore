@@ -74,7 +74,7 @@ La rédaction de ces fiches a fait remonter des écarts entre les guides et les 
 d'ingestion, chacun suivi par une issue (à confirmer sur données réelles avant correction) :
 
 - R64B récurrents non captés, successeurs annoncés du R151 — #752
-- `flux_r15` : calendrier, index des non-communicants, relevés annulés — #753
+- `flux_r15` : calendrier, index des non-communicants, relevés annulés — #753 (corrigé)
 - `flux_r15_acc` : classe de mesure 2 — #754
 - `flux_c15` : index du calendrier fournisseur — #755 ; plages heures creuses — #756 ;
   titulaire — #757
