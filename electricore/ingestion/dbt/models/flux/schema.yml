@@ -75,9 +75,11 @@ models:
   - name: flux_r15
     description: >
       Relevés R15 : une ligne par RELEVÉ (un PRM peut en porter plusieurs à des dates
-      différentes), index distributeur par cadran (Classe_Mesure=1/Sens=0). Parité
-      golden (tests/ingestion/test_dbt_flux_golden.py) et parité totale legacy-vs-dbt sur
-      données réelles.
+      différentes), index par cadran (Classe_Mesure=1/Sens=0) lus sur la grille
+      distributeur, repli sur la grille fournisseur quand elle manque (niveau d'ouverture
+      aux services 0). Les relevés annulés (Statut_Releve=ANNULE et le relevé initial de
+      même Id_Releve) sont écartés (#753). Parité golden (test_dbt_flux_golden.py) ;
+      fidélité au guide (test_dbt_flux_r15_guide.py).
     columns:
       - name: pdl
         description: Point de livraison (14 chiffres).
@@ -94,6 +96,12 @@ models:
       - name: nature_index
         description: Nature canonique (réel/estimé), projetée depuis Nature_Index.
         data_tests: [not_null]
+      - name: statut_releve
+        description: Statut_Releve Enedis (INITIAL ou RECTIFICATIF ; les ANNULE sont écartés).
+      - name: id_calendrier_distributeur
+        description: Id_Calendrier_Distributeur (grille distributeur ; absent au niveau d'ouverture 0).
+      - name: id_calendrier_fournisseur
+        description: Id_Calendrier (calendrier fournisseur).
 
   - name: flux_r15_acc
     description: >

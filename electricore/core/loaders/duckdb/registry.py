@@ -83,9 +83,9 @@ DESCRIPTOR_R151 = FluxDescriptor(
 
 
 # Flux R15 - Relevés avec événements. SELECT * (ADR-0042, #397) : la forme résiduelle
-# (rename id_calendrier → id_calendrier_distributeur, placeholders null FTA/calendrier
-# fournisseur, littéraux source/ordre_index/unite/precision) vit dans le modèle dbt
-# `flux_r15`. date_releve est déjà un instant TIMESTAMPTZ (offset). Le loader ne projette plus.
+# (placeholder null FTA, littéraux source/ordre_index/unite/precision) vit dans le modèle
+# dbt `flux_r15`, qui range aussi chaque calendrier à sa place et écarte les annulés (#753).
+# date_releve est déjà un instant TIMESTAMPTZ (offset). Le loader ne projette plus.
 # Audit registre (#295) : seam **déjà gardé** (`validator=RelevéIndex`) ; la question de
 # l'unité native R15 (source d'un bug Wh latent) a été tranchée par #286 — rien à ajouter ici.
 DESCRIPTOR_R15 = FluxDescriptor(
