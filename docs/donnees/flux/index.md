@@ -35,7 +35,7 @@ exposés, donc servables par une évolution du modèle dbt sans rien redemander 
 | [C68](contractuel.md#c68-photo-technique-et-contractuelle-dun-point-a-la-demande) | Photo technique et contractuelle d'un point | tous | M023 | non ingéré |
 | [R15](releves.md) | Index et consommations à chaque relevé, autoconsommation collective | C5 | continu, quotidien | `flux_r15`, `flux_r15_acc` |
 | [R151](releves.md) | Index périodiques (quotidiens ou mensuels) et Pmax des Linky | C5 | abonnement | `flux_r151` → `releves` |
-| [R17](releves.md) | Index et consommations à chaque relevé facturé | C2-C4 | continu, quotidien | non ingéré (#210) |
+| [R17](releves.md) | Index et consommations à chaque relevé facturé | C2-C4 | continu, quotidien | `flux_r17` (hors `releves`) |
 | [R171](releves.md) | Index quotidiens | C1-C4 | abonnement | écarté (#211, remplacé par R64) |
 | [R10 / R10A](releves.md) | Courbe de charge du mois écoulé | C2-C4 | continu, mensuel | non ingéré |
 | [P15](releves.md) | Compte rendu d'activation de période mobile | C5 | événementiel | non ingéré |
@@ -58,10 +58,10 @@ exposés, donc servables par une évolution du modèle dbt sans rien redemander 
 
 Repris de la revue des flux de juin 2026 (#207), mise à jour :
 
-- **Intégrés depuis** : C12 (#208), X12-X13 (#217), R67 (#214).
+- **Intégrés depuis** : C12 (#208), X12-X13 (#217), R67 (#214), R17 (#210, #647).
 - **Écartés** : TURPE7HC (#209, flux ponctuel traité hors ElectriCore), R171 (#211, remplacé
   par R64), C68 (#216).
-- **Ouverts** : R17 (#210, ferme la boucle C12 → relevés → F12 pour le C2-C4), R63B (#212,
+- **Ouverts** : R63B (#212,
   courbe de charge pour l'approvisionnement), R66B (#213, conseil de puissance souscrite),
   R65 (#215, oracle de validation du pipeline énergie), X14-X15 (#218), IFJ (#219), API REST
   (#220).
