@@ -1,24 +1,64 @@
 -- Mesures par classe temporelle (ADR-0061, #813) : réunit les couches longues par flux,
 -- une ligne par (mesure × côté × calendrier × classe), avec son cadran éventuel et sa
--- grandeur (index ; énergie à venir avec le R67). R151 seul pour l'instant.
+-- grandeur (index ; énergie à venir avec le R67). R151 et R64 (#815) pour l'instant.
 --
 -- Clé : `mesure_id` (identité de relevé ADR-0028 pour les index) + côté + calendrier +
--- classe, unique (test singulier assert_mesures_par_classe_cle_unique). Une re-livraison
--- est dédoublonnée comme dans `releves` : la livraison la plus récente par relevé.
--- Une classe sans cadran côté distributeur est signalée par le test warn
+-- classe, unique (test singulier assert_mesures_par_classe_cle_unique). Chaque flux
+-- applique SA règle de dédoublonnage dans son bloc, avant l'union (jamais de qualify
+-- global). Une classe sans cadran côté distributeur est signalée par le test warn
 -- assert_mesures_par_classe_sans_cadran_distributeur.
-select
-    'R151'      as flux,
-    releve_id   as mesure_id,
-    occurrence_id,
-    pdl,
-    date_releve,
-    grandeur,
-    cote,
-    id_calendrier,
-    classe_temporelle,
-    cadran,
-    unite,
-    valeur
-from {{ ref('int_r151__index_par_classe') }}
-qualify dense_rank() over (partition by releve_id order by occurrence_id desc) = 1
+--
+-- R64 : table brute OPTIONNELLE (prestation M023 à la demande). Son bloc n'est unioné que
+-- si `raw_r64` existe ; la dépendance dbt est déclarée hors du `if` (sinon dbt refuse le
+-- `ref` conditionnel). Le runner sélectionne le mart SANS ses ancêtres (`+flux_*` les
+-- tire déjà) pour ne pas bâtir `stg_r64` sur une source absente.
+{%- set int_r64 = ref('int_r64__index_par_classe') %}
+{%- set src_r64 = source('flux_raw', 'raw_r64') %}
+{%- set r64_present = execute and adapter.get_relation(
+        database=src_r64.database, schema=src_r64.schema, identifier=src_r64.identifier) is not none %}
+
+-- R151 : une re-livraison est dédoublonnée comme dans `releves` (la livraison la plus
+-- récente par relevé).
+with r151 as (
+    select
+        'R151'      as flux,
+        releve_id   as mesure_id,
+        occurrence_id,
+        pdl,
+        date_releve,
+        grandeur,
+        cote,
+        id_calendrier,
+        classe_temporelle,
+        cadran,
+        unite,
+        valeur
+    from {{ ref('int_r151__index_par_classe') }}
+    qualify dense_rank() over (partition by releve_id order by occurrence_id desc) = 1
+)
+{%- if r64_present %},
+
+-- R64 : déjà dédoublonné par sa couche longue (livraison la plus récente, entière).
+r64 as (
+    select
+        'R64'       as flux,
+        releve_id   as mesure_id,
+        occurrence_id,
+        pdl,
+        date_releve,
+        grandeur,
+        cote,
+        id_calendrier,
+        classe_temporelle,
+        cadran,
+        unite,
+        valeur
+    from {{ int_r64 }}
+)
+{%- endif %}
+
+select * from r151
+{%- if r64_present %}
+union all
+select * from r64
+{%- endif %}
