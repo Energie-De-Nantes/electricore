@@ -62,13 +62,14 @@ Les factures d'acheminement d'Enedis au fournisseur, et le flux ponctuel de repr
 | **Obtention** | récurrent SFTP, une facture agrégée par jour, par fournisseur et par région Enedis dès qu'un élément est à facturer (§ 1, § 3.1) |
 | **Prérequis** | contrat GRD-F |
 | **Format** | ZIP chiffré : *_FA* (données générales), *_FL_XXXXX_YYYYY* (détail, 100 Mo max par fichier), *_FR* (récapitulatif), *_FX* (données de la réforme de la facturation électronique) ; XML + XSD. Archive : *Enedis_F12_<dest>_<contrat>_<DIR>_<num_seq>_<type_facture>_<délai_paiement>_<horodatage>.zip* (§ 6.1) |
-| **Dans ElectriCore** | ingéré → `flux_f12_detail` (une ligne par élément valorisé d'un sous-lot) ; loader `f12_detail()` |
+| **Dans ElectriCore** | ingéré → `flux_f12_detail` (une ligne par élément valorisé d'un sous-lot, quelle que soit sa classe) ; loader `f12_detail()` |
 
 **Contenu.**
 
 - Structure : facture agrégée (*Num_Facture*, *Date_Facture*, *Agence_ERDF*) → sous-lot par événement et par PRM (*Sous_Lot* : *Num_Sous_Lot*, *Date_Sous_Lot*, *Type_Facturation*, *Id_PRM*) → éléments valorisés (§ 5.2).
 - Contexte du PRM sur le sous-lot : *Code_Segmentation_ERDF*, *Tarif_Souscrit* (BTSUPCU4, HTACU5…, HTAST5 stockeur au 1ᵉʳ août 2026), *Puissance_Ponderee*, puissances par poste horosaisonnier (*PS_Poste_Horosaisonnier*), *Type_PRM* (dont autoconsommation collective), *Autoproducteur*, *Date_Anniversaire*.
-- Chaque élément porte une seule des quatre classes : *Acheminement* (TURPE), *Prestations* (catalogue, avec *Num_Dossier* = affaire SGE), *Option* (options contractuelles périodiques), *Frais_Divers* (hors PRM, rectifications particulières, CSPE) (§ 5.2.2.6).
+- Chaque élément porte une seule des quatre classes : *Acheminement* (TURPE), *Prestations* (catalogue, avec *Num_Dossier* = affaire SGE), *Option* (options contractuelles périodiques), *Frais_Divers* (hors PRM, rectifications particulières, CSPE) (§ 5.2.2.6). Toutes portent *Quantite*, *Unite_Quantite*, *Prix_Unitaire* et *Montant_HT* ; la classe présente est dans `classe_ev`.
+- Dates selon la classe : *Date_Debut* / *Date_Fin* pour l'acheminement, les options et les frais divers (options : en plus *Date_Souscription* → `date_souscription`) ; une prestation n'a pas de période mais *Date_Effet*, *Date_Envoi* et *Num_Dossier* (`date_effet`, `date_envoi`, `num_dossier`).
 - Composantes TURPE : gestion, comptage, soutirage part fixe (*FSOU…*) et part énergie par poste (*VEASP*, *VEASHPH*, *VEASHCH*, *VEASHPE*, *VEASHCE*…), dépassements de puissance, énergie réactive, alimentations complémentaires et de secours, regroupement (§ 7.6).
 - Autoconsommation collective : soutirage allo-produit (*VEASALP…*) et auto-produit (*VEASAUP…*) séparés par poste (§ 2.1.1, § 7.6.6).
 - *Code_Recapitulatif* (CGEST, CCOMP, CSF, CSV, CMDPS, CREAC, PREST, FRAIS, REM, CSPE…) qui alimente le récapitulatif *_FR* ; *Donnee_Sup* donne les justificatifs de calcul (nombre de jours, puissance pondérée, coefficients) (§ 7.4, § 5.2.2.10).
@@ -85,15 +86,15 @@ Les factures d'acheminement d'Enedis au fournisseur, et le flux ponctuel de repr
 
 - « Facture » = agrégat journalier de tous les PRM d'une région : un PRM est un sous-lot, pas une facture. Le *Num_Sous_Lot* identifie le sous-lot ; un élément valorisé n'a pas d'identifiant propre.
 - Rectification : sous-lot *ANNUL* puis sous-lot *RECT* (part fixe échue et part variable), reliés par *Orig_Facture*, *Orig_Sous_Lot*, *Date_Orig_Sous_Lot*, avec *Motif_Rectif* ; les rectifications d'avant la migration du point ou sans annulation passent par *Donnees_Rectif* (identifiant PRM technique, non significatif) (§ 3.2.5, § 5.2.2.5).
-- Débit ou crédit : porté par *Code_Debit_Credit* (Y / Z), pas forcément par le signe du montant (à confirmer sur flux réel).
+- Débit ou crédit : `montant_ht` est déjà signé (crédit Z négatif ; la somme des montants d'un sous-lot égale son *Sous_Total*, vérifié sur un F12 réel anonymisé). *Code_Debit_Credit* (Y / Z) ne fait que le redire : ne pas réappliquer `code_debit_credit`. Le guide ne précise pas ce point (§ 5.2.2.6).
+- Une prestation n'a ni `date_debut` ni `date_fin` : la rattacher à un mois par `date_effet` (à confirmer sur flux réel).
 - Cadrans C2-C4 : P, HPH, HCH, HPE, HCE, demi-saison, JA, PM. Ils ne se ramènent pas aux quatre cadrans C5.
 - Les valeurs d'autoconsommation collective n'apparaissent qu'après la bascule de ces PRM vers les flux C/R/F (§ 2.1.1, date non donnée : à confirmer). Le numéro de séquence est propre au triplet destinataire × contrat × DIR.
 
 **Non extrait aujourd'hui** :
 
-- Classes *Prestations*, *Option*, *Frais_Divers* : `flux_f12_detail` ne lit que *Acheminement*. Pour ces lignes, dates, quantité, prix et `montant_ht` sont vides, ainsi que *Num_Dossier*, *Date_Effet*, *Date_Souscription*.
 - *Date_Sous_Lot* (clé de lien R17 avec `num_sous_lot`), *Orig_Facture*, *Orig_Sous_Lot*, *Date_Orig_Facture*, *Date_Orig_Sous_Lot*, *Donnees_Rectif*.
-- *Date_Anniversaire*, *PS_Poste_Horosaisonnier* (puissances par poste), *Type_Utilisateur_Reseau*, *Code_Commune*, *Donnee_Sup* (justificatifs de calcul), *Sous_Total*.
+- *Date_Anniversaire*, *PS_Poste_Horosaisonnier* (puissances par poste), *Type_Utilisateur_Reseau*, *Code_Commune*, *Donnee_Sup* (justificatifs de calcul, acheminement et prestations), *Sous_Total*.
 - Fichiers *_FA* (totaux, TVA), *_FR* (récapitulatif par composante), *_FX* (réforme de la facturation électronique).
 
 ---
