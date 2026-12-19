@@ -11,6 +11,7 @@ import httpx
 import pytest
 
 from electricore.api.config import settings
+from electricore.api.models import MillesimeResponse
 from electricore.bot.client import ElectriCoreClient
 from electricore.bot.handlers import taxes as handlers_taxes
 from tests.unit.telegram_fakes import (
@@ -34,31 +35,47 @@ class FakeClient:
         self.appels.append(("cta", trimestre))
         return b"PK\x03\x04cta"
 
-    async def get_millesimes(self) -> list[dict]:
+    async def get_millesimes(self) -> list[MillesimeResponse]:
         self.appels.append(("millesimes", None))
-        return [
-            {
-                "taxe": "TURPE",
-                "date_vigueur": "2025-08-01",
-                "reference": "Délibération CRE n° 2025-40 — https://www.cre.fr",
-                "valeur": None,
-                "unite": None,
-            },
-            {
-                "taxe": "Accise",
-                "date_vigueur": "2025-08-01",
-                "reference": "LF 2025 — https://www.impots.gouv.fr",
-                "valeur": 29.98,
-                "unite": "€/MWh",
-            },
-            {
-                "taxe": "CTA",
-                "date_vigueur": "2026-02-01",
-                "reference": "Arrêté du 28 janvier 2026 — https://www.legifrance.gouv.fr",
-                "valeur": 15.0,
-                "unite": "%",
-            },
-        ]
+        return list(_MILLESIMES)
+
+
+_MILLESIMES = (
+    MillesimeResponse(
+        taxe="TURPE",
+        date_vigueur=date(2025, 8, 1),
+        reference="Délibération CRE n° 2025-40 — https://www.cre.fr",
+    ),
+    MillesimeResponse(
+        taxe="Accise",
+        date_vigueur=date(2025, 8, 1),
+        reference="LF 2025 — https://www.impots.gouv.fr",
+        valeur=29.98,
+        unite="€/MWh",
+    ),
+    MillesimeResponse(
+        taxe="CTA",
+        date_vigueur=date(2026, 2, 1),
+        reference="Arrêté du 28 janvier 2026 — https://www.legifrance.gouv.fr",
+        valeur=15.0,
+        unite="%",
+    ),
+)
+
+
+def test_formater_millesimes_rend_scalaires_et_grilles():
+    """Formateur pur (#639) : millésimes typés construits à la main, rendu inchangé."""
+    texte = handlers_taxes.formater_millesimes(list(_MILLESIMES))
+
+    assert texte.splitlines() == [
+        "<b>Millésimes des taux régulés</b>",
+        "• <b>TURPE</b> — grille du 2025-08-01",
+        "  réf. Délibération CRE n° 2025-40 — https://www.cre.fr",
+        "• <b>Accise</b> — 29.98 €/MWh depuis le 2025-08-01",
+        "  réf. LF 2025 — https://www.impots.gouv.fr",
+        "• <b>CTA</b> — 15 % depuis le 2026-02-01",
+        "  réf. Arrêté du 28 janvier 2026 — https://www.legifrance.gouv.fr",
+    ]
 
 
 @pytest.fixture(autouse=True)
