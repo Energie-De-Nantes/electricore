@@ -180,7 +180,7 @@ Avec la variante A, tout ce qui est en aval des `flux_*` reste intact (0 écart 
 ## Repro
 
 ```bash
-# 1. flux_* reconstruits avec le code de la branche (base de copie !)
+# 1. flux_* reconstruits avec le code de main (base de copie !)
 DBT_DUCKDB_PATH=<copie.duckdb> .venv/bin/dbt run --select flux_r151 flux_r64 flux_r15 flux_c15 flux_r67 \
   --project-dir electricore/ingestion/dbt --profiles-dir electricore/ingestion/dbt
 # 2. spike (base ouverte en lecture seule ; table longue et bases de taille dans le dossier de travail)

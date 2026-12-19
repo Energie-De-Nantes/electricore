@@ -2,7 +2,7 @@
 
 ## Statut
 
-Accepté (grill du 19/12/2026, après le spike [#811](../spikes/cadrans-long/constats.md)).
+Accepté (grill du 19/12/2026, après le spike #811, [constats](../spikes/cadrans-long/constats.md)).
 
 - **Amende** [ADR-0035](0035-typage-chaine-ingestion-coeur-proprietaire-par-fait.md) §1 : le fan-out des
   cadrans ne se fait plus depuis le brut, mais depuis une couche longue, via une correspondance.
@@ -17,8 +17,8 @@ prod EDN, a mesuré ce que ça coûte :
 
 - en C5, peu de chose : quelques relevés `DN999999` (classes `THN`, `INCONNU`) ressortent vides ;
 - en C4, beaucoup : le R67 perd *HPE*, *HCE* et *Pointe*, soit 50 % de l'énergie, et 100 % d'avril à
-  septembre. Le R64 C1-C4 perd tout à cause du filtre `iv` (corrigé par #806), puis P, HPE et HCE, soit 54 à
-  74 % des index des PDL à saisons ;
+  septembre. Le R64 C1-C4 perd tout à cause du filtre `iv` (corrigé par #806), puis P, HPE et HCE, soit 53 à
+  74 % des index des 3 PDL à saisons (72 % en médiane, pointe comprise) ;
 - côté fournisseur, les classes forment une liste ouverte (*HPSEM*, *HCSEM*, *HPWE*, *HCWE*… sur environ
   280 PDL). Aucune liste de colonnes ne les couvre.
 
@@ -61,11 +61,15 @@ R151, R15, C15 et R64), et que la place sur disque n'est un argument ni pour le 
 
 ## Conséquences
 
-- Ajouter pointe aux cadrans change le schéma large (`index_pointe_kwh`, `energie_pointe_kwh`) et change
-  une fois toutes les empreintes `source_hash` des méta-périodes : un rebuild est à documenter au
-  déploiement, dans la même release que la couche longue. Le TURPE C5 n'a pas de prix pour la pointe : la
+- Ajouter pointe aux cadrans change le schéma large (`index_pointe_kwh`, `energie_pointe_kwh`). Un index
+  de pointe nul n'est pas exposé dans les relevés utilisés des méta-périodes et ne change aucune empreinte.
+  En revanche, ajouter `energie_pointe_kwh` au contrat des méta-périodes change une fois toutes les
+  empreintes `source_hash` (colonne nulle comprise) : un rebuild est alors à documenter au déploiement,
+  dans la même release que la couche longue. Le TURPE C5 n'a pas de prix pour la pointe : la
   colonne y reste vide.
 - L'équivalence été = saison basse repose sur le guide C15 (saison basse = avril → octobre) et l'usage
-  TURPE : les guides C2-C4 ne donnent pas les mois.
+  TURPE : les guides C2-C4 ne donnent pas les mois. Le spike mesure 100 % de l'énergie R67 C4 en HPE/HCE
+  d'avril à septembre, mais octobre seulement en partie : à expliquer (périodes R67 à cheval sur deux
+  mois, ou été C4 plus court) avec la tranche R67.
 - Le R17 (#798, déjà long) s'aligne sur la convention `int_r17__index_par_classe` au moment de la couche
   longue.

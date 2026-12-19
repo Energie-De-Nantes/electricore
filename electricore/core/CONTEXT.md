@@ -61,7 +61,7 @@ Sites BT > 36 kVA. Tertiaire et industriel léger ; quatre puissances souscrites
 ## Cadrans temporels
 
 **Cadran** :
-Plage tarifaire temporelle (heures × saison) qu'ElectriCore sait facturer : une liste **fermée** de 8 (base, hp, hc, hph, hch, hpb, hcb, pointe), avec la relation de synthèse hp ← hph+hpb, hc ← hch+hcb. Un cadran n'est pas un code Enedis : on y arrive depuis une *classe temporelle*, par correspondance.
+Plage tarifaire temporelle (heures × saison) qu'ElectriCore sait facturer : une liste **fermée** de 8 (base, hp, hc, hph, hch, hpb, hcb, et pointe, ajoutée par l'ADR-0061), avec la relation de synthèse hp ← hph+hpb, hc ← hch+hcb. Un cadran n'est pas un code Enedis : on y arrive depuis une *classe temporelle*, par correspondance.
 _Éviter_ : créneau, plage tarifaire, classe (pour un cadran).
 
 **Classe temporelle** :
