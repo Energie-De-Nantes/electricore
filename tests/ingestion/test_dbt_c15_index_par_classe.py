@@ -3,7 +3,7 @@
 Harnais in-process : lande une fixture C15 schéma-valide (XSD C15 v5.2.0) DEUX fois — la
 seconde publication est un *renvoi* (glossaire ingestion, #740) qui porte la situation au
 moment de l'extraction (« RESILIE ») —, avec la fixture R151 que le mart réunit aussi,
-lance `dbt build --select +mesures_par_classe +flux_c15` et lit le mart et le large.
+lance `dbt build` du mart (sans `+`, comme le runner) et de `+flux_c15`, lit le mart et le large.
 
 Situations de la fixture `c15_niveau_0.xml` :
 - PRM …817 : niveau d'ouverture 0, grille fournisseur seule (FC099817, HPSEM / HCSEM),
@@ -85,7 +85,10 @@ def base(tmp_path_factory):
             [
                 "build",
                 "--select",
-                "+mesures_par_classe",
+                # Sans raw_r64 ni raw_r15 (optionnels) : le mart SANS `+`, comme le runner.
+                "+int_c15__index_par_classe",
+                "+int_r151__index_par_classe",
+                "mesures_par_classe",
                 "+flux_c15",
                 "--exclude",
                 "tag:garde_donnees_reelles",

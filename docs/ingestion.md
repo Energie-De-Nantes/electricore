@@ -45,8 +45,10 @@ Enedis livre des **classes temporelles** (liste ouverte : `HPH`, `HPE`, `INCONNU
 ElectriCore facture des **cadrans** (liste fermée de `core/models/cadrans.py`). Pour ne plus jeter
 en silence une classe inconnue au pivot, les index passent d'abord par une **couche longue par
 flux**, puis le large est un pivot de cette couche. En place pour le R151
-([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)) et le C15
-([#817](https://github.com/Energie-De-Nantes/electricore/issues/817)) ; R64, R15 et R67
+([#813](https://github.com/Energie-De-Nantes/electricore/issues/813)), le R64
+([#815](https://github.com/Energie-De-Nantes/electricore/issues/815)), le R15
+([#816](https://github.com/Energie-De-Nantes/electricore/issues/816)) et le C15
+([#817](https://github.com/Energie-De-Nantes/electricore/issues/817)) ; R67
 suivront le même schéma.
 
 ```
@@ -67,13 +69,27 @@ stg_c15 ──▶ int_c15__index_par_classe (vue longue : avant/après, 2 grille
 - **Intermédiaire** `int_r151__index_par_classe` : une ligne par (occurrence × côté × classe), avec
   calendrier, cadran éventuel, grandeur (`index`), unité et valeur. Il porte les règles du flux
   (unité d'en-tête, Wh → kWh entier ; identité de relevé ADR-0028).
+- **Intermédiaire** `int_r64__index_par_classe` : même forme, une ligne par (relevé × côté ×
+  calendrier × classe), grandeur CONS/EA. Règles du R64 : métadonnées et unité du **premier couple
+  CONS/EA**, points d'`iv` 0 ou absent (C1-C4, #760), côté distributeur = `DI00000x` ou libellé
+  « distributeur » (calendrier `D` des C1-C4). Il **dédoublonne avant le pivot** : la livraison la
+  plus récente d'un relevé gagne **entière**, quelles que soient ses classes. Une re-livraison qui
+  n'a que des classes sans cadran (ex. `P` seule) vide donc le relevé de `flux_r64` (index tous
+  vides) ; ses valeurs restent dans le mart et le test `warn` les compte (spike #811 §2). Pas de
+  mélange de classes entre livraisons. `HPE` / `HCE` (C1-C4) tombent sur hpb / hcb ; `P` reste
+  sans cadran jusqu'au cadran pointe.
+- **Intermédiaire** `int_r15__index_par_classe` : même forme, côtés distributeur
+  (*Id_Calendrier_Distributeur*) et fournisseur (*Id_Calendrier*). Règles du flux : index seuls
+  (*Classe_Mesure* 1, *Sens_Mesure* 0), relevés annulés écartés (#753). Le choix de la grille
+  (distributeur d'abord, fournisseur en repli au niveau d'ouverture 0) reste au pivot `flux_r15`.
 - **Intermédiaire** `int_c15__index_par_classe` : une ligne par (relevé avant/après × côté × classe),
   index du calendrier fournisseur compris (points au niveau 0, #755). Règles du flux : première
   publication (renvois écartés, macro `c15_premiere_publication` partagée avec `flux_c15`),
   Code_Qualification 1/2, soutirage seul ; `releve_id` minté comme `int_releves__c15`.
 - **Mart** `mesures_par_classe` : clé `(mesure_id, cote, id_calendrier, classe_temporelle)`, où
-  `mesure_id` = `releve_id` pour un index ; chaque flux garde sa règle de dédoublonnage dans sa
-  CTE (R151 : livraison la plus récente, comme `releves` ; C15 : première publication). Unicité gardée par `assert_mesures_par_classe_cle_unique`.
+  `mesure_id` = `releve_id` pour un index ; chaque flux dédoublonne dans son propre bloc avant
+  l'union (R151 et R15 comme dans `releves`, R64 déjà par sa couche longue, C15 : première
+  publication). Unicité gardée par `assert_mesures_par_classe_cle_unique`.
 - **Signal** : le test `warn` `assert_mesures_par_classe_sans_cadran_distributeur` compte, côté
   distributeur, les valeurs sans cadran par (flux, calendrier, classe). Le côté fournisseur (liste
   ouverte par nature) et les relevés sans aucune valeur distributeur n'y entrent pas. Consulter :
@@ -84,6 +100,10 @@ stg_c15 ──▶ int_c15__index_par_classe (vue longue : avant/après, 2 grille
   where cote = 'distributeur' and cadran is null and valeur is not null
   group by all;
   ```
+
+  Le même compte (plus le nombre de PDL) remonte en signalement santé `classe_sans_cadran`,
+  sujet `flux` ([contrat santé](contrat-sante.md)) : `GET /sante`, `/sante` et la surveillance du
+  bot, l'app santé du Kiosque (#814).
 
 Le runner de production est `electricore/ingestion/runner.py` (lancé par l'API `/ingestion/run`, cron VPS) :
 
