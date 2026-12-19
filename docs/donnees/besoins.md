@@ -70,14 +70,19 @@ plutôt qu'un script refait à chaque fois).
 
 ### Courbe de charge, puissance maximale atteinte
 
-- **Statut** : à construire. R63 (courbe) et R66 (Pmax) ne sont pas ingérés ; la Pmax
-  quotidienne des Linky est aussi dans le brut du R151, mais pas encore extraite.
-- **Profondeur** : 24 mois pour la courbe, 36 pour la Pmax, côté Enedis.
-- **Où** : demande M023 sur le portail SGE, fichier traité hors ElectriCore —
-  [Obtenir les données Enedis](sources-enedis.md).
+- **Statut** : Pmax quotidienne lue (R151, C5 communicants abonnés) ; courbe à
+  construire. R63 (courbe) et R66 (Pmax à la demande) ne sont pas ingérés.
+- **Profondeur** : 24 mois pour la courbe, 36 pour la Pmax, côté Enedis (M023) ; par
+  R151, seulement depuis l'abonnement au flux.
+- **Où** : `flux_r151.puissance_maximale_va` (Pmax de la journée, en VA entiers) ; pour
+  la courbe ou un historique antérieur, demande M023 sur le portail SGE, fichier traité
+  hors ElectriCore — [Obtenir les données Enedis](sources-enedis.md).
+- **Accès** : `GET /flux/r151` et exports `.xlsx` / `.arrow` · loader `r151()`.
 - **Pièges** : la courbe n'existe que si sa collecte était active (pas par défaut en
   C5) ; un moyennage trop large masque des pointes (dépassements de puissance mal
-  estimés lors d'une optimisation de puissance souscrite).
+  estimés lors d'une optimisation de puissance souscrite). La Pmax R151 est en **VA**
+  (la puissance souscrite est en kVA) et porte sur la journée qui **se termine** à
+  `date_releve` (R151 à +1 jour) ; elle est NULL quand Enedis ne la transmet pas.
 
 ### Volumes d'autoconsommation collective
 

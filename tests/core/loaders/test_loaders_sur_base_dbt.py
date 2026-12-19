@@ -164,6 +164,16 @@ def test_r151_sert_l_instant_harmonise_et_les_index_entiers(base_prod_dbt):
     assert df.schema["index_hph_kwh"] == pl.Int64
 
 
+def test_r151_sert_la_puissance_maximale_en_va(base_prod_dbt):
+    """#761 : la Pmax quotidienne du R151 (Puissance_Maximale, VA) est servie par le loader
+    r151() — donc par /flux/r151 et ses exports. Absente de l'échantillon réel → null, mais la
+    colonne est toujours là (contrat stable quel que soit le corpus)."""
+    from electricore.core.loaders import r151
+
+    df = r151(database_path=base_prod_dbt).collect()
+    assert df.schema["puissance_maximale_va"] == pl.Int64
+
+
 def test_r64_charge_le_flux_brut(base_prod_dbt):
     """Régression #333 : le chemin loader R64 BRUT (`/flux/r64`) se chargeait en Binder
     Error parce que `SCHEMA_R64` déclarait `modification_date` (+ `_source_zip`/`_flux_type`/

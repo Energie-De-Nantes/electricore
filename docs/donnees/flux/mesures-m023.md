@@ -123,7 +123,7 @@ Les mesures commandées sur le portail SGE (service M023) et leurs variantes ré
 | **Obtention** | **Ponctuel R66** : M023 (portail ou *CommandeHistoriqueDonneesMesuresFines*), avec compte rendu. **Récurrent R66B** : quotidien ou mensuel, abonnement F305 ou *CommandeServicesAccesDonnees*. D'après CAR.0549, R66B reprend la Pmax du R151 |
 | **Prérequis** | **consentement** ; historique ponctuel sur **36 mois**, coupé à la dernière mise en service (NMO-CF_016E § 4.2.4) ; abonnement de 36 mois renouvelables, **souscription distincte** de celle des index depuis le 08/12/2025 (§ 4.2.5) |
 | **Format** | JSON zippé (CSV possible au portail) ; *ENEDIS_R66_P_Pmax_<idDemande>_<numSequence>_<horodate>.zip*, récurrent *ENEDIS_R66B_Q_Pmax_<idDemande>_<codeContrat>_<numSequence>_<horodate>.zip* |
-| **Dans ElectriCore** | non ingéré — abonnement R66B : issue #213 |
+| **Dans ElectriCore** | non ingéré — abonnement R66B : issue #213. En attendant, la Pmax quotidienne du R151 est lue dans `flux_r151.puissance_maximale_va` (#761) |
 
 **Contenu.**
 - Par PDL et par jour : la puissance maximale atteinte *v*, et *d*, l'**horodate précise** (à la seconde) où elle a été atteinte ; *pas* fixé à *P1D*, *modeCalcul* à *MESURE*.

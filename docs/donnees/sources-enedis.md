@@ -46,7 +46,7 @@ Seulement à partir de l'entrée au périmètre, sans rattrapage d'historique.
 | C15 | Événements contractuels C5, index avant/après | GUI.0300 | `flux_c15` → `releves`, `spine_contrat` |
 | C12 | Description contractuelle C2-C4 | GUI.0129 | `flux_c12` |
 | R15 | Index et consommations C5 à chaque relevé | GUI.0292 | `flux_r15`, `flux_r15_acc` (hors `releves`) |
-| R151 | Index quotidiens C5 communicants (abonnement, consentement) | GUI.0317 | `flux_r151` → `releves` ; successeurs annoncés R64B / R66B, non captés (à confirmer) |
+| R151 | Index et Pmax quotidiens C5 communicants (abonnement, consentement) | GUI.0317 | `flux_r151` → `releves` (index) ; Pmax en `flux_r151.puissance_maximale_va` ; successeurs annoncés R64B / R66B, non captés (à confirmer) |
 | F12 | Facturation distributeur C2-C4 | GUI.0124 | `flux_f12_detail` |
 | F15 | Facturation TURPE C5 détaillée (et P4 en injection) | GUI.0298 | `flux_f15_detail` |
 | X12 / X13 | Suivi des affaires SGE | GUI.0322 | `flux_affaires` |
@@ -103,7 +103,7 @@ déchiffrement de l'époque).
 | Consommation mensuelle par cadran | M023 **R67** | M023 **R64** (consentement), différence d'index au 1er du mois | R67 → `flux_r67`, en périodes de relevé : proratiser ; R64 → `releves` |
 | Index à des dates précises | M023 R64 | rejeu R151 (étape 0) | `releves` |
 | Courbe de charge | M023 R63 | — | nulle part : traitement hors ElectriCore |
-| Pmax | M023 R66 | — | nulle part |
+| Pmax | M023 R66 | rejeu R151 (étape 0) | R66 : nulle part ; R151 : `flux_r151.puissance_maximale_va` |
 | Plus de 36 mois, ou avant la mise en service | impossible côté Enedis | anciennes factures du client | nulle part |
 
 !!! warning "Avant l'entrée au périmètre"
