@@ -169,3 +169,65 @@ def test_get_sante_transmet_le_sujet_demande(monkeypatch):
         app.dependency_overrides.clear()
 
     assert recus == ["exploitation"]
+
+
+# =============================================================================
+# Contrat typé bot↔API, tier A (#639, PRD #552) : le client valide le JSON au
+# travers du modèle de `api.models` et retourne la classe, plus de dict cru.
+# =============================================================================
+
+
+def _round_trip(appel):
+    app.dependency_overrides[get_current_api_key] = lambda: "test-key"
+    try:
+        return asyncio.run(appel(ElectriCoreClient(transport=httpx.ASGITransport(app=app))))
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def job_connu(monkeypatch):
+    from datetime import datetime
+
+    from electricore.api.services import ingestion_service
+
+    job = ingestion_service.JobIngestion(
+        id="abcdef12-0000",
+        mode="all",
+        status=ingestion_service.StatutIngestion.failed,
+        started_at=datetime(2026, 6, 11, 3, 0),
+        error="boom",
+    )
+    monkeypatch.setitem(ingestion_service._jobs, job.id, job)
+    return job
+
+
+def test_get_jobs_retourne_des_jobs_types(job_connu):
+    from datetime import datetime
+
+    from electricore.api.models import IngestionJobResponse
+
+    jobs = _round_trip(lambda c: c.get_jobs(limit=50))
+
+    (job,) = [j for j in jobs if j.id == job_connu.id]
+    assert isinstance(job, IngestionJobResponse)
+    assert job.status == "failed"
+    assert job.started_at == datetime(2026, 6, 11, 3, 0)
+
+
+def test_get_job_retourne_un_job_type(job_connu):
+    from electricore.api.models import IngestionJobResponse
+
+    job = _round_trip(lambda c: c.get_job(job_connu.id))
+
+    assert isinstance(job, IngestionJobResponse)
+    assert job.error == "boom"
+
+
+def test_get_millesimes_retourne_des_millesimes_types():
+    from electricore.api.models import MillesimeResponse
+
+    millesimes = _round_trip(lambda c: c.get_millesimes())
+
+    assert millesimes and all(isinstance(m, MillesimeResponse) for m in millesimes)
+    assert {m.taxe for m in millesimes} >= {"TURPE", "Accise", "CTA"}

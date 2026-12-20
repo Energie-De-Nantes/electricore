@@ -43,6 +43,16 @@ _Éviter_ : contrôle, vérification (l'endpoint rend un état, il ne juge pas).
 Garde de version portée par les seuls endpoints facturiste **typés** (JSON/JSONL enveloppé : méta-périodes, chronologie, turpe-variable, RSC, provision, prestations), où un client pydantic `extra="ignore"` masquerait silencieusement un champ disparu. Les endpoints **Arrow** (`*.arrow`) n'en portent **pas, par choix** : ce sont des passe-plats dont le schéma voyage avec la donnée (Arrow IPC auto-décrit) — un `except ContractVersionError` sur un appel Arrow du client est donc du code défensif dormant, pas un bug.
 _Éviter_ : ajouter la garde aux `*.arrow` « pour cohérence » (slice serveur + client + release PyPI sans champ à protéger).
 
+**Contrat de wire interne** :
+Modèle pydantic de [models.py](models.py) (`IngestionJobResponse`, `MillesimeResponse`, `PeremptionResponse`…) qui décrit la réponse d'un endpoint consommé par le **seul bot**. Le serveur le produit et l'enforce (`response_model`) ; le bot, qui tourne dans le processus de l'API ([ADR-0025](../../docs/adr/0025-registre-runtime-pydantic-settings.md)), importe **la même classe** et parse au travers (`client.get_jobs() -> list[IngestionJobResponse]`). Une seule déclaration, partagée in-process : un renommage de champ casse au build, pas dans le chat (PRD [#552](https://github.com/Energie-De-Nantes/electricore/issues/552)). C'est l'interface que le bot traverse, pas l'intérieur de l'API : `api.models` est toléré par le garde-fou `tests/architecture/test_bot_topology.py`, `api.services`/`api.routers` restent interdits.
+_Éviter_ : promouvoir ces modèles vers `electricore_client` « pour une source unique » (aucun consommateur externe ne justifie de publier un contrat opérationnel sur PyPI).
+
+**Contrat publié** :
+Modèle pydantic du paquet `electricore_client` (`PrestationF15`, `RapportProvision`…) : le contrat **externe** d'un endpoint consommé hors du dépôt (la facturiste, ses notebooks), versionné et publié sur PyPI ([ADR-0043](../../docs/adr/0043-electricore-client-paquet-separe.md)). Pour un endpoint **bi-consommateur** (provision : bot et facturiste), la cible (tranche B du PRD #552) est que le serveur enforce ce modèle-là et que le bot parse au travers du même.
+
+**Règle de frontière (contrats)** :
+*Le modèle vit là où vit son consommateur le plus externe.* Endpoint bot-only → *contrat de wire interne* (`api.models`) ; endpoint déjà consommé hors du dépôt → *contrat publié* (`electricore_client`). Jamais trois déclarations du même wire.
+
 **Endpoint sécurisé** :
 Endpoint nécessitant la clé `X-API-Key` (header) ou `?api_key=` (query). Tous les endpoints sont sécurisés sauf `/`, `/health`, `/docs`, `/redoc`.
 
