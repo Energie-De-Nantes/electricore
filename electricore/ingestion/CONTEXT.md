@@ -95,7 +95,7 @@ _Éviter_ : recopier la liste ailleurs (toute copie manuelle dérive en silence 
 ## Complétude des flux
 
 **Numéro de séquence** :
-Compteur sur 5 chiffres (00001 → 99999) porté par le **nom** de chaque archive Enedis, incrémenté de 1 à chaque flux produit — lisible sans déchiffrer. C'est le seul témoin qu'Enedis fournit pour prouver qu'aucune archive n'a été manquée.
+Compteur sur 5 chiffres (00001 → 99999) porté par le **nom** de chaque archive Enedis, incrémenté de 1 à chaque flux produit — lisible sans déchiffrer. Repris aussi dans le nom de chaque XML de l'archive (`…_<seq>_FA.xml`, `…_<seq>_XXXXX_YYYYY.xml`) : l'audit le tient pour reçu s'il est vu dans l'un **ou** l'autre (#649). C'est le seul témoin qu'Enedis fournit pour prouver qu'aucune archive n'a été manquée.
 _Éviter_ : confondre avec `Num_Sequence` du contenu C15/C12 (numéro de la situation contractuelle d'un PRM, sans rapport).
 
 **Clé de séquence** :
