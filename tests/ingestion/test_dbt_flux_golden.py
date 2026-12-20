@@ -65,6 +65,9 @@ class FluxSpec:
     instant_cols: frozenset[str] = field(default_factory=frozenset)  # comparés sur l'instant
     numeric_cols: frozenset[str] = field(default_factory=frozenset)  # comparés par valeur
     type_contract: dict[str, str] = field(default_factory=dict)  # colonne → type DuckDB attendu (XSD)
+    # Colonnes exactes : la ligne obtenue ne porte aucun champ non nul absent du golden
+    # (le golden omet les nulls). Verrouille les colonnes PIVOT dynamiques (r15_acc).
+    colonnes_exactes: bool = False
 
     @property
     def golden_stem(self) -> str:
@@ -99,8 +102,10 @@ SPECS = [
         "raw_r15",
         instant_cols=frozenset({"date_releve"}),
         type_contract={"date_releve": TZ},
+        colonnes_exactes=True,
     ),
-    # Edge-case forgé (schéma-valide R15) : ACC peuplé, classes 3-6, autoconsommée 2 cadrans.
+    # Edge-case forgé (schéma-valide R15) : ACC peuplé, classes 2 à 6 (5 et 6, inutilisées
+    # selon le guide, ne sont pas exposées), autoconsommée sur 2 cadrans.
     FluxSpec(
         "flux_r15_acc",
         "r15_acc.xml",
@@ -108,6 +113,7 @@ SPECS = [
         cas="flux_r15_acc_peuple",
         instant_cols=frozenset({"date_releve"}),
         type_contract={"date_releve": TZ},
+        colonnes_exactes=True,
     ),
     # R151 : date_releve est l'INSTANT minuit Paris J+1 (TIMESTAMPTZ), le +1j natif au
     # boundary flux_r151 (ADR-0042, #395) — plus une date nue. Comparé sur l'instant.
@@ -183,6 +189,7 @@ SPECS = [
         "raw_r15",
         cas="flux_r15_acc_xsd",
         instant_cols=frozenset({"date_releve"}),
+        colonnes_exactes=True,
     ),
     FluxSpec(
         "flux_r151",
@@ -280,6 +287,10 @@ def _instant(valeur) -> datetime:
 
 def _correspond(attendu: dict, obtenu: dict, spec: FluxSpec) -> bool:
     """Vrai si tous les champs golden (hors traçabilité) matchent la ligne obtenue."""
+    if spec.colonnes_exactes:
+        non_nuls = {k for k, v in obtenu.items() if v is not None} - TRACABILITE
+        if non_nuls != set(attendu) - TRACABILITE:
+            return False
     for k, v in attendu.items():
         if k in TRACABILITE:
             continue

@@ -15,7 +15,7 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 | **Obtention** | récurrent SFTP, **quotidien** (week-end et jours fériés compris) : une archive par contrat GRD-F et par direction interrégionale (DIR), qui regroupe les PRM ayant eu un événement déclencheur dans la journée ; aucune archive si aucun PRM de la DIR n'a été relevé. Pour un PRM donné : **au moins une publication tous les deux mois** (guide § 1). Le délai exact entre relevé et publication n'est pas chiffré par le guide |
 | **Prérequis** | être fournisseur titulaire du PRM (contrat GRD-F). Aucune souscription ni consentement : le flux est émis d'office pour les PRM relevés (déduit du § 1, à confirmer) |
 | **Format** | XML + XSD, UTF-8, archive zip chiffrée (comme tous les flux SFTP SGE). Archive *<EIC Enedis>_R15_<destinataire>_<contrat>_<DIR>_<séquence>_<horodatage>.zip*, fichiers *…_XXXXX_YYYYY.xml* ; séquence propre au couple contrat × DIR |
-| **Dans ElectriCore** | ingéré → couche longue `int_r15__index_par_classe` (index *Classe_Mesure* 1 des deux grilles ; relevés annulés écartés) → `flux_r15` (pivot sur les cadrans : grille distributeur, repli sur la grille fournisseur) ; toutes les classes, des deux grilles, dans le mart `mesures_par_classe` (ADR-0061) ; et `flux_r15_acc` (énergies d'autoconsommation collective) ; extractions `r15` et `r15_acc` via `/flux/{table_name}`, loaders `r15()` et `r15_acc()`. **Exclu du mart** `releves` (erreurs TURPE constatées sur des clients professionnels, voir les conventions de dates) |
+| **Dans ElectriCore** | ingéré → couche longue `int_r15__index_par_classe` (index *Classe_Mesure* 1 des deux grilles ; relevés annulés écartés) → `flux_r15` (pivot sur les cadrans : grille distributeur, repli sur la grille fournisseur) ; toutes les classes, des deux grilles, dans le mart `mesures_par_classe` (ADR-0061) ; et `flux_r15_acc` (énergies d'autoconsommation collective par cadran : consommation, autoproduit, alloproduit, *Classe_Mesure* 2 à 4) ; extractions `r15` et `r15_acc` via `/flux/{table_name}`, loaders `r15()` et `r15_acc()`. **Exclu du mart** `releves` (erreurs TURPE constatées sur des clients professionnels, voir les conventions de dates) |
 
 **Contenu.**
 
@@ -32,7 +32,7 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 
 - C'est le relevé sur lequel Enedis facture le TURPE (F15). Il sert à rapprocher le F15 relevé par relevé, et à contrôler ce que le distributeur a retenu (index réel ou estimé, régularisation).
 - C'est la **seule source d'index récurrente pour les compteurs non communicants** (CEB, CFB, Linky de niveau 0), qui n'ont ni R151 ni R64. Voir le piège « Compteurs non communicants ».
-- Volumes d'autoconsommation collective C5 : énergies autoproduite et alloproduite par cadran et par période de relevé, dans `flux_r15_acc`.
+- Volumes d'autoconsommation collective C5 : consommation, énergies autoproduite et alloproduite par cadran et par période de relevé, dans `flux_r15_acc`.
 - Suivi des événements : relevés de MES, CFNE, RES, CMAT, rectifications et leurs motifs.
 
 **Pièges.**
@@ -44,11 +44,11 @@ Les relevés reçus en continu, par segment. Conventions de lecture : [index des
 - **Classe sans cadran.** Une classe que le seed `correspondance_classe_cadran` ne connaît pas (ex. *THN* du calendrier distributeur *DN999999*, relevée par le spike #811) n'entre dans aucune colonne `index_*_kwh` : le relevé ressort vide dans `flux_r15`, sans repli sur la grille fournisseur. Sa valeur reste lisible dans `mesures_par_classe` (`flux = R15`, `cadran` vide), et le test dbt `warn` `assert_mesures_par_classe_sans_cadran_distributeur` la compte côté distributeur. Les classes fournisseur (y compris celles des compteurs non communicants) sont gardées dans le mart mais pas comptées.
 - **Relevé au forfait.** Une rectification peut ne porter qu'une consommation, sans index. Elle sort de `flux_r15` avec des index vides.
 - `nature_index` : *AUTO-RELEVE* est ramené à « estimé » par prudence, alors que le guide le traite comme un index réel pour *Nature_Consommation*.
-- **Autoconsommation collective.** *Autoconsommation_Collective* = 0 signifie « participant **consommateur** », pas « hors opération » : c'est l'absence de la balise qui signifie la non-participation. Les classes 3 et 4 sont des **énergies** par période de relevé, pas des index, malgré le préfixe `ea_autoproduite_` / `ea_alloproduite_` suivi de « index » dans les noms de colonnes. Elles sont calculées à partir des courbes de charge de l'opération.
+- **Autoconsommation collective.** *Autoconsommation_Collective* = 0 signifie « participant **consommateur** », pas « hors opération » : c'est l'absence de la balise qui signifie la non-participation. Dans `flux_r15_acc`, la classe 2 (consommation en soutirage, grille distributeur) sort en `energie_<cadran>_kwh` (présence sur données réelles à confirmer). Les classes 3 et 4 sont des **énergies** par période de relevé, pas des index, malgré le préfixe `ea_autoproduite_` / `ea_alloproduite_` suivi de « index » dans les noms de colonnes. Elles sont calculées à partir des courbes de charge de l'opération. Les classes 5 et 6 ne sont pas exposées.
 
 **Non extrait aujourd'hui.**
 
-- *Classe_Mesure* 2 (consommation par cadran), absente des deux modèles : c'est pourtant le total à comparer à autoproduit + alloproduit.
+- *Classe_Mesure* 2 dans `flux_r15` (seul `flux_r15_acc` la lit) ; la classe 2 en injection (*Sens_Mesure* 1).
 - Le relevé précédent : *Id_Releve_Precedent*, *Date_Releve_Precedent*, *Motif_Releve_Precedent*, *Nature_Index_Precedent*, *Valeur_Precedent*.
 - *Nature_Consommation* ; *Motif_Rectif* (les lignes *ANNULE* qui le portent sont écartées de `flux_r15`).
 - Les index de la grille fournisseur *Classe_Temporelle* ne sont dans `flux_r15` qu'en repli ; ils sont tous dans le mart `mesures_par_classe` (`cote = fournisseur`). *Id_Structure_Horosaisonniere* n'est pas extrait.

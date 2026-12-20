@@ -52,6 +52,14 @@
          <Classe_Temporelle_Distributeur>
             <Id_Classe_Temporelle>BASE</Id_Classe_Temporelle>
             <Libelle_Classe_Temporelle>Base</Libelle_Classe_Temporelle>
+            <Classe_Mesure>2</Classe_Mesure>
+            <Unite_Mesure>kWh</Unite_Mesure>
+            <Sens_Mesure>0</Sens_Mesure>
+            <Valeur>100</Valeur>
+         </Classe_Temporelle_Distributeur>
+         <Classe_Temporelle_Distributeur>
+            <Id_Classe_Temporelle>BASE</Id_Classe_Temporelle>
+            <Libelle_Classe_Temporelle>Base</Libelle_Classe_Temporelle>
             <Classe_Mesure>3</Classe_Mesure>
             <Unite_Mesure>kWh</Unite_Mesure>
             <Sens_Mesure>0</Sens_Mesure>
