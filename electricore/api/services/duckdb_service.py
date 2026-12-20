@@ -95,12 +95,13 @@ def get_table_info(table_name: str, *, prefix: str = "flux_", date_column: str |
         table_name: Nom logique de la table (sans préfixe pour les flux : `c15`, `r151`…).
         prefix: Préfixe de la table physique. `"flux_"` par défaut (flux Enedis bruts) ;
             `""` pour les marts dérivés exposés tels quels (ex. `releves`, #264/ADR-0032).
-        date_column: Colonne de date métier pour `derniere_date`. Si `None`, résolue via
-            `COLONNE_DATE_METIER[table_name]` (convention flux) ; à fournir pour les marts
+        date_column: Colonne de date métier pour `premiere_date`/`derniere_date`. Si `None`,
+            résolue via `COLONNE_DATE_METIER[table_name]` (convention flux) ; à fournir pour les marts
             absents de ce registre (ex. `date_releve` pour `releves`).
 
     Returns:
-        Dict avec table, schema, count, columns, derniere_date
+        Dict avec table, schema, count, columns, premiere_date, derniere_date (min/max de
+        la date métier — profondeur d'historique et fraîcheur, #158/#763)
     """
     # Nom physique interpolé dans `COUNT(*)`/`max()` (positions d'identifiant non-bindables) :
     # gardé en amont, avant toute connexion (l'injection ne touche jamais le moteur).
@@ -122,12 +123,16 @@ def get_table_info(table_name: str, *, prefix: str = "flux_", date_column: str |
 
         columns = [{"name": col[0], "type": col[1]} for col in columns_result]
 
-        derniere_date = None
+        premiere_date = derniere_date = None
         if colonne_date and any(c["name"] == colonne_date for c in columns):
-            # `colonne_date` est un identifiant (interpolé dans `max()`) : il vient déjà d'une
-            # colonne réelle de la table, on le garde quand même par cohérence (non-bindable).
+            # `colonne_date` est un identifiant (interpolé dans `min()`/`max()`) : il vient déjà
+            # d'une colonne réelle de la table, on le garde quand même par cohérence (non-bindable).
             colonne_date = _valider_identifiant_sql(colonne_date)
-            max_val = conn.execute(f"SELECT max({colonne_date}) FROM {SCHEMA}.{physical}").fetchone()[0]
+            min_val, max_val = conn.execute(
+                f"SELECT min({colonne_date}), max({colonne_date}) FROM {SCHEMA}.{physical}"
+            ).fetchone()
+            if min_val is not None:
+                premiere_date = str(min_val)[:10]
             if max_val is not None:
                 derniere_date = str(max_val)[:10]
 
@@ -136,6 +141,7 @@ def get_table_info(table_name: str, *, prefix: str = "flux_", date_column: str |
             "schema": SCHEMA,
             "count": count,
             "columns": columns,
+            "premiere_date": premiere_date,
             "derniere_date": derniere_date,
         }
 

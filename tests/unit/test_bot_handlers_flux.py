@@ -31,7 +31,13 @@ class FakeClient:
         return self.tables
 
     async def get_table_info(self, table: str) -> dict:
-        return {"table": f"flux_{table}", "count": 1234, "columns": ["a", "b", "c"], "derniere_date": "2026-06-01"}
+        return {
+            "table": f"flux_{table}",
+            "count": 1234,
+            "columns": ["a", "b", "c"],
+            "derniere_date": "2026-06-01",
+            "premiere_date": "2021-07-01",
+        }
 
     async def get_xlsx(self, table: str) -> bytes:
         self.exports.append(table)
@@ -123,6 +129,7 @@ def test_callback_stats_edite_le_message_avec_les_stats(client):
     assert "1,234" in texte, "nombre de lignes"
     assert "3" in texte, "nombre de colonnes"
     assert "2026-06-01" in texte, "fraîcheur : dernière date métier (#158)"
+    assert "2021-07-01" in texte, "profondeur : première date métier (#763)"
     assert "flux:menu" in callbacks_du_markup(kwargs), "retour à la liste"
 
 
@@ -182,3 +189,11 @@ def test_raccourci_inconnu_affiche_l_usage(client):
     ((texte, _),) = update.effective_message.replies
     assert "stats" in texte and "export" in texte, "le message rappelle l'usage"
     assert client.exports == []
+
+
+def test_libelles_r64_r15_disent_ce_que_portent_les_flux():
+    """#764 : R64 = index quotidiens (pas une courbe de charge), R15 = index à chaque
+    relevé (pas quotidiens)."""
+    assert "courbe" not in handlers_flux.DESCRIPTIONS["r64"].lower()
+    assert "index quotidiens" in handlers_flux.DESCRIPTIONS["r64"].lower()
+    assert "quotidien" not in handlers_flux.DESCRIPTIONS["r15"].lower()

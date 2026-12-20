@@ -3,7 +3,7 @@
 Expose le *modèle de relevés canonique* (mart dbt `releves`, ADR-0029) — union
 arbitrée C15/R64/R151 — hors du namespace `/flux/*` réservé aux flux Enedis
 bruts. Adossé au loader `releves()` (et **non** au registre `FLUX_DESCRIPTORS`),
-consommé par les notebooks distants via `ElectricoreClient.releves()`.
+consommé par les notebooks distants via `ElectricoreArrowClient.releves()`.
 
 **Ordre des routes important** — comme `/flux/*`, les routes `.xlsx`, `.arrow`
 et `/info` (sous-ressource) DOIVENT précéder la route JSON `/releves`.
@@ -77,7 +77,7 @@ def get_releves_arrow(
     """Exporte le mart `releves` en flux Arrow IPC (max 10 000 000 lignes).
 
     Consommable côté client avec `pl.read_ipc_stream(BytesIO(content))` — typage et
-    timezones `Europe/Paris` préservés. Cf. `ElectricoreClient.releves`.
+    timezones `Europe/Paris` préservés. Cf. `ElectricoreArrowClient.releves`.
     """
     from electricore.api.serializers import arrow_stream
 
@@ -102,7 +102,7 @@ def get_releves_xlsx(
 
 @router.get("/releves/info")
 async def get_releves_info(api_key: str = Depends(get_current_api_key)):
-    """Métadonnées du mart `releves` : colonnes/types, nombre de lignes, dernière `date_releve`.
+    """Métadonnées du mart `releves` : colonnes/types, nombre de lignes, première et dernière `date_releve`.
 
     **Authentification requise** — Utilisez votre clé API.
 

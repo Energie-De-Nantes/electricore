@@ -97,19 +97,19 @@ relève de l'ERP.
 | Question | Où |
 |---|---|
 | Quelles tables de flux existent ? | `GET /` → `available_tables` |
-| Combien de lignes, jusqu'à quand ? | `GET /flux/{table}/info` (`count`, `derniere_date`) — bot `/flux stats <table>` |
-| Relevés canoniques disponibles ? | `GET /releves/info` |
+| Combien de lignes, depuis et jusqu'à quand ? | `GET /flux/{table}/info` (`count`, `premiere_date`, `derniere_date`) — bot `/flux stats <table>` |
+| Relevés canoniques disponibles ? | `GET /releves/info` (mêmes champs, sur `date_releve`) |
 | Base accessible, ingestion en cours ? | `GET /health`, `GET /ingestion/jobs` — bot `/ingestion` |
 | Une archive Enedis a-t-elle été manquée ? | vue `audit_sequences` (DuckDB direct, pas d'API) — [ingestion](../ingestion.md) |
 | Une classe temporelle reçue n'a-t-elle pas de cadran ? | mart `mesures_par_classe` (`cadran is null`, côté distributeur), test warn `assert_mesures_par_classe_sans_cadran_distributeur`, signalement `classe_sans_cadran` de `GET /sante` — [ingestion](../ingestion.md) |
 | Ce PDL a-t-il des relevés sur la période ? | `GET /releves?prm=…&debut=…&fin=…` |
 
 !!! warning "Profondeur d'historique"
-    `/flux/{table}/info` donne la **dernière** date, pas la **première**, et `GET /releves`
-    n'est ni trié ni complet au-delà de 1000 lignes. Pour savoir jusqu'où remonte un PDL,
-    télécharge `/releves.arrow?prm=…` et prends le minimum de `date_releve`, ou interroge
-    DuckDB en lecture seule. La date de déploiement d'une instance borne son historique :
-    avant, il n'y a que ce qu'on a rejoué ou importé.
+    `premiere_date` de `/flux/{table}/info` (ou `/releves/info`) borne l'historique **du parc
+    entier**, pas d'un PDL. Pour savoir jusqu'où remonte un PDL précis, télécharge
+    `/releves.arrow?prm=…` et prends le minimum de `date_releve` (`GET /releves` n'est ni trié
+    ni complet au-delà de 1000 lignes). La date de déploiement d'une instance borne son
+    historique : avant, il n'y a que ce qu'on a rejoué ou importé.
 
 ## Pour aller plus loin
 
