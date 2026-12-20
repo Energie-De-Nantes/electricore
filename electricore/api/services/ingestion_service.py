@@ -14,6 +14,7 @@ from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
 
+from electricore.core.sante import ExecutionEnEchec
 from electricore.ingestion.config import flux_connus
 
 # Racine du projet (3 niveaux au-dessus de electricore/api/services/)
@@ -107,6 +108,15 @@ def list_jobs(limit: int = 20) -> list[JobIngestion]:
     """Liste les jobs les plus récents (ordre anti-chronologique)."""
     all_jobs = list(reversed(list(_jobs.values())))
     return all_jobs[:limit]
+
+
+def executions_en_echec() -> list[ExecutionEnEchec]:
+    """Les jobs en échec du registre (en mémoire : perdus au redémarrage), lus par la santé."""
+    return [
+        ExecutionEnEchec(id=j.id, mode=j.mode, date=j.started_at, erreur=j.error)
+        for j in _jobs.values()
+        if j.status == StatutIngestion.failed
+    ]
 
 
 async def start_job(mode: str) -> JobIngestion:

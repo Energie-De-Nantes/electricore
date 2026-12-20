@@ -39,6 +39,7 @@ class EstimationProvision(BaseModel):
     energie_hpb_kwh: float | None = None
     energie_hch_kwh: float | None = None
     energie_hcb_kwh: float | None = None
+    energie_pointe_kwh: float | None = None
 
     # --- Provision mensuelle (kWh) — `/12` plate ---
     energie_base_mensuel_kwh: float
@@ -48,6 +49,7 @@ class EstimationProvision(BaseModel):
     energie_hpb_mensuel_kwh: float | None = None
     energie_hch_mensuel_kwh: float | None = None
     energie_hcb_mensuel_kwh: float | None = None
+    energie_pointe_mensuel_kwh: float | None = None
 
     # --- Couverture (fenêtre de 12 mois glissants) ---
     couverture_debut: date | None = None

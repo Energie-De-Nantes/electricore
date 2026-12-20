@@ -41,7 +41,7 @@ from electricore.core.pipelines.historique import _horizon_expr, horizon_par_def
 # Les clés sont des *catégories produit* (labels ERP, cf. LignesFacture) —
 # concept distinct des cadrans malgré l'homonymie ; seules les valeurs
 # (noms de colonnes Enedis) viennent de la convention cadran.
-_MAPPING_CATEGORIE_COLONNE: dict[str, str] = {
+MAPPING_CATEGORIE_COLONNE: dict[str, str] = {
     "HP": col_energie("hp"),
     "HC": col_energie("hc"),
     "Base": col_energie("base"),
@@ -49,7 +49,7 @@ _MAPPING_CATEGORIE_COLONNE: dict[str, str] = {
 }
 
 # Contrat d'entrée `LignesFacture` (les 4 colonnes sur lesquelles rapprocher() branche).
-_COLONNES_CONTRAT: tuple[str, ...] = (
+COLONNES_CONTRAT: tuple[str, ...] = (
     "ref_situation_contractuelle",
     "categorie_produit",
     "quantite",
@@ -59,7 +59,7 @@ _COLONNES_CONTRAT: tuple[str, ...] = (
 # Colonnes produites par le rapprochement (jointures Enedis + dérivations ADR-0014).
 # Sortie = contrat + calculées + passe-plat (issue #142) ; l'ordre des livrables
 # est porté par les feuilles, pas ici.
-_COLONNES_CALCULEES: tuple[str, ...] = (
+COLONNES_CALCULEES: tuple[str, ...] = (
     "quantite_enedis",
     "memo_puissance",
     "pdl",
@@ -74,6 +74,14 @@ _COLONNES_CALCULEES: tuple[str, ...] = (
     "a_facturer",
     "a_supprimer",
 )
+
+
+class AucunePeriodeCalculee(Exception):
+    """Aucune période de facturation calculée : base vide, ou mois demandé sans période (#832).
+
+    Exception de domaine (core ERP-agnostique, ADR-0016) : l'API la convertit une seule
+    fois en 503 `precondition` (handler de `api/main.py`, comme le verrou DuckDB).
+    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +101,13 @@ class ContexteMensuel:
     # Un changement de config en cours de mois (MCT) y figure sans cas particulier.
     releves_utilises: pl.LazyFrame
     facturation_mensuelle: pl.DataFrame
+
+    @property
+    def periodes_du_mois(self) -> pl.DataFrame:
+        """Méta-périodes du mois cible : `debut` tronqué au mois == `mois` (vide si le mois n'en a aucune)."""
+        return self.facturation_mensuelle.filter(
+            pl.col("debut").dt.truncate("1mo").dt.date() == dt.date.fromisoformat(self.mois)
+        )
 
 
 def _composer(
@@ -148,6 +163,11 @@ def charger(
             seule fois** (boundary I/O, ADR-0019) — c'est l'unique site de lecture
             d'horloge de la chaîne de facturation (issue #179). Fournir un horizon
             explicite rend le contexte mensuel déterministe (tests, rejeu).
+
+    Raises:
+        AucunePeriodeCalculee: `facturation_mensuelle` est vide (base sans aucune période).
+            Un `mois` demandé sans période sur une base non vide ne lève pas : l'appelant
+            décide (`periodes_du_mois` vide).
     """
     if horizon is None:
         horizon = horizon_par_defaut()
@@ -159,6 +179,8 @@ def charger(
     # Matérialisation au boundary du build (ADR-0019) : pipeline_facturation
     # reste lazy, le build collecte pour stocker dans le bundle ContexteMensuel.
     facturation_mensuelle = facturation_mensuelle_lf.collect()
+    if facturation_mensuelle.is_empty():
+        raise AucunePeriodeCalculee("aucune période calculée sur la base")
 
     if mois is None:
         debut_mois_expr = pl.col("debut").dt.truncate("1mo").dt.date()
@@ -275,11 +297,11 @@ def rapprocher(
 
     # Colonnes Enedis nécessaires au calcul de `quantite_enedis` — consommées
     # puis écartées de la sortie (intermédiaires, pas des colonnes calculées).
-    colonnes_quantite = list(dict.fromkeys(_MAPPING_CATEGORIE_COLONNE.values()))
+    colonnes_quantite = list(dict.fromkeys(MAPPING_CATEGORIE_COLONNE.values()))
 
     # Garde au seam : une colonne d'entrée homonyme d'une calculée ou d'un
     # intermédiaire serait silencieusement ambiguë dans la jointure.
-    reservees = set(_COLONNES_CALCULEES) | set(colonnes_quantite)
+    reservees = set(COLONNES_CALCULEES) | set(colonnes_quantite)
     collisions = sorted(set(lignes.columns) & reservees)
     if collisions:
         raise ValueError(
@@ -312,7 +334,7 @@ def rapprocher(
     quantite_enedis_expr = pl.coalesce(
         [
             pl.when(pl.col("categorie_produit") == cat).then(pl.col(col).cast(pl.Float64))
-            for cat, col in _MAPPING_CATEGORIE_COLONNE.items()
+            for cat, col in MAPPING_CATEGORIE_COLONNE.items()
         ]
     ).alias("quantite_enedis")
 
@@ -321,7 +343,7 @@ def rapprocher(
 
     # Vraie passe-plat (issue #142) : toute colonne d'entrée hors contrat ressort
     # telle quelle, dans son ordre d'entrée, après contrat + calculées.
-    passe_plat = [c for c in lignes.columns if c not in _COLONNES_CONTRAT]
+    passe_plat = [c for c in lignes.columns if c not in COLONNES_CONTRAT]
 
     # Le `.collect()` final retourne un `pl.DataFrame` ; le décorateur
     # `@pa.check_types` valide qu'il matche `LignesFactureRapprochees`.
@@ -330,7 +352,7 @@ def rapprocher(
         .join(fact_mois, on="ref_situation_contractuelle", how="left")
         .join(compteur_par_rsc, on="ref_situation_contractuelle", how="left")
         .with_columns([quantite_enedis_expr, a_facturer_expr, a_supprimer_expr])
-        .select([*_COLONNES_CONTRAT, *_COLONNES_CALCULEES, *passe_plat])
+        .select([*COLONNES_CONTRAT, *COLONNES_CALCULEES, *passe_plat])
         .collect()  # type: ignore[return-value]
     )
 

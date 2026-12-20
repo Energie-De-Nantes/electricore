@@ -72,6 +72,7 @@ AES__TROUSSEAU__aes128_2024__IV=iv_hex_32     # IV-fixe
 | **R64** | Timeseries JSON | `flux_r64` |
 | **R67** | Mesures facturantes (ponctuel, ADR-0047) | `flux_r67` |
 | **C12** | Spine contractuelle C4 (>36 kVA, ADR-0051) | `flux_c12` |
+| **R17** | Index et consommations C2-C4 (format long, #647) | `flux_r17` |
 | **X12/X13** | Affaires SGE (initiées/reçues) | `flux_affaires` |
 
 ## Rotation des clés AES (trousseau N-clés, ADR-0037)

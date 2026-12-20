@@ -480,6 +480,46 @@ def test_r64_porte_son_calendrier_distributeur(base_periodiques):
     assert cals == ["DI000003"], f"R64 doit porter son calendrier distributeur, vu : {cals}"
 
 
+def test_r64_c1c4_sans_indice_de_vraisemblance_atteint_releves(base_periodiques):
+    """#760 : un R64 C1-C4 (relève mensuelle FMR/RM) livre ses index d'énergie active avec
+    `iv` à null — l'indice de vraisemblance n'est valorisé que pour l'énergie active Linky
+    (guide R6X GUI.0503). Ses index doivent descendre jusqu'à `releves`, pas être écartés
+    comme des points douteux."""
+    import dlt
+
+    from electricore.ingestion.raw_landing import lander_documents_bruts
+
+    pipeline = dlt.pipeline(
+        pipeline_name="test_releves",
+        destination=dlt.destinations.duckdb(str(base_periodiques)),
+        dataset_name="flux_raw",
+    )
+    lander_documents_bruts(
+        pipeline,
+        "raw_r64",
+        [
+            {
+                "file_name": "r64_c1c4.json",
+                "modification_date": "2026-01-01T00:00:00",
+                "content": json.loads((FIXTURES / "r64_c1c4.json").read_text()),
+            }
+        ],
+    )
+    resultat = _build_releves(base_periodiques.parent)
+    assert resultat.success, f"dbt build releves a échoué : {resultat.exception}"
+
+    con = duckdb.connect(str(base_periodiques))
+    lignes = con.execute(
+        """
+        select nature_index, index_hph_kwh, index_hch_kwh, index_hpb_kwh, index_hcb_kwh
+        from flux_enedis.releves where source = 'flux_R64' and pdl = '99000000000760'
+        """
+    ).fetchall()
+    con.close()
+
+    assert lignes == [("réel", 41250, 18760, 52310, 23004)]
+
+
 def test_releves_periodiques_sans_attribut_de_situation(base_c15_et_periodique_meme_pdl):
     """ADR-0039 : le mart `releves` NE recopie PLUS les attributs de *situation*
     (`ref_situation_contractuelle`, `formule_tarifaire_acheminement`,

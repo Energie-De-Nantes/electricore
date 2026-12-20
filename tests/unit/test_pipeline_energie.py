@@ -327,3 +327,45 @@ def test_ventilation_sans_objet_quand_le_mois_est_incalculable():
     assert _mois_avec_changement_de_compteur({"hp": (0, 100), "hc": (0, 50)}, {})[
         "ventilation_hp_hc_complete"
     ].to_list() == [None]
+
+
+# =============================================================================
+# 8ᵉ cadran pointe (ADR-0061, #819)
+# =============================================================================
+
+
+def _mois_c4_avec_pointe(index_pointe: tuple | None) -> pl.DataFrame:
+    """Mars 2024 d'un C4 avec pointe : 2 relevés (1er mars, 1er avril), agrégés au mois.
+    `index_pointe=None` → compteur sans pointe (colonne vide, cas C5)."""
+    from electricore.core.pipelines.facturation import agreger_energies_mensuel
+
+    index = {"hph": (0, 100), "hpb": (0, 0), "hch": (0, 40), "hcb": (0, 0)}
+    dates = [datetime(2024, 3, 1, tzinfo=PARIS), datetime(2024, 4, 1, tzinfo=PARIS)]
+    chrono = _chronologie_un_contrat(natures=["réel"] * 2, niveaux=["2"] * 2, dates=dates).with_columns(
+        pl.Series(f"index_{c}_kwh", list(index.get(c, (None, None))), dtype=pl.Int64)
+        for c in ("base", "hp", "hc", "hph", "hpb", "hch", "hcb")
+    )
+    chrono = chrono.with_columns(pl.Series("index_pointe_kwh", list(index_pointe or (None, None)), dtype=pl.Int64))
+    periodes = calculer_periodes_energie(chrono).with_columns(pl.lit(0.0).alias("turpe_variable_eur"))
+    return agreger_energies_mensuel(periodes).collect()
+
+
+def test_pointe_calculee_hors_synthese_hp_hc():
+    """La pointe est un cadran à part : son énergie n'entre ni dans hp ni dans hc, mais
+    compte dans la base (total consommé)."""
+    mois = _mois_c4_avec_pointe((1000, 1025))
+
+    assert mois.select("energie_pointe_kwh", "energie_hp_kwh", "energie_hc_kwh", "energie_base_kwh").row(0) == (
+        25.0,
+        100.0,
+        40.0,
+        165.0,
+    )
+
+
+def test_pointe_vide_sans_index_de_pointe():
+    """C5 (ou C4 sans option pointe) : la colonne pointe reste vide, pas 0."""
+    mois = _mois_c4_avec_pointe(None)
+
+    assert mois["energie_pointe_kwh"].to_list() == [None]
+    assert mois.select("energie_hp_kwh", "energie_base_kwh").row(0) == (100.0, 140.0)

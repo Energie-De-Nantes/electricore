@@ -24,7 +24,7 @@ class LignesFacture(pa.DataFrameModel):
     # L'enum est le sous-ensemble *facturable* (cf. CONTEXT.md, *Ligne de facture*),
     # pas le catalogue ERP : l'adaptateur/consommateur écarte les catégories hors
     # scope (`Prestation-Enedis`, racine Odoo « All »…) en amont (#335). Doit rester
-    # aligné sur `_MAPPING_CATEGORIE_COLONNE` (contexte_mensuel.py).
+    # aligné sur `MAPPING_CATEGORIE_COLONNE` (contexte_mensuel.py).
     categorie_produit: pl.Utf8 = pa.Field(nullable=False, isin=["Base", "HP", "HC", "Abonnements"])
 
     # Utilisée pour la dérivation ADR-0014 (`> 0` vs `== 0`)

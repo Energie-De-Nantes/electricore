@@ -1,5 +1,5 @@
 ---
-fraicheur: 2026-11-02
+fraicheur: 2026-11-03
 ---
 
 # Trouver la donnée
@@ -19,6 +19,8 @@ le fait — elles disent **où regarder et comment y accéder**.
   profondeur, où regarder, comment accéder, pièges.
 - **[Obtenir les données Enedis](sources-enedis.md)** — flux et services Enedis,
   profondeurs d'historique, conditions, et quoi faire quand l'historique manque.
+- **[Flux Enedis](flux/index.md)** — une fiche par guide Enedis : contenu, obtention,
+  pièges, ce qu'ElectriCore en extrait et ce qu'il laisse dans le brut.
 
 ## La méthode en cinq questions
 
@@ -99,6 +101,7 @@ relève de l'ERP.
 | Relevés canoniques disponibles ? | `GET /releves/info` |
 | Base accessible, ingestion en cours ? | `GET /health`, `GET /ingestion/jobs` — bot `/ingestion` |
 | Une archive Enedis a-t-elle été manquée ? | vue `audit_sequences` (DuckDB direct, pas d'API) — [ingestion](../ingestion.md) |
+| Une classe temporelle reçue n'a-t-elle pas de cadran ? | mart `mesures_par_classe` (`cadran is null`, côté distributeur), test warn `assert_mesures_par_classe_sans_cadran_distributeur`, signalement `classe_sans_cadran` de `GET /sante` — [ingestion](../ingestion.md) |
 | Ce PDL a-t-il des relevés sur la période ? | `GET /releves?prm=…&debut=…&fin=…` |
 
 !!! warning "Profondeur d'historique"

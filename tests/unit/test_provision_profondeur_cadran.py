@@ -80,6 +80,45 @@ def test_fenetre_4_cadrans_coherente_invariant_base_hp_hc_sigma4():
     assert row["energie_hp_mensuel_kwh"] == pytest.approx(30.0)
 
 
+def test_c4_avec_pointe_la_pointe_compte_dans_le_total_pas_dans_hp():
+    """#819 : un C4 avec pointe (R67 grille D : base null, Σ4 + pointe). La pointe compte
+    dans le total consommé (`base`), pas dans la synthèse hp ← hph + hpb."""
+    lignes = _douze_mois(
+        lambda m: {
+            col_energie("hph"): 10,
+            col_energie("hpb"): 20,
+            col_energie("hch"): 5,
+            col_energie("hcb"): 15,
+            col_energie("pointe"): 4,
+        }
+    )
+    out = effondrer_profil(_profil(lignes), as_of=date(2025, 1, 1)).collect()
+    EstimationProvision.validate(out)
+    row = out.to_dicts()[0]
+
+    assert row[col_energie("pointe")] == 48
+    assert row[col_energie("hp")] == 360  # hph + hpb, sans pointe
+    assert row[col_energie("hc")] == 240
+    assert row[col_energie("base")] == 648  # Σ4 + pointe = total consommé
+
+
+def test_hp_hc_avec_pointe_la_pointe_compte_dans_le_total():
+    """R64 RC (C4 HP/HC/P) : total = hp + hc + pointe."""
+    lignes = _douze_mois(lambda m: {col_energie("hp"): 30, col_energie("hc"): 20, col_energie("pointe"): 5})
+    row = effondrer_profil(_profil(lignes), as_of=date(2025, 1, 1)).collect().to_dicts()[0]
+
+    assert row[col_energie("base")] == 660
+    assert row[col_energie("hp")] == 360
+
+
+def test_base_nominale_prime_la_pointe_n_y_est_pas_ajoutee():
+    """Une `base` fournie par Enedis porte déjà le total : la pointe ne s'y ajoute pas."""
+    lignes = _douze_mois(lambda m: {col_energie("base"): 100, col_energie("pointe"): 5})
+    row = effondrer_profil(_profil(lignes), as_of=date(2025, 1, 1)).collect().to_dicts()[0]
+
+    assert row[col_energie("base")] == 1200
+
+
 # =============================================================================
 # Profondeur hp/hc cohérente (sans les 4 sous-cadrans)
 # =============================================================================

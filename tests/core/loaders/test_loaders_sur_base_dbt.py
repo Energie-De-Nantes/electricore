@@ -83,6 +83,9 @@ def base_prod_dbt(tmp_path_factory):
             "+flux_r67",
             "+flux_f15_detail",
             "+chronologie_releves",
+            # Mart SANS `+`, comme le runner : ses ancêtres présents sont tirés par les
+            # `+flux_*` ; un `+` bâtirait `stg_r17` sur un `raw_r17` absent (#820).
+            "mesures_par_classe",
             "--project-dir",
             str(PROJET_DBT),
             "--profiles-dir",
@@ -226,6 +229,41 @@ def test_aucune_derive_loader_mart(base_prod_dbt, flux):
         con.close()
 
 
+def test_flux_c15_sert_les_plages_hc_par_saison(base_prod_dbt, monkeypatch):
+    """#756 : plages HC saison haute / basse servies par `GET /flux/c15` et son export Arrow.
+    La fixture réelle est antérieure au C15 v5.1.1 : sa plage unique vaut pour les deux saisons."""
+    import zipfile
+    from io import BytesIO
+
+    from fastapi.testclient import TestClient
+
+    from electricore.api.main import app
+    from electricore.api.security import get_current_api_key
+
+    monkeypatch.setenv("DUCKDB__PATH", str(base_prod_dbt))
+    monkeypatch.setitem(app.dependency_overrides, get_current_api_key, lambda: "test-key")
+    client = TestClient(app)
+    attendu = {
+        "id_plage_hc_saison_haute": "603",
+        "libelle_plage_hc_saison_haute": "HC (21H02-5H02)",
+        "id_plage_hc_saison_basse": "603",
+        "libelle_plage_hc_saison_basse": "HC (21H02-5H02)",
+    }
+
+    reponse = client.get("/flux/c15")
+    export = client.get("/flux/c15.arrow")
+    export_xlsx = client.get("/flux/c15.xlsx")
+
+    assert (reponse.status_code, export.status_code, export_xlsx.status_code) == (200, 200, 200)
+    (ligne,) = reponse.json()["data"]
+    assert {c: ligne[c] for c in attendu} == attendu
+    (ligne_arrow,) = pl.read_ipc_stream(BytesIO(export.content)).select(list(attendu)).to_dicts()
+    assert ligne_arrow == attendu
+    with zipfile.ZipFile(BytesIO(export_xlsx.content)) as zf:
+        chaines_xlsx = zf.read("xl/sharedStrings.xml").decode()
+    assert all(f">{c}<" in chaines_xlsx for c in attendu)
+
+
 def test_etat_enedis_du_xml_a_la_reponse_sans_donnee_personnelle(base_prod_dbt, monkeypatch):
     """#783 : chemin réel complet (XML → dbt → loaders → service → HTTP). La fixture C15 porte
     nom, téléphone et adresse : rien n'en sort, sauf le code postal de l'installation."""
@@ -274,6 +312,21 @@ def test_derniers_releves_contrats_ignore_les_bornes_sans_releve(base_prod_dbt):
     assert derniers == attendu
     # Jour civil de Paris : `_jour()` d'une borne du 1er à minuit ne doit pas glisser à la veille.
     assert {str(d.tzinfo) for d in derniers.values()} == {"Europe/Paris"}
+
+
+def test_mesures_sans_cadran_lit_le_mart_sur_la_forme_de_la_verification(base_prod_dbt):
+    """#814 : le loader lit le vrai mart `mesures_par_classe`, et la vérification s'y applique."""
+    from electricore.core.loaders import mesures_sans_cadran
+    from electricore.core.sante import Lectures
+    from electricore.core.sante.verifications import classe_sans_cadran
+
+    mesures = mesures_sans_cadran(base_prod_dbt).collect()
+    assert {"flux", "pdl", "cote", "id_calendrier", "classe_temporelle", "cadran", "valeur"} <= set(mesures.columns)
+    assert mesures["cadran"].null_count() == mesures.height
+    # r151.xml : seule une classe fournisseur reste sans cadran (côté exclu, liste ouverte) ;
+    # toutes ses classes distributeur ont un cadran, donc rien à signaler.
+    assert mesures.select("flux", "cote").unique().rows() == [("R151", "fournisseur")]
+    assert classe_sans_cadran(Lectures(mesures_sans_cadran=mesures)) == []
 
 
 def test_sante_du_xml_a_la_reponse(base_prod_dbt, monkeypatch):

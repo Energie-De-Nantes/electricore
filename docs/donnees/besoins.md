@@ -1,5 +1,5 @@
 ---
-fraicheur: 2026-11-02
+fraicheur: 2026-11-03
 ---
 
 # Catalogue des besoins
@@ -25,8 +25,8 @@ plutôt qu'un script refait à chaque fois).
 ### Consommation par mois civil d'un PDL au périmètre
 
 - **Statut** : calculé pour le **C5** ; **à construire pour le C4** (la chaîne part du
-  C15 : `flux_c12` ne l'alimente pas, R17 n'est pas ingéré). Grain `(RSC, mois civil)`,
-  bornes tronquées aux entrées/sorties.
+  C15 : `flux_c12` ne l'alimente pas ; `flux_r17` est ingéré mais non branché). Grain
+  `(RSC, mois civil)`, bornes tronquées aux entrées/sorties.
 - **Où** : méta-périodes (`pipeline_energie` → `pipeline_facturation`), à partir de
   `chronologie_releves`.
 - **Accès** : `GET /facturation/meta-periodes?mois=…` (JSONL,
@@ -70,7 +70,8 @@ plutôt qu'un script refait à chaque fois).
 
 ### Courbe de charge, puissance maximale atteinte
 
-- **Statut** : à construire. R63 (courbe) et R66 (Pmax) ne sont pas ingérés.
+- **Statut** : à construire. R63 (courbe) et R66 (Pmax) ne sont pas ingérés ; la Pmax
+  quotidienne des Linky est aussi dans le brut du R151, mais pas encore extraite.
 - **Profondeur** : 24 mois pour la courbe, 36 pour la Pmax, côté Enedis.
 - **Où** : demande M023 sur le portail SGE, fichier traité hors ElectriCore —
   [Obtenir les données Enedis](sources-enedis.md).
@@ -82,10 +83,13 @@ plutôt qu'un script refait à chaque fois).
 
 - **Statut** : lu (C5), à construire (C4).
 - **Où** : `flux_r15_acc` pour les C5 (énergies mensuelles par classe de mesure, pas des
-  index) ; `flux_f12_detail` pour les C4 ; R17 (relevés C4) n'est pas ingéré.
+  index) ; `flux_f12_detail` pour les C4 ; `flux_r17` (index et consommations C2-C4,
+  dont types de mesure `EAAUTO`/`EAALLO`) est ingéré, sans consommateur aval.
 - **Accès** : `GET /flux/r15_acc` et exports `.xlsx` / `.arrow` · loader `r15_acc()`.
-- **Pièges** : le F15 ne distingue pas autoproduit et alloproduit, le F12 si ; les
-  volumes suivent les périodes de relevé, pas le mois civil.
+- **Pièges** : le guide F15 prévoit des éléments d'autoconsommation collective
+  distincts pour l'autoproduit et l'alloproduit, mais un fournisseur a constaté leur
+  absence (à confirmer) ; le F12 les distingue ; les volumes suivent les périodes de
+  relevé, pas le mois civil.
 
 ## Contrat et périmètre
 
@@ -101,17 +105,25 @@ plutôt qu'un script refait à chaque fois).
   MES le même jour signalent un changement d'occupant ; « au périmètre Enedis » ≠
   « client chez nous » (l'ERP fait autorité).
 
-### Situation contractuelle d'un PDL (FTA, puissance, calendrier)
+### Situation contractuelle d'un PDL (FTA, puissance, calendrier, plages HC)
 
 - **Statut** : lu (C15, C12), calculé (situation propagée jour par jour).
 - **Où** : `flux_c15` (C5), `flux_c12` (C2-C4, quatre puissances), mart `spine_contrat`.
+  Plages heures creuses par saison : `flux_c15.{id,libelle}_plage_hc_saison_{haute,basse}`
+  (identifiant de l'annexe §5.5.3 du guide C15 + libellé horaire, ex.
+  `HC (1H00-6H00;12H30-15H30)`).
 - **Accès** : `POST /perimetre/etat-enedis` ([contrat](../contrat-etat-enedis.md)), client
   `ElectricoreClient.etat_enedis()` pour tout un parc · `GET /flux/c15?prm=…`,
-  `GET /flux/c12?prm=…` · loaders `c15()`, `c12()`, `spine_contrat()`.
+  `/flux/c15.xlsx`, `/flux/c15.arrow`, `GET /flux/c12?prm=…` · loaders `c15()`, `c12()`,
+  `spine_contrat()`.
 - **Pièges** : `flux_c12` n'alimente pas encore la chaîne de facturation (C4 à
-  construire) ; le C15 donne l'identifiant du calendrier distributeur, pas le détail des
-  plages heures creuses ; une photo de tout le périmètre à une date passe par un C68
-  (non ingéré, demande M023).
+  construire) ; le C15 donne l'identifiant du calendrier distributeur, pas sa grille
+  complète ; les plages HC sont celles du **dernier C15 reçu** pour la RSC — un PDL sans
+  événement depuis le guide C15 v5.1.1 (20/10/2025, TURPE 7) n'a que l'ancienne plage
+  unique, reportée sur les deux saisons (les renvois d'octobre 2026 qui ajoutaient les
+  plages saisonnalisées à des événements passés sont écartés : la première publication
+  fait foi), et une reprogrammation HC par Enedis n'arrive que par un C15 ; une photo
+  de tout le périmètre à une date passe par un C68 (non ingéré, demande M023).
 
 ### Affaires SGE en cours, résolution d'une affaire en RSC
 
@@ -131,7 +143,7 @@ plutôt qu'un script refait à chaque fois).
 ### Identité du client (titulaire, SIRET, activité, payeur, groupement)
 
 - **Statut** : à construire pour le titulaire ; ailleurs pour le payeur et le groupement.
-- **Où** : le bloc `Titulaire_Contrat` du C15 (guide GUI.0300) porte la personne
+- **Où** : le bloc *Titulaire_Contrat* du C15 (guide GUI.0300) porte la personne
   physique (civilité, nom, prénom) ou morale (raison sociale, nom commercial, activité,
   secteur d'activité, SIRET de l'établissement principal), les coordonnées, l'adresse et
   la référence externe du fournisseur. `flux_c15` n'en extrait que la catégorie

@@ -15,6 +15,10 @@ import polars as pl
 
 from electricore.core.models.cadrans import CADRANS, col_energie
 
+# Cadrans qui ont un prix TURPE variable (`c_<cadran>` de turpe_rules.csv). La pointe n'en a
+# pas en C5 (ADR-0061) : la facturation C4 avec pointe, hors périmètre, l'ajoutera.
+CADRANS_TARIFES: tuple[str, ...] = tuple(c for c in CADRANS if c != "pointe")
+
 # =============================================================================
 # CHARGEMENT DES RÈGLES TURPE
 # =============================================================================
@@ -238,7 +242,7 @@ def expr_calculer_turpe_contributions_cadrans() -> list[pl.Expr]:
     Example:
         >>> df.with_columns(expr_calculer_turpe_contributions_cadrans())
     """
-    return [expr_calculer_turpe_cadran(cadran).alias(f"turpe_{cadran}") for cadran in CADRANS]
+    return [expr_calculer_turpe_cadran(cadran).alias(f"turpe_{cadran}") for cadran in CADRANS_TARIFES]
 
 
 def expr_sommer_turpe_cadrans() -> pl.Expr:
@@ -253,7 +257,7 @@ def expr_sommer_turpe_cadrans() -> pl.Expr:
     Example:
         >>> df.with_columns(expr_sommer_turpe_cadrans().alias("turpe_variable"))
     """
-    contributions_cols = [f"turpe_{cadran}" for cadran in CADRANS]
+    contributions_cols = [f"turpe_{cadran}" for cadran in CADRANS_TARIFES]
 
     return pl.sum_horizontal([pl.col(col) for col in contributions_cols]).round(2)
 
@@ -533,42 +537,3 @@ def ajouter_turpe_variable_par_ligne(periodes: pl.LazyFrame, regles: pl.LazyFram
         .sort("_row")
         .select("id", "turpe_variable_eur", "error")
     )
-
-
-# =============================================================================
-# FONCTIONS DE VALIDATION ET DEBUGGING
-# =============================================================================
-
-
-def debug_turpe_variable(lf: pl.LazyFrame) -> pl.LazyFrame:
-    """
-    Ajoute des colonnes de debug pour analyser le calcul TURPE variable.
-
-    Cette fonction est utile pour diagnostiquer les problèmes de calcul
-    en exposant les valeurs intermédiaires par cadran.
-
-    Args:
-        lf: LazyFrame avec calculs TURPE
-
-    Returns:
-        LazyFrame avec colonnes de debug
-
-    Example:
-        >>> df_debug = debug_turpe_variable(df)
-        >>> print(df_debug.collect())
-    """
-    debug_expressions = []
-
-    # Ajouter les détails par cadran
-    for cadran in CADRANS:
-        energie_col = col_energie(cadran)
-        tarif_col = f"c_{cadran}"  # Nomenclature CRE officielle
-        debug_expressions.extend(
-            [
-                pl.col(energie_col).alias(f"debug_energie_{cadran}"),
-                pl.col(tarif_col).alias(f"debug_tarif_{cadran}"),
-                (pl.col(energie_col) * pl.col(tarif_col) / 100).alias(f"debug_contribution_{cadran}"),
-            ]
-        )
-
-    return lf.with_columns(debug_expressions)
