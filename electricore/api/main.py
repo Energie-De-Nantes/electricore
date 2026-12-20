@@ -31,6 +31,7 @@ from electricore.api.routers import turpe_variable as turpe_variable_router
 from electricore.api.serializers.jsonl import lever_defs_itemschema_jsonl
 from electricore.api.services import duckdb_service
 from electricore.config import runtime
+from electricore.core.builds.contexte_mensuel import AucunePeriodeCalculee
 from electricore.core.loaders.duckdb import DuckDBLockError
 
 logger = logging.getLogger(__name__)
@@ -160,6 +161,21 @@ async def verrou_duckdb_en_503(request, exc: DuckDBLockError) -> JSONResponse:
         status_code=503,
         content={"detail": DETAIL_INGESTION_EN_COURS},
         headers={"X-Error-Kind": "ingestion-lock"},
+    )
+
+
+@app.exception_handler(AucunePeriodeCalculee)
+async def aucune_periode_en_503(request, exc: AucunePeriodeCalculee) -> JSONResponse:
+    """Aucune période calculée (contexte mensuel, #832) → 503 `precondition`, conversion centrale.
+
+    Même forme que les refus « base incomplète » des services : le client la mappe en
+    `PreconditionNonRemplie`, sans logique par route.
+    """
+    logger.warning("Lecture refusée, aucune période calculée (%s %s) : %s", request.method, request.url, exc)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": f"Base incomplète : {exc}. Relancer l'ingestion, puis réessayer."},
+        headers={"X-Error-Kind": "precondition"},
     )
 
 

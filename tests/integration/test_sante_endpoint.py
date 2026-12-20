@@ -19,6 +19,7 @@ from electricore.api.main import app
 from electricore.api.security import get_current_api_key
 from electricore.api.services import ingestion_service, sante_service
 from electricore.core import peremption
+from electricore.core.builds import contexte_mensuel
 from electricore.core.builds.contexte_mensuel import ContexteMensuel
 from electricore.core.models.cadrans import CADRANS, col_index
 from electricore.core.pipelines.energie import pipeline_energie
@@ -425,13 +426,23 @@ def test_flux_repond_sans_charger_le_contexte(http, base_sans_periode, monkeypat
 
 
 def test_sans_filtre_une_base_sans_periode_reste_un_503(http, monkeypatch, jobs):
+    """Base sans aucune période : `charger()` lève, le handler central rend un 503 `precondition` (#832)."""
+    sans_periode = pl.LazyFrame({"debut": pl.Series([], dtype=pl.Datetime("us", "Europe/Paris"))})
     vide = pl.LazyFrame()
-    contexte = ContexteMensuel("None", vide, vide, vide, vide, pl.DataFrame())
-    monkeypatch.setattr(sante_service, "_charger", lambda mois: (contexte, {}))
+    monkeypatch.setattr(
+        contexte_mensuel, "_composer", lambda spine, chronologie, horizon: (vide,) * 4 + (sans_periode,)
+    )
+    monkeypatch.setattr(
+        sante_service, "contexte_du_mois", lambda mois=None: contexte_mensuel.charger(vide, vide, mois=mois)
+    )
+    monkeypatch.setattr(sante_service, "_lectures", lambda: ({}, {}))
     jobs("job-1", "failed", error="boom")
 
-    assert http.get("/sante").status_code == 503
-    assert http.get("/sante", params={"sujet": "contrat_mois"}).status_code == 503
+    for params in ({}, {"sujet": "contrat_mois"}):
+        reponse = http.get("/sante", params=params)
+        assert reponse.status_code == 503
+        assert reponse.headers["X-Error-Kind"] == "precondition"
+        assert "aucune période calculée" in reponse.json()["detail"]
 
 
 def test_trou_de_sequence_signale_sur_le_flux(http, brancher):

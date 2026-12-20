@@ -216,14 +216,15 @@ def meta_periodes(mois: str | None = None, rsc: list[str] | None = None) -> tupl
 
     Returns:
         `(mois_résolu, df)` — le mois effectif (`YYYY-MM-DD`) porté par le contexte,
-        et le DataFrame des méta-périodes du mois, colonnes du contrat v1.
+        et le DataFrame des méta-périodes du mois, colonnes du contrat v1 — vide si le mois
+        demandé n'a aucune période sur une base qui en a.
+
+    Raises:
+        AucunePeriodeCalculee: base sans aucune période (503 `precondition`, handler central).
     """
     contexte = contexte_du_mois(mois)
 
-    mois_cible = pl.lit(contexte.mois).str.to_date()
-    debut_mois = pl.col("debut").dt.truncate("1mo").dt.date()
-
-    lf = contexte.facturation_mensuelle.lazy().filter(debut_mois == mois_cible)
+    lf = contexte.periodes_du_mois.lazy()
     if rsc:
         lf = lf.filter(pl.col("ref_situation_contractuelle").is_in(rsc))
 

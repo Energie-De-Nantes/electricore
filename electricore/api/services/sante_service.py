@@ -5,14 +5,14 @@ Sans état : tout est recalculé à l'appel. ERP-agnostique (ADR-0016).
 
 import dataclasses
 import datetime as dt
+from zoneinfo import ZoneInfo
 
 import duckdb
 import polars as pl
 from electricore_client.models import CONTRAT_VERSION_SANTE
 
 from electricore.api.services import ingestion_service
-from electricore.api.services.etat_enedis_service import _PARIS, _base_incomplete
-from electricore.core.builds.contexte_mensuel import ContexteMensuel, contexte_du_mois
+from electricore.core.builds.contexte_mensuel import AucunePeriodeCalculee, ContexteMensuel, contexte_du_mois
 from electricore.core.loaders import (
     audit_sequences,
     dernieres_dates_releves,
@@ -22,6 +22,8 @@ from electricore.core.loaders import (
 from electricore.core.peremption import avertissements_peremption
 from electricore.core.sante import VERIFICATIONS, Signalement, Sujet
 from electricore.core.sante.verifications import classe_sans_cadran, sequence_manquante
+
+_PARIS = ZoneInfo("Europe/Paris")
 
 Lectures = tuple[dict[str, dt.datetime], dict[str, dt.datetime]]
 
@@ -113,7 +115,7 @@ def sante(mois: dt.date | None = None, sujet: str | None = None, code: str | Non
             est dans `SUJETS_SANS_MOIS` : rien n'est chargé et l'enveloppe porte `mois=None`.
 
     Raises:
-        HTTPException: aucune période calculée pour le mois (503 `precondition`) : pas de
+        AucunePeriodeCalculee: aucune période calculée pour le mois (503 `precondition`) : pas de
             « rien à signaler » sur une base sans période ni sur un mois hors des données.
     """
     # Exploitation, référentiel et flux ne dépendent pas du mois : rendus quel que soit `mois`, et
@@ -123,14 +125,9 @@ def sante(mois: dt.date | None = None, sujet: str | None = None, code: str | Non
     if sujet not in SUJETS_SANS_MOIS:
         contexte, *lectures = _charger(mois.replace(day=1).isoformat() if mois else None)
         mois_calcule = contexte.mois
-        # `charger()` rend `str(None)` quand aucune période n'existe ; un mois demandé peut n'en avoir aucune.
-        if (
-            mois_calcule == "None"
-            or contexte.facturation_mensuelle.filter(
-                pl.col("debut").dt.truncate("1mo").dt.date() == dt.date.fromisoformat(mois_calcule)
-            ).is_empty()
-        ):
-            raise _base_incomplete("aucune période calculée pour ce mois")
+        # Base sans période : `charger()` a déjà levé. Un mois demandé peut n'en avoir aucune.
+        if contexte.periodes_du_mois.is_empty():
+            raise AucunePeriodeCalculee("aucune période calculée pour ce mois")
         trouves = signalements(contexte, *lectures) + trouves
     if sujet in (None, "flux"):
         trouves += sequence_manquante(_audit_sequences()) + classe_sans_cadran(_mesures_sans_cadran())
