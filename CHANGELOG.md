@@ -16,6 +16,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   provision ; client 0.8.0). Classes `P` (R64 C1-C4) et `Pointe` (R67, R17) ; vide en C5, hors
   synthèse hp ← hph + hpb, comptée dans le total consommé.
 
+### 🔄 Modifié
+
+- **Santé, un seul catalogue** (#833, PRD #831) : toutes les vérifications vivent dans
+  `core/sante/`, pures, dans une liste unique ; `GET /sante` ne calcule le mois que si une
+  vérification choisie le lit — un `?code=` hors mois rend désormais `mois: null`, même sur base
+  vide. Signalements inchangés.
+- **Base sans aucune période → `503 precondition`** (#832) partout où le contexte mensuel est
+  chargé (méta-périodes, santé, taxes, déclaration CTA, facturation), au lieu d'une réponse vide
+  ou d'une erreur opaque.
+
 ### ⚠️ Au déploiement
 
 - **Tous les `source_hash` des méta-périodes changent une fois** (`energie_pointe_kwh` entre

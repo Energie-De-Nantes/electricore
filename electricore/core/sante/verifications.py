@@ -56,6 +56,9 @@ class Lectures:
 
 @dataclass(frozen=True, slots=True)
 class Verification:
+    """Une vérification du catalogue : le code qu'elle rend, le type de sujet sur lequel elle porte,
+    ce qu'elle lit (champs de `Lectures`) et la fonction pure qui rend ses signalements."""
+
     code: str
     sujet: TypeSujet  # un seul type de sujet par vérification
     lit: frozenset[Lecture]
@@ -196,7 +199,7 @@ VERIFICATIONS: tuple[Verification, ...] = (
 )
 
 
-def choisir(sujet: str | None = None, code: str | None = None) -> tuple[Verification, ...]:
+def choisir(sujet: TypeSujet | None = None, code: str | None = None) -> tuple[Verification, ...]:
     """Les vérifications du catalogue qui portent sur ce type de sujet et rendent ce code."""
     return tuple(v for v in VERIFICATIONS if sujet in (None, v.sujet) and code in (None, v.code))
 
@@ -206,6 +209,6 @@ def lectures_requises(verifications: Iterable[Verification]) -> frozenset[Lectur
     return frozenset().union(*(v.lit for v in verifications))
 
 
-def jouer(lectures: Lectures, sujet: str | None = None, code: str | None = None) -> list[Signalement]:
+def jouer(lectures: Lectures, sujet: TypeSujet | None = None, code: str | None = None) -> list[Signalement]:
     """Joue le catalogue, filtré par type de sujet et par code, sur des lectures déjà faites."""
     return [s for v in choisir(sujet, code) for s in v.verifier(lectures)]

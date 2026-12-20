@@ -1,7 +1,7 @@
 """`GET /sante` : joue le catalogue des vérifications et rend leurs signalements (#786, #833, ADR-0060).
 
 Sans état : tout est recalculé à l'appel. ERP-agnostique (ADR-0016). Le service choisit les
-vérifications, lit l'union de ce qu'elles déclarent lire derrière un seul seam IO (`_lire`), puis
+vérifications, lit l'union de ce qu'elles déclarent lire derrière un seul point de lecture (`_lire`), puis
 joue le catalogue de `core/sante/`.
 """
 
@@ -54,7 +54,7 @@ def _mesures_sans_cadran() -> pl.DataFrame:
 
 
 def _lire(lit: frozenset[Lecture], mois: str | None = None) -> Lectures:
-    """Le seam IO : lit ce qui est demandé, rien d'autre (`mois` ne sert qu'au contexte)."""
+    """Le point de lecture unique : lit ce qui est demandé, rien d'autre (`mois` ne sert qu'au contexte)."""
     lecteurs = {
         "contexte": lambda: contexte_du_mois(mois),
         "dernieres_dates": lambda: dict(dernieres_dates_releves().collect().iter_rows()),

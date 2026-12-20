@@ -2,7 +2,7 @@
 
 ## Statut
 
-Accepté (grill du 18/12/2026), amendé le 2026-12-20 — voir « Amendements ».
+Accepté (grill du 18/12/2026), amendé le 20/12/2026 — voir « Amendements ».
 
 ## Contexte
 
@@ -57,13 +57,14 @@ Les états `qualite` et `statut_communication` ne sont pas des signalements : il
 
 ## Amendements
 
-### 2026-12-20 — toutes les vérifications dans `core/sante/` (#833)
+### 20/12/2026 — toutes les vérifications dans `core/sante/` (#833)
 
 Amende le §4. Les vérifications d'exploitation (`job_ingestion_en_echec`, `taux_perime`) vivent
 désormais dans `core/sante/`, comme pures, avec les vérifications de donnée, dans une liste unique.
 La raison donnée au §4, « elles lisent le registre des jobs », tombe dès que ce qu'une vérification
 lit lui est fourni : chacune déclare ce qu'elle lit et le type de sujet sur lequel elle porte, et
-`api/services/` lit ce qu'elle déclare, derrière un seul seam, puis joue le catalogue. Le registre
-des jobs reste privé à l'ingestion, qui rend ses exécutions en échec par une fonction publique.
+`api/services/` lit ce qu'elle déclare, derrière un seul point de lecture, puis joue le catalogue. Le registre
+des jobs reste privé au service d'ingestion de l'API, qui rend ses exécutions en échec par une
+fonction publique. Amende aussi l'addendum « Sixième rôle » d'[ADR-0019](0019-roles-loaders-pipelines-builds-integrations.md).
 
 Le fond ne change pas : pas de gravité, pas de mémoire, hors `source_hash`.

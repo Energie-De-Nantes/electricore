@@ -199,6 +199,15 @@ Règle (ADR-0027) : *electricore livre le **montant** € quand il possède l'as
 Les **prix fournisseur** (énergie, abonnement) ne sont jamais dans le flux : Odoo applique
 ses grilles datées.
 
+## Refus
+
+| Cas | Réponse |
+|---|---|
+| Ingestion en cours (base verrouillée) | `503`, `X-Error-Kind: ingestion-lock` (réessayer) |
+| Base sans aucune période calculée | `503`, `X-Error-Kind: precondition` (#832) |
+
+Un mois demandé sans période sur une base qui en a n'est pas un refus : `data` est vide.
+
 ## Invariants
 
 - **Feed = source, pas synchro destructive.** L'upsert Odoo doit être *insert-or-update
