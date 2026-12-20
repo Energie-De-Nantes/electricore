@@ -1,0 +1,114 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Edge-case forgé (schéma-valide F12 XSD 1.20.3, #759) : un élément valorisé par classe
+     (Acheminement, Prestations, Option, Frais_Divers) ; crédits (Z) en montant négatif comme
+     dans les flux réels. Données fictives (PDL 99…, EIC 17XFICTIF…). -->
+<Detail_Facturation>
+  <En_Tete_Flux>
+    <Identifiant_Flux>F12</Identifiant_Flux>
+    <Libelle_Flux>Flux de facture F12</Libelle_Flux>
+    <Version_XSD>1.20.3</Version_XSD>
+    <Identifiant_Emetteur>Enedis</Identifiant_Emetteur>
+    <Identifiant_Destinataire>17XFICTIFD235F9X</Identifiant_Destinataire>
+    <Date_Creation>2026-05-04T18:52:44Z</Date_Creation>
+  </En_Tete_Flux>
+  <Rappel_En_Tete>
+    <Num_Facture>066500000001</Num_Facture>
+    <Date_Facture>2026-05-04</Date_Facture>
+    <Devise>EUR</Devise>
+    <Agence_ERDF>0322</Agence_ERDF>
+  </Rappel_En_Tete>
+  <Sous_Lot>
+    <Num_Sous_Lot>426500000001</Num_Sous_Lot>
+    <Type_Facturation>EVNT</Type_Facturation>
+    <Id_PRM>99100000000001</Id_PRM>
+    <Code_Commune>00000</Code_Commune>
+    <Code_Departement>00</Code_Departement>
+    <Date_Sous_Lot>2026-05-04</Date_Sous_Lot>
+    <Code_Segmentation_ERDF>C4</Code_Segmentation_ERDF>
+    <Type_Relation_Contractuelle>1</Type_Relation_Contractuelle>
+    <Type_Utilisateur_Reseau>PRO</Type_Utilisateur_Reseau>
+    <Date_Anniversaire>2026-05-01</Date_Anniversaire>
+    <Puissance_Ponderee>60</Puissance_Ponderee>
+    <Tarif_Souscrit>BTSUPCU4</Tarif_Souscrit>
+    <Num_Depannage>0000000000</Num_Depannage>
+    <CSPE_Appliquee>false</CSPE_Appliquee>
+    <PS_Poste_Horosaisonnier>
+      <Nom_Poste_Horosaisonnier>HPH</Nom_Poste_Horosaisonnier>
+      <Puissance_Souscrite>60</Puissance_Souscrite>
+    </PS_Poste_Horosaisonnier>
+    <Element_Valorise>
+      <Id_EV>FCGEECHO</Id_EV>
+      <Libelle_EV>Composante gestion - Echoir</Libelle_EV>
+      <Code_Debit_Credit>Y</Code_Debit_Credit>
+      <CSPE_Applicable>false</CSPE_Applicable>
+      <Taux_TVA_Applicable>20.000</Taux_TVA_Applicable>
+      <Code_Recapitulatif>CGEST</Code_Recapitulatif>
+      <Acheminement>
+        <Date_Debut>2026-05-01</Date_Debut>
+        <Date_Fin>2026-05-31</Date_Fin>
+        <Quantite>31</Quantite>
+        <Unite_Quantite>c.j</Unite_Quantite>
+        <Prix_Unitaire>1.09148</Prix_Unitaire>
+        <Montant_HT>33.84</Montant_HT>
+      </Acheminement>
+    </Element_Valorise>
+    <Element_Valorise>
+      <Id_EV>F360HHO</Id_EV>
+      <Libelle_EV>Relevé Spécial HHO</Libelle_EV>
+      <Code_Debit_Credit>Y</Code_Debit_Credit>
+      <CSPE_Applicable>false</CSPE_Applicable>
+      <Taux_TVA_Applicable>20.000</Taux_TVA_Applicable>
+      <Code_Recapitulatif>PREST</Code_Recapitulatif>
+      <Prestations>
+        <Date_Effet>2026-04-22</Date_Effet>
+        <Date_Envoi>2026-04-15</Date_Envoi>
+        <Num_Dossier>A000000001</Num_Dossier>
+        <Quantite>1</Quantite>
+        <Unite_Quantite>unite</Unite_Quantite>
+        <Prix_Unitaire>45.12</Prix_Unitaire>
+        <Montant_HT>45.12</Montant_HT>
+      </Prestations>
+    </Element_Valorise>
+    <Element_Valorise>
+      <Id_EV>F800_O2</Id_EV>
+      <Libelle_EV>Location de compteur BT&gt;36</Libelle_EV>
+      <Code_Debit_Credit>Y</Code_Debit_Credit>
+      <CSPE_Applicable>false</CSPE_Applicable>
+      <Taux_TVA_Applicable>20.000</Taux_TVA_Applicable>
+      <Code_Recapitulatif>PREST</Code_Recapitulatif>
+      <Option>
+        <Date_Debut>2026-05-01</Date_Debut>
+        <Date_Fin>2026-05-31</Date_Fin>
+        <Date_Souscription>2024-01-01</Date_Souscription>
+        <Quantite>1</Quantite>
+        <Unite_Quantite>unite</Unite_Quantite>
+        <Prix_Unitaire>12.5</Prix_Unitaire>
+        <Montant_HT>12.5</Montant_HT>
+      </Option>
+    </Element_Valorise>
+    <Element_Valorise>
+      <Id_EV>SML_I_RDVNR</Id_EV>
+      <Libelle_EV>SML_Indemnité pour non respect du RDV</Libelle_EV>
+      <Code_Debit_Credit>Z</Code_Debit_Credit>
+      <CSPE_Applicable>false</CSPE_Applicable>
+      <Taux_TVA_Applicable>20.000</Taux_TVA_Applicable>
+      <Code_Recapitulatif>AUTRE</Code_Recapitulatif>
+      <Frais_Divers>
+        <Date_Debut>2026-04-22</Date_Debut>
+        <Quantite>1</Quantite>
+        <Unite_Quantite>unite</Unite_Quantite>
+        <Prix_Unitaire>-30.0</Prix_Unitaire>
+        <Montant_HT>-30.00</Montant_HT>
+      </Frais_Divers>
+    </Element_Valorise>
+    <Sous_Total>
+      <Montant_HT>61.46</Montant_HT>
+    </Sous_Total>
+  </Sous_Lot>
+  <Sous_Total_Fichier>
+    <Rang_Fichier>1</Rang_Fichier>
+    <Nb_Fichier>1</Nb_Fichier>
+    <Nb_Sous_Lot>1</Nb_Sous_Lot>
+    <Sous_Total_HT>61.46</Sous_Total_HT>
+  </Sous_Total_Fichier>
+</Detail_Facturation>

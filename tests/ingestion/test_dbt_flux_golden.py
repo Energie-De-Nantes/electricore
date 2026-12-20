@@ -133,6 +133,25 @@ SPECS = [
             "date_facture": DATE,
         },
     ),
+    # Edge-case forgé (schéma-valide F12 XSD 1.20.3, #759) : un élément valorisé par
+    # classe (Acheminement, Prestations, Option, Frais_Divers) ; crédit Z déjà négatif.
+    FluxSpec(
+        "flux_f12_detail",
+        "f12_classes.xml",
+        "raw_f12",
+        cas="flux_f12_detail_classes",
+        numeric_cols=frozenset({"puissance_ponderee_kva", "quantite", "prix_unitaire", "montant_ht"}),
+        type_contract={
+            "quantite": DOUBLE,
+            "prix_unitaire": DOUBLE,
+            "montant_ht": DOUBLE,
+            "date_debut": DATE,
+            "date_fin": DATE,
+            "date_effet": DATE,
+            "date_envoi": DATE,
+            "date_souscription": DATE,
+        },
+    ),
     FluxSpec(
         "flux_f15_detail",
         "f15.xml",
