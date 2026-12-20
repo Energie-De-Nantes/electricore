@@ -137,7 +137,7 @@ def expr_enrichir_cadrans_principaux() -> list[pl.Expr]:
         >>> df.with_columns(expr_enrichir_cadrans_principaux())
     """
     # Toutes les expressions s'évaluent sur les colonnes d'origine (un seul
-    # with_columns) : base somme les 7 cadrans bruts, pas les synthèses.
+    # with_columns) : base somme les 8 cadrans bruts (pointe comprise), pas les synthèses.
     syntheses_principaux = [
         pl.sum_horizontal([pl.col(col_energie(principal)), *(pl.col(col_energie(s)) for s in sous)]).alias(
             col_energie(principal)
@@ -331,6 +331,11 @@ def calculer_periodes_energie(lf: pl.LazyFrame) -> LazyFrame[PeriodeEnergie]:
     manquantes = [c for c in ("nature_index", "niveau_ouverture_services") if c not in schema]
     if manquantes:
         lf = lf.with_columns([pl.lit(None, dtype=pl.Utf8).alias(c) for c in manquantes])
+    # Un cadran absent de la chronologie (ex. `index_pointe_kwh` d'une base bâtie avant
+    # l'ADR-0061) est un cadran que le compteur ne porte pas : index null.
+    index_manquants = [c for c in colonnes_index if c not in schema]
+    if index_manquants:
+        lf = lf.with_columns([pl.lit(None, dtype=pl.Int64).alias(c) for c in index_manquants])
 
     return (
         lf

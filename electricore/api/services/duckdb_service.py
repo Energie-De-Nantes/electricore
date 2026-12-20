@@ -35,6 +35,7 @@ def _valider_identifiant_sql(identifiant: str) -> str:
 COLONNE_DATE_METIER = {
     "c15": "date_evenement",
     "c12": "date_evenement",  # comme c15 (#537)
+    "r17": "date_fin",  # fin de la période de mesure (#647)
     "f12_detail": "date_facture",
     "f15_detail": "date_facture",
     "r15": "date_releve",

@@ -48,6 +48,8 @@ class PeriodeEnergie(pa.DataFrameModel):
     energie_hpb_kwh: pl.Float64 | None = pa.Field(nullable=True)
     energie_hch_kwh: pl.Float64 | None = pa.Field(nullable=True)
     energie_hcb_kwh: pl.Float64 | None = pa.Field(nullable=True)
+    # Pointe (ADR-0061) : hors synthèse hp/hc, vide sans option pointe (C5).
+    energie_pointe_kwh: pl.Float64 | None = pa.Field(nullable=True)
 
     # Informations contractuelles pour calcul TURPE (colonnes optionnelles)
     formule_tarifaire_acheminement: pl.Utf8 | None = pa.Field(nullable=True)

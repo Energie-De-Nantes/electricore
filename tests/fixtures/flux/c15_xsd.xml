@@ -204,9 +204,14 @@
         <Libelle_Calendrier>TEXTE</Libelle_Calendrier>
         <Plages_Heures_Creuses>
           <Plage_Heures_Creuses>
-            <Id_Plage_Heures_Creuses>TEXTE</Id_Plage_Heures_Creuses>
-            <Libelle_Plage_Heures_Creuses>TEXTE</Libelle_Plage_Heures_Creuses>
-            <Periode>TEXTE</Periode>
+            <Id_Plage_Heures_Creuses>1</Id_Plage_Heures_Creuses>
+            <Libelle_Plage_Heures_Creuses>HC (1H00-6H00;12H30-15H30)</Libelle_Plage_Heures_Creuses>
+            <Periode>SAISON_HAUTE</Periode>
+          </Plage_Heures_Creuses>
+          <Plage_Heures_Creuses>
+            <Id_Plage_Heures_Creuses>2</Id_Plage_Heures_Creuses>
+            <Libelle_Plage_Heures_Creuses>HC (1H00-7H00;11H00-13H00)</Libelle_Plage_Heures_Creuses>
+            <Periode>SAISON_BASSE</Periode>
           </Plage_Heures_Creuses>
         </Plages_Heures_Creuses>
         <Id_Groupe_Periode_Mobile>TEXTE</Id_Groupe_Periode_Mobile>
@@ -500,9 +505,14 @@
         <Libelle_Calendrier>TEXTE</Libelle_Calendrier>
         <Plages_Heures_Creuses>
           <Plage_Heures_Creuses>
-            <Id_Plage_Heures_Creuses>TEXTE</Id_Plage_Heures_Creuses>
-            <Libelle_Plage_Heures_Creuses>TEXTE</Libelle_Plage_Heures_Creuses>
-            <Periode>TEXTE</Periode>
+            <Id_Plage_Heures_Creuses>1</Id_Plage_Heures_Creuses>
+            <Libelle_Plage_Heures_Creuses>HC (1H00-6H00;12H30-15H30)</Libelle_Plage_Heures_Creuses>
+            <Periode>SAISON_HAUTE</Periode>
+          </Plage_Heures_Creuses>
+          <Plage_Heures_Creuses>
+            <Id_Plage_Heures_Creuses>2</Id_Plage_Heures_Creuses>
+            <Libelle_Plage_Heures_Creuses>HC (1H00-7H00;11H00-13H00)</Libelle_Plage_Heures_Creuses>
+            <Periode>SAISON_BASSE</Periode>
           </Plage_Heures_Creuses>
         </Plages_Heures_Creuses>
         <Id_Groupe_Periode_Mobile>TEXTE</Id_Groupe_Periode_Mobile>

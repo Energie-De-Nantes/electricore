@@ -1,0 +1,25 @@
+version: 2
+
+seeds:
+  - name: correspondance_classe_cadran
+    description: >
+      Correspondance classe temporelle → cadran (ADR-0061). Clé = code de classe Enedis
+      seul, quel que soit le côté. Une classe absente n'a pas de cadran : elle reste dans
+      la couche longue (`mesures_par_classe`) et le test warn la signale côté distributeur.
+      Chaque cadran visé appartient à `core/models/cadrans.py`
+      (tests/ingestion/test_cadrans_source_unique.py).
+    config:
+      column_types:
+        classe_temporelle: varchar
+        cadran: varchar
+        source: varchar
+    columns:
+      - name: classe_temporelle
+        description: Code de classe temporelle tel que reçu d'Enedis (ex. HPE).
+        data_tests: [not_null, unique]
+      - name: cadran
+        description: Cadran facturé par ElectriCore (liste fermée, core/models/cadrans.py).
+        data_tests: [not_null]
+      - name: source
+        description: Guide Enedis (ou ADR) qui fonde la correspondance.
+        data_tests: [not_null]

@@ -103,6 +103,21 @@ def test_les_sequences_manquantes_listent_leurs_plages_par_flux_tronquees_au_del
     assert "7 autres" in texte
 
 
+def test_les_classes_sans_cadran_listent_calendrier_classe_et_comptes_par_flux():
+    classes = {
+        "code": "classe_sans_cadran",
+        "sujet": {"type": "flux", "flux": "R151"},
+        "mesures": {
+            "classes": [{"id_calendrier": "DN999999", "classe_temporelle": "INCONNU", "n_valeurs": 12, "n_pdl": 3}]
+        },
+    }
+
+    texte = handlers_sante.formater_sante(_corps([classes]))
+
+    assert "<b>classe_sans_cadran</b> : 1" in texte
+    assert "R151 : <code>DN999999</code> INCONNU (12 valeurs, 3 PDL)" in texte
+
+
 class FakeClient:
     def __init__(self, corps: dict | None = None, erreur: Exception | None = None):
         self._corps, self._erreur = corps, erreur

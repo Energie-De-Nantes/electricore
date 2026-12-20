@@ -94,6 +94,18 @@ sources:
             description: Nom du fichier source (traçabilité).
           - name: modification_date
             description: Date de modification SFTP (clé d'incrémental dlt).
+      - name: raw_r17
+        description: >
+          Flux R17 (index et consommations des PRM C2-C4, dont autoconsommation
+          collective — SGE GUI 0131), un document XML→dict par ligne. Table OPTIONNELLE :
+          un fournisseur sans PRM C2-C4 n'en reçoit jamais (#647).
+        columns:
+          - name: content
+            description: Document JSON intégral (En_Tete_Flux + Corps_PRM[]).
+          - name: file_name
+            description: Nom du fichier source (traçabilité).
+          - name: modification_date
+            description: Date de modification SFTP (clé d'incrémental dlt).
       - name: raw_affaires
         description: >
           Flux X12 + X13 (suivi des affaires SGE), un document XML→dict par ligne.

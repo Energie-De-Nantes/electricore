@@ -121,6 +121,7 @@ porte deux lignes.
 | `energie_base_kwh` | `float` | kWh | **oui** | Quantité énergie cadran Base (`null` si non applicable). |
 | `energie_hp_kwh` | `float` | kWh | **oui** | Quantité énergie cadran HP. |
 | `energie_hc_kwh` | `float` | kWh | **oui** | Quantité énergie cadran HC. |
+| `energie_pointe_kwh` | `float` | kWh | **oui** | Quantité énergie cadran Pointe (options C4/HTA « avec pointe », [ADR-0061](adr/0061-mesures-par-classe-temporelle-en-long.md)). Hors HP/HC, comprise dans la Base. `null` sans pointe (tout C5). Son ajout a changé **une fois** toutes les empreintes `source_hash`, colonne nulle comprise ([#819](https://github.com/Energie-De-Nantes/electricore/issues/819)). |
 | `ventilation_hp_hc_complete` | `bool` | — | **oui** | `false` : sur une partie du mois, le compteur n'a compté qu'en Base. `energie_hp_kwh` et `energie_hc_kwh` ne couvrent alors pas tout le mois ; `energie_base_kwh`, si. Sans objet pour un contrat Base. `null` si le mois est incalculable. |
 | `turpe_fixe_eur` | `float` | € | non | **Montant final** (réseau). |
 | `turpe_variable_eur` | `float` | € | non | **Montant final** (réseau). |
@@ -149,7 +150,7 @@ Chaque entrée du tableau :
 | `origine_releve` | `str` | non | Origine du relevé : `périodique` (télérelevé automatique R151/R64) ou `événementiel` (relevé pris à un événement contractuel C15). |
 | `evenement` | `str` | — | **Présent uniquement si `origine_releve = événementiel`** : code C15 `Nature_Evenement` qui a déclenché le relevé (ex. `MCT` = modification contractuelle / changement, `MES` = mise en service, `RES` = résiliation). Clé absente pour un relevé périodique. |
 | `famille_cadrans` | `str` | — | **Calendrier de comptage de CE relevé** (#603) : `base` / `hp_hc` / `4_cadrans` — cf. glossaire *Famille de cadrans*. Grain **relevé**, pas période : un changement de compteur en cours de mois donne deux relevés de familles différentes dans le même tableau. Clé **absente** si le calendrier est inconnu ou `null` (Odoo garde son inférence en repli). À ne pas confondre avec la FTA (structure acheminement/TURPE, par période). |
-| `index_<cadran>_kwh` | `int` | — | **Registres réels** (kWh) du relevé, pour les 7 cadrans canoniques : `base`, `hp`, `hc` (C5) **et** `hph`/`hch`/`hpb`/`hcb` (4 quadrants C4/Tempo). **Seuls les registres présents** sur le compteur ressortent (clé non émise sinon) — jamais de cadran agrégé synthétisé (le mart ne pose un index que pour les cadrans réellement portés par le flux). |
+| `index_<cadran>_kwh` | `int` | — | **Registres réels** (kWh) du relevé, pour les 8 cadrans canoniques : `base`, `hp`, `hc` (C5), `hph`/`hch`/`hpb`/`hcb` (4 quadrants C4/Tempo) **et** `pointe` (C4 avec pointe, ADR-0061). **Seuls les registres présents** sur le compteur ressortent (clé non émise sinon) — jamais de cadran agrégé synthétisé (le mart ne pose un index que pour les cadrans réellement portés par le flux). |
 
 **Invariant « vide ssi incalculable ».** `releves_utilises` non vide **⟺**
 `qualite ∈ {réelle, estimée}` ; `qualite = incalculable` **⟹** `[]` (plein-ou-rien, miroir
@@ -197,6 +198,15 @@ Règle (ADR-0027) : *electricore livre le **montant** € quand il possède l'as
 
 Les **prix fournisseur** (énergie, abonnement) ne sont jamais dans le flux : Odoo applique
 ses grilles datées.
+
+## Refus
+
+| Cas | Réponse |
+|---|---|
+| Ingestion en cours (base verrouillée) | `503`, `X-Error-Kind: ingestion-lock` (réessayer) |
+| Base sans aucune période calculée | `503`, `X-Error-Kind: precondition` (#832) |
+
+Un mois demandé sans période sur une base qui en a n'est pas un refus : `data` est vide.
 
 ## Invariants
 
@@ -253,6 +263,6 @@ tranchés (suivis côté electricore) :
   (`energie_base`/`hp`/`hc`, une puissance). Le détail 4 cadrans + 4 puissances existe en
   amont et sera exposé en **colonnes additionnelles** (sans rupture) le jour où un C4 entre
   au périmètre. *Exception* : le bloc `releves_utilises` porte déjà les **registres d'index**
-  des 7 cadrans réels (les 4 quadrants C4/Tempo compris) — l'index imprimé est légal quel
+  des 8 cadrans réels (les 4 quadrants C4/Tempo et la pointe compris) — l'index imprimé est légal quel
   que soit le compteur.
 - **`accise_eur`** : non exposé (cf. règle taux vs montant ci-dessus).
