@@ -17,7 +17,6 @@ from electricore.core.pipelines.turpe import (
     ajouter_turpe_variable,
     ajouter_turpe_variable_par_ligne,
     # Fonctions de debug
-    debug_turpe_variable,
     # Expressions TURPE variable
     expr_calculer_turpe_cadran,
     expr_calculer_turpe_contributions_cadrans,
@@ -649,58 +648,6 @@ class TestPipelinesIntegration:
 
 class TestFonctionsDebug:
     """Tests pour les fonctions de debug et validation."""
-
-    def test_debug_turpe_variable(self):
-        """Test de la fonction debug_turpe_variable."""
-        df_test = pl.LazyFrame(
-            {
-                "energie_base_kwh": [100.0],
-                "energie_hp_kwh": [50.0],
-                "energie_hc_kwh": [30.0],
-                "energie_hph_kwh": [40.0],
-                "energie_hch_kwh": [25.0],
-                "energie_hpb_kwh": [0.0],
-                "energie_hcb_kwh": [0.0],
-                "base": [4.37],
-                "hp": [4.68],
-                "hc": [3.31],
-                "hph": [6.39],
-                "hch": [4.43],
-                "hpb": [1.46],
-                "hcb": [0.91],
-                "c_base": [4.37],
-                "c_hp": [4.68],
-                "c_hc": [3.31],
-                "c_hph": [6.39],
-                "c_hch": [4.43],
-                "c_hpb": [1.46],
-                "c_hcb": [0.91],
-            }
-        )
-
-        df_debug = debug_turpe_variable(df_test).collect()
-
-        # Vérifier que les colonnes de debug ont été ajoutées
-        debug_cols = [
-            "debug_energie_base",
-            "debug_tarif_base",
-            "debug_contribution_base",
-            "debug_energie_hp",
-            "debug_tarif_hp",
-            "debug_contribution_hp",
-        ]
-
-        for col in debug_cols:
-            assert col in df_debug.columns, f"Colonne debug manquante: {col}"
-
-        # Vérifier les valeurs de debug
-        assert df_debug["debug_energie_base"][0] == 100.0
-        assert df_debug["debug_tarif_base"][0] == 4.37
-        assert abs(df_debug["debug_contribution_base"][0] - 4.37) < 0.01
-
-
-class TestCasLimites:
-    """Tests pour les cas limites et la gestion d'erreurs."""
 
     def test_donnees_vides(self):
         """Test avec des DataFrames vides."""

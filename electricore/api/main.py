@@ -12,7 +12,6 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from electricore.api.config import settings
-from electricore.api.routers import admin as admin_router
 from electricore.api.routers import affaires as affaires_router
 from electricore.api.routers import chronologie as chronologie_router
 from electricore.api.routers import declaration_cta as declaration_cta_router
@@ -110,7 +109,6 @@ app = FastAPI(
             "ADR-0029/0032 ; authentification requise)",
         },
         {"name": "ingestion", "description": "Lancement et suivi de l'ingestion des flux (authentification requise)"},
-        {"name": "admin", "description": "Endpoints d'administration (authentification requise)"},
         {
             "name": "taxes",
             "description": "Registre des taux régulés en vigueur — millésimes et péremption de TURPE, "
@@ -166,7 +164,6 @@ async def verrou_duckdb_en_503(request, exc: DuckDBLockError) -> JSONResponse:
 
 
 # Routers per-domaine (issue #82). Chaque router porte son tag OpenAPI et ses endpoints.
-app.include_router(admin_router.router)
 app.include_router(ingestion_router.router)
 app.include_router(flux_router.router)
 app.include_router(releves_router.router)
