@@ -58,6 +58,8 @@ def _contexte_synthetique(releves_utilises: pl.LazyFrame | None = None) -> Conte
             "energie_base_kwh": [None, 420.0],
             "energie_hp_kwh": [312.4, None],
             "energie_hc_kwh": [145.2, None],
+            # Compteurs C5 : pas de pointe, colonne vide (ADR-0061).
+            "energie_pointe_kwh": [None, None],
             "ventilation_hp_hc_complete": [False, None],
             "turpe_fixe_eur": [10.0, 0.0],
             "turpe_variable_eur": [18.4, 22.0],
@@ -116,6 +118,7 @@ def _releves_utilises_synthetiques(decalage_index: int = 0) -> pl.LazyFrame:
             "index_hch_kwh": [None, None, None, None],
             "index_hpb_kwh": [None, None, None, None],
             "index_hcb_kwh": [None, None, None, None],
+            "index_pointe_kwh": [None, None, None, None],
         }
     ).lazy()
 
@@ -133,6 +136,19 @@ def test_meta_periodes_expose_axes_statut(monkeypatch):
     lignes = df.sort("ref_situation_contractuelle")
     assert lignes["qualite"].to_list() == ["réelle", "incalculable"]
     assert lignes["statut_communication"].to_list() == ["communicante", "non_communicante"]
+
+
+def test_meta_periodes_exposent_la_pointe_vide_en_c5(monkeypatch):
+    """#819 : `energie_pointe_kwh` entre au contrat (ADR-0061) ; un C5 n'a pas de pointe,
+    la colonne reste vide (pas 0) et aucun relevé n'expose `index_pointe_kwh`."""
+    ctx = _contexte_synthetique(_releves_utilises_synthetiques())
+    monkeypatch.setattr(meta_periodes_service, "contexte_du_mois", lambda mois=None: ctx)
+
+    _, df = meta_periodes_service.meta_periodes("2025-03-01")
+
+    assert "energie_pointe_kwh" in meta_periodes_service.COLONNES_CONTRAT
+    assert df["energie_pointe_kwh"].to_list() == [None, None]
+    assert all("index_pointe_kwh" not in r for trace in df["releves_utilises"].to_list() for r in trace)
 
 
 def test_meta_periodes_expose_l_option_du_premier_jour_et_son_changement(monkeypatch):
@@ -319,6 +335,7 @@ def test_releves_utilises_expose_tous_les_cadrans_reels(monkeypatch):
             "energie_base_kwh": [None],
             "energie_hp_kwh": [None],
             "energie_hc_kwh": [None],
+            "energie_pointe_kwh": [25.0],
             "ventilation_hp_hc_complete": [True],
             "turpe_fixe_eur": [50.0],
             "turpe_variable_eur": [120.0],
@@ -344,6 +361,8 @@ def test_releves_utilises_expose_tous_les_cadrans_reels(monkeypatch):
             "index_hch_kwh": [200, 360],
             "index_hpb_kwh": [300, 480],
             "index_hcb_kwh": [400, 590],
+            # Option C4 « avec pointe » (ADR-0061) : la pointe est un registre réel à part.
+            "index_pointe_kwh": [50, 75],
         }
     ).lazy()
     vide = pl.LazyFrame()
@@ -370,9 +389,12 @@ def test_releves_utilises_expose_tous_les_cadrans_reels(monkeypatch):
         "index_hch_kwh",
         "index_hpb_kwh",
         "index_hcb_kwh",
+        "index_pointe_kwh",
     }
     assert objet["famille_cadrans"] == "4_cadrans"
     assert objet["index_hph_kwh"] == 100 and objet["index_hcb_kwh"] == 400
+    assert objet["index_pointe_kwh"] == 50
+    assert df["energie_pointe_kwh"].to_list() == [25.0]
     # Jamais de cadran agrégé absent du compteur (hp/hc nuls non synthétisés).
     assert "index_hp_kwh" not in objet and "index_hc_kwh" not in objet
 
@@ -487,6 +509,7 @@ def test_grain_releve_changement_compteur_en_cours_de_periode(monkeypatch):
             "index_hch_kwh": [None, None],
             "index_hpb_kwh": [None, None],
             "index_hcb_kwh": [None, None],
+            "index_pointe_kwh": [None, None],
         }
     ).lazy()
     ctx = _contexte_synthetique(releves)

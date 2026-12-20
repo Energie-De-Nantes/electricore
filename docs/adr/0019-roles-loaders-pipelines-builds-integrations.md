@@ -163,3 +163,13 @@ typé) ni un build (elle n'assemble pas un livrable).
 
 Le garde-fou `tests/architecture/test_imports_par_role.py` gagne une **règle 6** qui porte
 ces trois points.
+
+**Amendement (20/12/2026, #833, [ADR-0060](0060-signalements-faits-sans-gravite-ni-memoire.md) § Amendements).**
+`core/sante/` porte **toutes** les vérifications, d'exploitation comprises, dans une liste unique.
+Une vérification ne lit plus rien elle-même : ce qu'elle lit lui est fourni par `api/services/`,
+qui lit ce qu'elle déclare puis joue la liste.
+
+- **Peut importer** : `core/models/`, `core/pipelines/`, `core/builds/`, `core/peremption`
+  (règles de péremption des taux, pures).
+- **N'importe pas** : `core/loaders/` ni `duckdb` (aucune lecture), `core/writers/`, ni ERP ni
+  `api/`.

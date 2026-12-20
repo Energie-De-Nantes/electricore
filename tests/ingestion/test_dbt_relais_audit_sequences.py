@@ -144,7 +144,7 @@ def test_flux_derive_du_nom_de_zip(tmp_path):
 
 
 def test_r17_reconnu_et_trou_detecte(tmp_path):
-    """Le R17 (flux relayé mais non ingéré, nomenclature sans segment DIR :
+    """Le R17 (nomenclature sans segment DIR :
     `ENEDIS_R17_<EIC>_<contrat>_NNNNN_<horodate>`) est reconnu par la macro — plus de
     `nom_non_reconnu` systématique, et un trou de séquence est détecté comme pour les
     autres flux (l'audit n'est plus aveugle sur le R17)."""

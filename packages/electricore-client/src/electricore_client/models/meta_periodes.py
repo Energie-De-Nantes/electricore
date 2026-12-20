@@ -52,6 +52,8 @@ class ObjetReleve(BaseModel):
     index_hch_kwh: int | None = None
     index_hpb_kwh: int | None = None
     index_hcb_kwh: int | None = None
+    # Pointe (ADR-0061) : options C4/HTA « avec pointe », absente en C5.
+    index_pointe_kwh: int | None = None
 
 
 class PeriodeMeta(BaseModel):
@@ -86,6 +88,8 @@ class PeriodeMeta(BaseModel):
     energie_base_kwh: float | None = None
     energie_hp_kwh: float | None = None
     energie_hc_kwh: float | None = None
+    # Pointe (ADR-0061) : hors synthèse HP/HC, vide sans option pointe (C5).
+    energie_pointe_kwh: float | None = None
     ventilation_hp_hc_complete: bool | None = None
 
     # Montants réseau (€) — flottants.

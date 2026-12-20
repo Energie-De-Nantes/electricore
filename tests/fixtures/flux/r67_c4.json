@@ -1,0 +1,210 @@
+[
+  {
+    "header": {
+      "siDemandeur": "239",
+      "typeDestinataire": "ACM",
+      "idDestinataire": "GRD-F139",
+      "codeFlux": "R67",
+      "idDemande": "00000818",
+      "modePublication": "P",
+      "idCanalContact": "Interne",
+      "format": "JSON",
+      "publicationCrp": "oui"
+    },
+    "mesures": [
+      {
+        "idPrm": "99000000000818",
+        "periode": {
+          "dateDebut": "2024-12-01 00:00:00",
+          "dateFin": "2025-09-01 00:00:00"
+        },
+        "contexte": [
+          {
+            "etapeMetier": "FACT",
+            "idMotifReleve": "CYCL",
+            "libelleMotifReleve": "Relevé Cyclique",
+            "grandeur": [
+              {
+                "grandeurMetier": "CONS",
+                "grandeurPhysique": "EA",
+                "unite": "Wh",
+                "calendrier": [
+                  {
+                    "codeGrille": "D",
+                    "libelleGrille": "Distributeur",
+                    "classeTemporelle": [
+                      {
+                        "idClasseTemporelle": "HPH",
+                        "libelleClasseTemporelle": "Heures Pleines Hiver",
+                        "quantite": [
+                          {
+                            "dateCreation": "2025-02-03 05:12:40",
+                            "dbtMesure": "2025-01-01",
+                            "finMesure": "2025-02-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 4213000
+                          },
+                          {
+                            "dateCreation": "2025-08-04 05:09:17",
+                            "dbtMesure": "2025-07-01",
+                            "finMesure": "2025-08-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 0
+                          }
+                        ]
+                      },
+                      {
+                        "idClasseTemporelle": "HCH",
+                        "libelleClasseTemporelle": "Heures Creuses Hiver",
+                        "quantite": [
+                          {
+                            "dateCreation": "2025-02-03 05:12:40",
+                            "dbtMesure": "2025-01-01",
+                            "finMesure": "2025-02-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 2587000
+                          },
+                          {
+                            "dateCreation": "2025-08-04 05:09:17",
+                            "dbtMesure": "2025-07-01",
+                            "finMesure": "2025-08-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 0
+                          }
+                        ]
+                      },
+                      {
+                        "idClasseTemporelle": "HPE",
+                        "libelleClasseTemporelle": "Heures Pleines Eté",
+                        "quantite": [
+                          {
+                            "dateCreation": "2025-02-03 05:12:40",
+                            "dbtMesure": "2025-01-01",
+                            "finMesure": "2025-02-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 0
+                          },
+                          {
+                            "dateCreation": "2025-08-04 05:09:17",
+                            "dbtMesure": "2025-07-01",
+                            "finMesure": "2025-08-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 3104000
+                          }
+                        ]
+                      },
+                      {
+                        "idClasseTemporelle": "HCE",
+                        "libelleClasseTemporelle": "Heures Creuses Eté",
+                        "quantite": [
+                          {
+                            "dateCreation": "2025-02-03 05:12:40",
+                            "dbtMesure": "2025-01-01",
+                            "finMesure": "2025-02-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 0
+                          },
+                          {
+                            "dateCreation": "2025-08-04 05:09:17",
+                            "dbtMesure": "2025-07-01",
+                            "finMesure": "2025-08-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 1896000
+                          }
+                        ]
+                      },
+                      {
+                        "idClasseTemporelle": "Pointe",
+                        "libelleClasseTemporelle": "Pointe",
+                        "quantite": [
+                          {
+                            "dateCreation": "2025-02-03 05:12:40",
+                            "dbtMesure": "2025-01-01",
+                            "finMesure": "2025-02-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 912000
+                          },
+                          {
+                            "dateCreation": "2025-08-04 05:09:17",
+                            "dbtMesure": "2025-07-01",
+                            "finMesure": "2025-08-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 0
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "codeGrille": "F",
+                    "libelleGrille": "Fournisseur",
+                    "codeCalendrier": "FC000010",
+                    "libelleCalendrier": "Base",
+                    "classeTemporelle": [
+                      {
+                        "idClasseTemporelle": "BASE",
+                        "libelleClasseTemporelle": "Base",
+                        "quantite": [
+                          {
+                            "dateCreation": "2025-02-03 05:12:40",
+                            "dbtMesure": "2025-01-01",
+                            "finMesure": "2025-02-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 7712000
+                          },
+                          {
+                            "dateCreation": "2025-08-04 05:09:17",
+                            "dbtMesure": "2025-07-01",
+                            "finMesure": "2025-08-01",
+                            "codeNature": "R",
+                            "libelleNature": "Réel",
+                            "codeStatut": "I",
+                            "libelleStatut": "Initial",
+                            "quantite": 5000000
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

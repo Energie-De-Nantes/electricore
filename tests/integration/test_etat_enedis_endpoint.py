@@ -68,7 +68,7 @@ DATES = {
 def brancher(monkeypatch):
     def _brancher(c15=None, facturation=None, dates=DATES):
         charge = (_c15() if c15 is None else c15, _facturation() if facturation is None else facturation, dates)
-        monkeypatch.setattr(etat_enedis_service, "_charger", lambda horizon: charge)
+        monkeypatch.setattr(etat_enedis_service, "_charger", lambda mois, horizon: charge)
 
     return _brancher
 
@@ -189,7 +189,7 @@ def test_base_incomplete_refusee(client, brancher, charge):
 
 @pytest.mark.parametrize("erreur", [FileNotFoundError("base"), duckdb.CatalogException("table")])
 def test_base_ou_table_absente_refusee(client, monkeypatch, erreur):
-    def _echoue(horizon):
+    def _echoue(mois, horizon):
         raise erreur
 
     monkeypatch.setattr(etat_enedis_service, "_charger", _echoue)

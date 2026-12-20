@@ -10,8 +10,13 @@ from electricore.core.models.cadrans import CADRANS, SOUS_CADRANS, col_energie, 
 
 
 class TestCadrans:
-    def test_sept_cadrans_canoniques(self):
-        assert CADRANS == ("base", "hp", "hc", "hph", "hch", "hpb", "hcb")
+    def test_huit_cadrans_canoniques(self):
+        """Pointe est le 8ᵉ cadran (ADR-0061, #819)."""
+        assert CADRANS == ("base", "hp", "hc", "hph", "hch", "hpb", "hcb", "pointe")
+
+    def test_pointe_hors_relation_de_synthese(self):
+        """Une énergie de pointe reste de la pointe : ni principal, ni sous-cadran."""
+        assert all("pointe" != p and "pointe" not in sous for p, sous in SOUS_CADRANS.items())
 
     def test_sous_cadrans_relation_de_synthese(self):
         """hp se synthétise depuis hph+hpb, hc depuis hch+hcb (haute/basse saison)."""
@@ -30,6 +35,10 @@ class TestConstructeursDeColonnes:
 
     def test_col_index(self):
         assert col_index("hch") == "index_hch_kwh"
+
+    def test_colonnes_pointe(self):
+        assert col_index("pointe") == "index_pointe_kwh"
+        assert col_energie("pointe") == "energie_pointe_kwh"
 
     def test_cadran_inconnu_rejete(self):
         """Détection de typo : un cadran hors liste canonique lève ValueError."""

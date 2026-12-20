@@ -224,6 +224,36 @@ SPECS = [
             "puissance_souscrite_hcb_kva": "BIGINT",
         },
     ),
+    # R17 (index et consommations C2-C4, #647) : grain = une classe temporelle d'un type
+    # de mesure d'un relevé ; index (xsd:decimal) et quantité (xsd:integer) appariés par
+    # classe — grille distributeur seule.
+    FluxSpec(
+        "flux_r17",
+        "r17_xsd.xml",
+        "raw_r17",
+        cas="flux_r17_xsd",
+        numeric_cols=frozenset({"index_precedent", "index_nouveau"}),
+        type_contract={
+            "date_sous_lot": DATE,
+            "date_debut": DATE,
+            "date_fin": DATE,
+            "type_programmation_compteur": "BIGINT",
+            "valeur_forfait": "BIGINT",
+            "index_precedent": DOUBLE,
+            "index_nouveau": DOUBLE,
+            "quantite": "BIGINT",
+        },
+    ),
+    # Même golden sous le nommage de la couche longue (ADR-0061, #820) : `flux_r17` est
+    # désormais la copie matérialisée de `int_r17__index_par_classe`.
+    FluxSpec(
+        "int_r17__index_par_classe",
+        "r17_xsd.xml",
+        "raw_r17",
+        cas="flux_r17_xsd",
+        numeric_cols=frozenset({"index_precedent", "index_nouveau"}),
+        type_contract={"date_debut": DATE, "date_fin": DATE, "index_nouveau": DOUBLE, "quantite": "BIGINT"},
+    ),
     # X12/X13 (affaires SGE) : id d'affaire + codes statut/objet/état portés en
     # *attributs* XML (premier flux à en exposer) ; origine dérivée du file_name.
     FluxSpec(
@@ -332,3 +362,35 @@ def test_flux_reproduit_le_golden(spec, tmp_path, monkeypatch):
         match = next((o for o in restantes if _correspond(attendu, o, spec)), None)
         assert match is not None, f"{spec.model}: aucune ligne obtenue ne matche {attendu}"
         restantes.remove(match)
+
+
+def test_runner_construit_flux_r17_depuis_raw_r17_seul(tmp_path, monkeypatch):
+    """`python -m electricore.ingestion r17` (#647) : le landing produit `raw_r17` seul,
+    la VRAIE sélection du runner (`construire_dbt`) matérialise alors `flux_r17` — sans
+    exiger les autres tables brutes (l'audit de séquences n'est pas sélectionné, ses
+    sources obligatoires manquent)."""
+    import dlt
+
+    from electricore.ingestion.raw_landing import lander_documents_bruts
+    from electricore.ingestion.runner import construire_dbt
+
+    db_path = tmp_path / "flux.duckdb"
+    pipeline = dlt.pipeline(
+        pipeline_name="test_raw_r17_seul",
+        destination=dlt.destinations.duckdb(str(db_path)),
+        dataset_name="flux_raw",
+    )
+    document = xml_vers_dict((FIXTURES / "r17_xsd.xml").read_bytes())
+    lander_documents_bruts(
+        pipeline,
+        "raw_r17",
+        [{"file_name": "r17_xsd.xml", "modification_date": "2026-01-01T00:00:00", "content": document}],
+    )
+    monkeypatch.setenv("DBT_DUCKDB_PATH", str(db_path))
+
+    assert construire_dbt(db_path), "le runner doit construire flux_r17 depuis raw_r17 seul"
+
+    con = duckdb.connect(str(db_path))
+    (n,) = con.execute("select count(*) from flux_enedis.flux_r17").fetchone()
+    con.close()
+    assert n == 8  # 2 PRM × 2 types de mesure × 2 classes temporelles

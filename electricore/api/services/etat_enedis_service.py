@@ -20,7 +20,7 @@ from electricore_client.models import CONTRAT_VERSION_ETAT_ENEDIS
 from fastapi import HTTPException
 
 from electricore.api.services import ingestion_service
-from electricore.core.builds.contexte_mensuel import contexte_du_mois
+from electricore.core.builds.contexte_mensuel import AucunePeriodeCalculee, contexte_du_mois
 from electricore.core.loaders import c15, dernieres_dates_releves
 from electricore.core.loaders.duckdb import ENTREES_C15, DuckDBLockError
 from electricore.core.pipelines.etat_enedis import etat_contrats, points_sans_contrat
@@ -46,11 +46,21 @@ def _refuser_si_ingestion_en_cours() -> None:
         raise DuckDBLockError("Job d'ingestion en cours")
 
 
-def _charger(horizon: dt.datetime) -> tuple[pl.DataFrame, pl.DataFrame, dict[str, dt.datetime]]:
-    """Événements C15, méta-périodes du parc, dernière date de relevé par source (seam IO)."""
+def _periodes_du_mois(mois: dt.date, horizon: dt.datetime) -> pl.DataFrame:
+    """Méta-périodes du mois ; base sans période → frame vide, la règle « contrats attendus » tranche."""
+    try:
+        return contexte_du_mois(mois.isoformat(), horizon=horizon).periodes_du_mois
+    except AucunePeriodeCalculee:
+        return pl.DataFrame(
+            schema={c: pl.Utf8 for c in ("ref_situation_contractuelle", "statut_communication", "qualite")}
+        )
+
+
+def _charger(mois: dt.date, horizon: dt.datetime) -> tuple[pl.DataFrame, pl.DataFrame, dict[str, dt.datetime]]:
+    """Événements C15, méta-périodes du mois, dernière date de relevé par source (seam IO)."""
     return (
         c15().collect(),
-        contexte_du_mois(horizon=horizon).facturation_mensuelle,
+        _periodes_du_mois(mois, horizon),
         dict(dernieres_dates_releves().collect().iter_rows()),
     )
 
@@ -72,7 +82,7 @@ def etat_enedis(rsc: list[str], aujourd_hui: dt.date | None = None) -> dict:
 
     _refuser_si_ingestion_en_cours()
     try:
-        evenements, facturation, dernieres_dates = _charger(horizon)
+        evenements, periodes, dernieres_dates = _charger(mois, horizon)
     except (FileNotFoundError, duckdb.CatalogException) as e:
         raise _base_incomplete("base ou table absente") from e
     _refuser_si_ingestion_en_cours()
@@ -82,7 +92,6 @@ def etat_enedis(rsc: list[str], aujourd_hui: dt.date | None = None) -> dict:
     if manquantes := _COLONNES_REQUISES - set(evenements.columns):
         raise _base_incomplete(f"colonnes absentes de flux_c15 ({', '.join(sorted(manquantes))})")
 
-    periodes = facturation.filter(pl.col("debut").dt.truncate("1mo").dt.date() == mois)
     # Seule une RSC dont on a reçu l'entrée a des périodes (grille FACTURATION de `spine_contrat`).
     entrees = evenements.filter(pl.col("evenement_declencheur").is_in(ENTREES_C15))
     attendues = presence_perimetre(evenements).filter(

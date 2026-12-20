@@ -2,7 +2,7 @@
 
 ## Statut
 
-Accepté (grill du 18/12/2026).
+Accepté (grill du 18/12/2026), amendé le 20/12/2026 — voir « Amendements ».
 
 ## Contexte
 
@@ -54,3 +54,17 @@ Les états `qualite` et `statut_communication` ne sont pas des signalements : il
 - Après un redémarrage de l'API, un job en échec d'avant n'est plus signalé (registre en mémoire).
 - Ajouter une vérification ne touche ni au contrat d'échange ni à l'ERP.
 - L'ERP doit écrire `signalements` même quand `source_hash` n'a pas bougé.
+
+## Amendements
+
+### 20/12/2026 — toutes les vérifications dans `core/sante/` (#833)
+
+Amende le §4. Les vérifications d'exploitation (`job_ingestion_en_echec`, `taux_perime`) vivent
+désormais dans `core/sante/`, comme pures, avec les vérifications de donnée, dans une liste unique.
+La raison donnée au §4, « elles lisent le registre des jobs », tombe dès que ce qu'une vérification
+lit lui est fourni : chacune déclare ce qu'elle lit et le type de sujet sur lequel elle porte, et
+`api/services/` lit ce qu'elle déclare, derrière un seul point de lecture, puis joue le catalogue. Le registre
+des jobs reste privé au service d'ingestion de l'API, qui rend ses exécutions en échec par une
+fonction publique. Amende aussi l'addendum « Sixième rôle » d'[ADR-0019](0019-roles-loaders-pipelines-builds-integrations.md).
+
+Le fond ne change pas : pas de gravité, pas de mémoire, hors `source_hash`.

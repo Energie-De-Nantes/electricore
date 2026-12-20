@@ -80,7 +80,7 @@ Les factures d'acheminement d'Enedis au fournisseur, et le flux ponctuel de repr
 - Contrôler et refacturer l'acheminement des sites C2-C4 ; base du futur TURPE C4 recalculé.
 - Volumes d'autoconsommation collective C4, auto-produit et allo-produit séparés.
 - Comptabilité : extraits du facturé Enedis.
-- Lien avec le relevé R17 par *Num_Sous_Lot* + *Date_Sous_Lot*, données partagées entre les deux flux (§ 3.2.1) ; R17 non ingéré.
+- Lien avec le relevé R17 par *Num_Sous_Lot* + *Date_Sous_Lot*, données partagées entre les deux flux (§ 3.2.1). `flux_r17` porte `num_sous_lot` et `date_sous_lot`, mais `flux_f12_detail` n'expose pas encore *Date_Sous_Lot*.
 
 **Pièges.**
 
