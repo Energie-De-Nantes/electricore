@@ -234,6 +234,7 @@ def _msg_flux_aveugles(aveugles: list[str]) -> str:
 MODELES_PAR_RAW = {
     "raw_c15": ["flux_c15"],
     "raw_c12": ["flux_c12"],
+    "raw_r17": ["flux_r17"],
     "raw_r15": ["flux_r15", "flux_r15_acc"],
     "raw_r151": ["flux_r151"],
     "raw_f12": ["flux_f12_detail"],
@@ -283,10 +284,20 @@ def construire_dbt(db_path: Path) -> bool:
     # (C15 + R151/R64) ; `+chronologie_releves` tire ses ancêtres (spine, releves, flux_*).
     if periodiques_ok:
         selection.append("+chronologie_releves")
+    # Les mesures par classe temporelle (mart, ADR-0061) réunissent les couches longues par
+    # flux : descendant des couches longues, pas d'un `flux_*` → ajouté dès que raw_r151
+    # est landé. SANS `+` : ses ancêtres présents (couches longues, seed) sont déjà tirés
+    # par les `+flux_*`, et un `+` bâtirait `stg_r64`/`stg_r15`/`stg_c15`/`stg_r67` sur une
+    # table brute absente (R64, R15, C15, R67 et R17 optionnels, unionés par le mart
+    # seulement s'ils existent, #815/#816/#817/#818/#820).
+    if "raw_r151" in presentes:
+        selection.append("mesures_par_classe")
     # L'audit de séquences (mart, #645/PRD #644) union TOUTES les tables brutes portant
     # un numéro de séquence nommé (R64/R67 ponctuels exclus, hors champ des règles) : même
     # motif que les marts périodiques — on ne le construit que si toutes ses sources sont
     # matérialisables, sinon dbt échoue sur une source absente (smoke/dev partiel).
+    # `raw_r17` n'en fait PAS partie : table optionnelle (pas de PRM C2-C4 → jamais de
+    # R17), unionée par le mart seulement si elle existe (#647).
     audit_sequences_ok = {
         "raw_c15",
         "raw_r15",

@@ -24,11 +24,12 @@ ICI = Path(__file__).parent
 RACINE = ICI.parents[2]
 PROJET_DBT = RACINE / "electricore" / "ingestion" / "dbt"
 
-# (fixture, table brute, modèle dbt, cas) — une entrée par fichier golden.
+# (fixture, table brute, modèle dbt, cas) — une entrée par fichier golden. `fixture`
+# peut être un tuple : livraisons successives (J, J+1…), publiées à un jour d'écart.
 # `cas` nomme le golden ; None → nom du modèle. Plusieurs fixtures peuvent viser le
 # même modèle via des `cas` distincts (échantillon réel anonymisé vs edge-case forgé
 # vs fixture XSD maximale).
-CAS_GOLDEN: list[tuple[str, str, str, str | None]] = [
+CAS_GOLDEN: list[tuple[str | tuple[str, ...], str, str, str | None]] = [
     ("c15_avec_releves.xml", "raw_c15", "flux_c15", None),
     ("f12.xml", "raw_f12", "flux_f12_detail", None),
     ("f15.xml", "raw_f15", "flux_f15_detail", None),
@@ -47,6 +48,8 @@ CAS_GOLDEN: list[tuple[str, str, str, str | None]] = [
     ("f15_xsd.xml", "raw_f15", "flux_f15_detail", "flux_f15_detail_xsd"),
     # R64 : document JSON natif, même landing.
     ("r64.json", "raw_r64", "flux_r64", None),
+    # Edge-case forgé (schéma R64 v1.2.1) : C1-C4, relève mensuelle FMR/RM, iv=null (#760).
+    ("r64_c1c4.json", "raw_r64", "flux_r64", "flux_r64_c1c4"),
     # R67 (mesures facturantes, ADR-0047) : fixture = LISTE de documents JSON (un par PDL),
     # landés en plusieurs lignes (un document par fichier) — cf. lignes_via_dbt.
     ("r67.json", "raw_r67", "flux_r67", None),
@@ -55,6 +58,10 @@ CAS_GOLDEN: list[tuple[str, str, str, str | None]] = [
     ("c12_xsd.xml", "raw_c12", "flux_c12", "flux_c12_xsd"),
     # Edge-case C12 forgé (#758) : blocs et situations multiples, natures cumulées, Pointe.
     ("c12_evenements.xml", "raw_c12", "flux_c12", "flux_c12_evenements"),
+    # Doublon C12 entre deux livraisons consécutives (#758) : 1re publication fait foi.
+    (("c12_doublon_j1.xml", "c12_doublon_j2.xml"), "raw_c12", "flux_c12", "flux_c12_doublon"),
+    # R17 (index et consommations C2-C4, #647) : fixture générée du XSD 0132 v1.9.1.
+    ("r17_xsd.xml", "raw_r17", "flux_r17", "flux_r17_xsd"),
     # X12/X13 (affaires SGE) : même source raw_affaires, origine dérivée du file_name.
     ("affaires_X12.xml", "raw_affaires", "flux_affaires", None),
     ("affaires_X13.xml", "raw_affaires", "flux_affaires", "flux_affaires_x13"),
@@ -67,7 +74,7 @@ def _serialisable(valeur):
     return valeur
 
 
-def lignes_via_dbt(fixture: Path, source: str, model: str) -> list[dict]:
+def lignes_via_dbt(fixture: Path | tuple[Path, ...], source: str, model: str) -> list[dict]:
     """Matérialise une fixture par le chemin de production et rend les lignes du modèle.
 
     Mêmes étapes que la prod (landing JSON → dbt build) ; les colonnes nulles sont
@@ -80,19 +87,32 @@ def lignes_via_dbt(fixture: Path, source: str, model: str) -> list[dict]:
     from electricore.ingestion.parsing.xml import xml_vers_dict
     from electricore.ingestion.raw_landing import lander_documents_bruts
 
-    contenu = fixture.read_bytes()
-    document = json.loads(contenu) if fixture.suffix == ".json" else xml_vers_dict(contenu)
-
-    # Fixture-LISTE (R67, ADR-0047 : un document JSON par PDL) → une ligne brute par
-    # document, comme dlt en production (le grain prod est « un fichier = un PDL »). Les
-    # fixtures mono-document (tous les autres flux) restent une seule ligne.
-    if isinstance(document, list):
+    # Livraisons successives (tuple de fichiers XML) : une ligne brute par fichier,
+    # publiées à un jour d'écart dans l'ordre (comme le harnais test_dbt_flux_golden).
+    if isinstance(fixture, tuple):
         documents = [
-            {"file_name": f"{fixture.stem}_{i}.json", "modification_date": "2026-01-01T00:00:00", "content": doc}
-            for i, doc in enumerate(document)
+            {
+                "file_name": f.name,
+                "modification_date": f"2026-01-{i + 1:02d}T00:00:00",
+                "content": xml_vers_dict(f.read_bytes()),
+            }
+            for i, f in enumerate(fixture)
         ]
+        fixture = fixture[0]
     else:
-        documents = [{"file_name": fixture.name, "modification_date": "2026-01-01T00:00:00", "content": document}]
+        contenu = fixture.read_bytes()
+        document = json.loads(contenu) if fixture.suffix == ".json" else xml_vers_dict(contenu)
+
+        # Fixture-LISTE (R67, ADR-0047 : un document JSON par PDL) → une ligne brute par
+        # document, comme dlt en production (le grain prod est « un fichier = un PDL »). Les
+        # fixtures mono-document (tous les autres flux) restent une seule ligne.
+        if isinstance(document, list):
+            documents = [
+                {"file_name": f"{fixture.stem}_{i}.json", "modification_date": "2026-01-01T00:00:00", "content": doc}
+                for i, doc in enumerate(document)
+            ]
+        else:
+            documents = [{"file_name": fixture.name, "modification_date": "2026-01-01T00:00:00", "content": document}]
 
     dossier = tempfile.mkdtemp(prefix="golden_dbt_")
     db_path = os.path.join(dossier, "flux.duckdb")
@@ -138,7 +158,8 @@ def main() -> None:
     dossier_golden = ICI / "golden"
     dossier_golden.mkdir(exist_ok=True)
     for fixture, source, model, cas in CAS_GOLDEN:
-        records = lignes_via_dbt(ICI / fixture, source, model)
+        chemin = tuple(ICI / f for f in fixture) if isinstance(fixture, tuple) else ICI / fixture
+        records = lignes_via_dbt(chemin, source, model)
         cible = dossier_golden / f"{cas or model}.json"
         cible.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n")
         print(f"{cible.name}: {len(records)} record(s) depuis {fixture}")

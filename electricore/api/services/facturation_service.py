@@ -17,7 +17,7 @@ import polars as pl
 from fastapi import HTTPException
 
 from electricore.core.builds.contexte_mensuel import (
-    _MAPPING_CATEGORIE_COLONNE,
+    MAPPING_CATEGORIE_COLONNE,
     ContexteMensuel,
     contexte_du_mois,
     documents,
@@ -40,7 +40,7 @@ def _contexte_et_lignes(odoo: OdooReader, mois: str | None) -> tuple[ContexteMen
     Le sous-ensemble facturable est dérivé du mapping cadran→colonne Enedis (SSOT).
     """
     contexte = contexte_du_mois(mois)
-    categories_facturables = list(_MAPPING_CATEGORIE_COLONNE)
+    categories_facturables = list(MAPPING_CATEGORIE_COLONNE)
     lignes_df = (
         lignes_factures_du_mois(odoo, contexte.mois)
         .filter(pl.col("categorie_produit").is_in(categories_facturables))

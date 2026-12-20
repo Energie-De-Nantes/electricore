@@ -82,5 +82,14 @@ GUI.0129 §2.2.5), plusieurs *Situation_Contractuelle* par bloc et plusieurs
 - **Pointe** : pivotée en `puissance_souscrite_pointe_kva` ; l'annexe 5.2 du guide
   (v1.12.4) l'attribue au BTSUPLU4 (C4) comme aux tarifs HTA. Restent non pivotées :
   HPDemiSaison, HCDemiSaison, JA, PM.
+- **Dédoublonnage** : un bloc peut être republié à l'identique d'une livraison à
+  l'autre. Clé = PRM + JSON brut du bloc + JSON brut de la situation ; la première
+  publication fait foi. Conservatrice : un écart dans un champ non extrait (adresse,
+  CAD…) garde les deux lignes. Le bloc entre dans la clé : une modification
+  postérieure (nouvelle *Date_Evenement*) qui répète la situation est gardée.
+- **Type de bloc** : les 4 booléens `type_contractuel`, `type_comptage`, `type_reseau`,
+  `type_administratif` sont exposés ; seuls à distinguer une modification
+  administrative (champs non extraits) d'une modification contractuelle.
 
-Fixture forgée schéma-valide `c12_evenements.xml` et golden `flux_c12_evenements.json`.
+Fixtures forgées schéma-valides `c12_evenements.xml`, `c12_doublon_j1.xml` et
+`c12_doublon_j2.xml` ; goldens `flux_c12_evenements.json` et `flux_c12_doublon.json`.

@@ -21,8 +21,8 @@ Six règles enforced par analyse statique (`ast`) :
    dans aucun sens (ADR-0023, #178). Les périodisations sont indépendantes ;
    les formules partagées vivent dans `core/pipelines/periodes.py`.
 
-6. `core/sante/**` (ADR-0060, #786) : lit par `core.loaders` — n'importe ni `duckdb`,
-   ni `core.writers`, ni ERP, ni `api`. Aucun autre rôle du cœur n'importe `core.sante`.
+6. `core/sante/**` (ADR-0060, #786, amendé #833) : ne lit rien — n'importe ni `core.loaders`,
+   ni `duckdb`, ni `core.writers`, ni ERP, ni `api`. Aucun autre rôle du cœur n'importe `core.sante`.
 
 Pour chaque violation : fichier, ligne, import/annotation fautif + message ADR.
 
@@ -270,17 +270,23 @@ def test_integrations_core_imports_whitelist() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Règle 6 : core/sante/** lit par les loaders, n'écrit rien, n'est importé par aucun rôle
+# Règle 6 : core/sante/** ne lit ni n'écrit rien, n'est importé par aucun rôle
 # ---------------------------------------------------------------------------
 
 SANTE_ROOT = ELECTRICORE / "core" / "sante"
-SANTE_FORBIDDEN = ("duckdb", "electricore.core.writers", "electricore.integrations", "electricore.api")
+SANTE_FORBIDDEN = (
+    "duckdb",
+    "electricore.core.loaders",
+    "electricore.core.writers",
+    "electricore.integrations",
+    "electricore.api",
+)
 SANTE_MODULE = "electricore.core.sante"
 
 
-def test_sante_lit_par_les_loaders_et_reste_une_feuille() -> None:
-    """Règle 6 ADR-0019/ADR-0060 (#786) : `core/sante/` ne lit pas DuckDB en direct,
-    n'écrit rien, n'importe aucun ERP ; aucun autre rôle du cœur ne l'importe."""
+def test_sante_ne_lit_rien_et_reste_une_feuille() -> None:
+    """Règle 6 ADR-0019/ADR-0060 (#786) : `core/sante/` ne lit rien (ni loaders ni
+    DuckDB : ce qu'elle lit lui est fourni), n'écrit rien, n'importe aucun ERP ; aucun autre rôle du cœur ne l'importe."""
     fichiers_sante = _py_files(SANTE_ROOT)
     assert fichiers_sante, "core/sante/ introuvable"
 

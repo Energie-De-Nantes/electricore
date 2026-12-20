@@ -39,6 +39,7 @@ def _pipeline_courtcircuite(monkeypatch):
         "r64",
         "r67",
         "c12",
+        "r17",
         "affaires",
         "r151 c15",
         "r151 r67",

@@ -93,7 +93,10 @@ def profil_cadran_depuis_r67(r67: pl.LazyFrame) -> LazyFrame[EnergieParPeriodeR6
     `effondrer_profil` la consomme sans connaître sa provenance.
     """
     colonnes = ["pdl", "debut", "fin", "code_nature", *_COLS_ENERGIE]
-    return r67.select(colonnes)  # type: ignore[return-value]
+    # Un cadran absent (ex. `energie_pointe_kwh` d'une base bâtie avant l'ADR-0061) est vide.
+    presentes = r67.collect_schema().names()
+    manquantes = [c for c in _COLS_ENERGIE if c not in presentes]
+    return r67.with_columns(pl.lit(None, dtype=pl.Int64).alias(c) for c in manquantes).select(colonnes)  # type: ignore[return-value]
 
 
 # =============================================================================
@@ -112,9 +115,14 @@ def _total_periode_expr() -> pl.Expr:
     le mart R67 laisse `base` à null parce que la grille a éclaté l'énergie en cadrans
     (grille D 4-cadrans). On reconstruit donc le total par coalesce : base nominale ≻ hp+hc
     ≻ Σ4. L'invariant `base = hp+hc = Σ4` est ainsi respecté période à période.
+
+    Pointe (ADR-0061, #819) : hors synthèse hp ← hph + hpb, mais dans le total consommé. Elle
+    s'ajoute donc aux replis hp+hc et Σ4 (C4 avec pointe) ; une `base` nominale la contient
+    déjà. Sur un C4 avec pointe, l'invariant devient `base = hp+hc+pointe = Σ4+pointe`.
     """
-    somme_hp_hc = pl.col(col_energie("hp")) + pl.col(col_energie("hc"))
-    somme_4 = pl.sum_horizontal([pl.col(col_energie(c)) for c in _CADRANS_4])
+    pointe = pl.col(col_energie("pointe")).fill_null(0)
+    somme_hp_hc = pl.col(col_energie("hp")) + pl.col(col_energie("hc")) + pointe
+    somme_4 = pl.sum_horizontal([pl.col(col_energie(c)) for c in _CADRANS_4]) + pointe
     return pl.coalesce(
         pl.col(col_energie("base")),
         # hp+hc seulement si les DEUX sont présents (sinon coalesce passe au suivant).
@@ -191,7 +199,7 @@ def effondrer_profil(profil: pl.LazyFrame, as_of: dt.date) -> pl.LazyFrame:
     # `base` = somme des TOTAUX par période (reconstruits par repli, décision 5) → toujours
     # le total, même quand le mart laisse base null sur une grille 4-cadrans. Cadrans fins :
     # sommés (négatifs préservés) seulement si TOUTE la fenêtre les porte ; sinon null (base
-    # porte le total). L'invariant `base = hp+hc = Σ4` tient sur une fenêtre cohérente.
+    # porte le total). L'invariant `base = hp+hc(+pointe) = Σ4(+pointe)` tient sur une fenêtre cohérente.
     sommes = [pl.col("_total_periode").sum().cast(pl.Float64).alias(col_energie("base"))]
     sommes += [
         pl.when(pl.col(col_energie(c)).is_not_null().all())
@@ -234,7 +242,7 @@ def effondrer_profil(profil: pl.LazyFrame, as_of: dt.date) -> pl.LazyFrame:
     #   (hp = hph+hpb, hc = hch+hcb, SOUS_CADRANS) — R67 grille D ne roule pas hp/hc.
     # - `hp_hc` : hp/hc sommés, mais les 4 sous-cadrans incohérents → null.
     # - `base` : tous les cadrans fins → null (base porte le total).
-    # L'invariant `base = hp+hc = Σ4` tient alors sur une fenêtre cohérente.
+    # L'invariant `base = hp+hc(+pointe) = Σ4(+pointe)` tient alors sur une fenêtre cohérente.
     est_4 = pl.col("profondeur_cadran") == "4_cadrans"
     est_hp_hc = pl.col("profondeur_cadran") == "hp_hc"
     # hp/hc dérivés de leurs sous-cadrans via la relation canonique SOUS_CADRANS (source

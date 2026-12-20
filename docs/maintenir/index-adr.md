@@ -39,6 +39,7 @@ deux thèmes quand la décision touche vraiment aux deux.
 - [ADR-0047 — Flux R67](../adr/0047-flux-r67-energie-par-periode-distributeur-hors-releves.md) — énergie par période livrée par le distributeur, asset parallèle hors union `releves`.
 - [ADR-0051 — Flux C12](../adr/0051-flux-c12-spine-c4.md) — ingestion du flux C12 (PRM > 36 kVA) + spine contractuelle C4.
 - [ADR-0053 — Parité des sites de déclaration d'un flux connu](../adr/0053-parite-sites-declaration-flux-connu.md) — vérifie que les quatre sites où se déclare un flux restent en phase.
+- [ADR-0061 — Mesures par classe temporelle en long à l'entrée](../adr/0061-mesures-par-classe-temporelle-en-long.md) — toutes les classes Enedis gardées en long ; le large pivote sur 8 cadrans (pointe incluse) via une correspondance versionnée ; une classe sans cadran est signalée.
 
 ## Données & conventions
 

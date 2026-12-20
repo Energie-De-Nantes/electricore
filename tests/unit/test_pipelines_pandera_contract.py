@@ -312,6 +312,7 @@ def test_releve_index_accepte_la_forme_du_mart_sans_unite_precision():
             "index_hpb_kwh": [None],
             "index_hch_kwh": [None],
             "index_hcb_kwh": [None],
+            "index_pointe_kwh": [None],
             "type_releve": [None],
             "contexte_releve": [None],
             "etape_metier": [None],
@@ -335,11 +336,52 @@ def test_releve_index_accepte_la_forme_du_mart_sans_unite_precision():
             "index_hpb_kwh": pl.Int64,
             "index_hch_kwh": pl.Int64,
             "index_hcb_kwh": pl.Int64,
+            "index_pointe_kwh": pl.Int64,
         },
     )
     # Ne doit PAS lever : le contrat n'exige plus unite/precision (DI000001 ⟹ base présent,
     # verifier_presence_mesures satisfait).
     RelevéIndex.validate(frame, lazy=True)
+
+
+def _releve_r15(**index):
+    """Un relevé R15 en DI000002 (HP/HC), aux index donnés (les autres null)."""
+    from electricore.core.models.cadrans import CADRANS, col_index
+
+    colonnes = {
+        "source": ["flux_R15"],
+        "pdl": ["PDL00001"],
+        "date_releve": [datetime(2025, 4, 3, tzinfo=PARIS)],
+        "ordre_index": [False],
+        "id_calendrier_distributeur": ["DI000002"],
+        **{c: [None] for c in ("ref_situation_contractuelle", "formule_tarifaire_acheminement")},
+        **{c: [None] for c in ("niveau_ouverture_services", "evenement_declencheur", "id_calendrier_fournisseur")},
+        **{c: [None] for c in ("id_affaire", "type_releve", "contexte_releve", "etape_metier")},
+        **{c: [None] for c in ("grandeur_physique", "grandeur_metier")},
+    }
+    schema = {c: pl.Utf8 for c, v in colonnes.items() if v == [None]}
+    for cadran in CADRANS:
+        colonnes[col_index(cadran)] = [index.get(cadran)]
+        schema[col_index(cadran)] = pl.Int64
+    schema["date_releve"] = pl.Datetime(time_unit="us", time_zone="Europe/Paris")
+    return pl.DataFrame(colonnes, schema_overrides=schema)
+
+
+def test_releve_index_tolere_un_releve_sans_aucun_index():
+    """#753 : une rectification R15 au forfait (consommation seule, guide GUI.0292 §3.2)
+    porte son calendrier distributeur mais AUCUN index — rien à exiger par cadran."""
+    from electricore.core.models.releve_index import RelevéIndex
+
+    RelevéIndex.validate(_releve_r15())
+
+
+def test_releve_index_rejette_toujours_un_jeu_d_index_incomplet():
+    """Le contrôle par calendrier reste actif dès qu'un index est porté : DI000002 avec
+    HP sans HC est un relevé incomplet."""
+    from electricore.core.models.releve_index import RelevéIndex
+
+    with pytest.raises(pandera.errors.SchemaError):
+        RelevéIndex.validate(_releve_r15(hp=1200))
 
 
 # =============================================================================

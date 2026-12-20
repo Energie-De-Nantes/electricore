@@ -1,0 +1,12 @@
+classe_temporelle,cadran,source
+BASE,base,code identique au cadran (guides R151 et C15)
+HP,hp,code identique au cadran (guides R151 et C15)
+HC,hc,code identique au cadran (guides R151 et C15)
+HPH,hph,code identique au cadran (guides R151 et C15)
+HCH,hch,code identique au cadran (guides R151 et C15)
+HPB,hpb,code identique au cadran (guides R151 et C15)
+HCB,hcb,code identique au cadran (guides R151 et C15)
+HPE,hpb,"heures pleines été, saison basse (guide C12 §5.2, guide R17 §7.3 ; ADR-0061)"
+HCE,hcb,"heures creuses été, saison basse (guide C12 §5.2, guide R17 §7.3 ; ADR-0061)"
+P,pointe,"pointe, classe des options C4 et HTA avec pointe (guide C12 §5.2 ; R64 C1-C4 ; ADR-0061)"
+POINTE,pointe,"pointe, libellé de la grille distributeur C4 du R67 (guide C12 §5.2 ; ADR-0061)"

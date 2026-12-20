@@ -107,6 +107,7 @@ moteur `electricore` ni DuckDB.
 | `electricore/ingestion/dbt/dbt_project.yml` | matérialisations (staging=view, flux=table) | jamais ou presque |
 | `electricore/ingestion/dbt/models/sources.yml` | déclaration des tables brutes `raw_*` | nouveau flux |
 | `electricore/ingestion/dbt/models/flux/schema.yml` | data tests `not_null` (joués à chaque build) | durcir le filet, nouveau flux |
+| `electricore/ingestion/dbt/seeds/correspondance_classe_cadran.csv` | correspondance classe temporelle Enedis → cadran, une ligne sourcée par classe (ADR-0061) | nouvelle classe signalée par le test warn `assert_mesures_par_classe_sans_cadran_distributeur` |
 | `electricore/config/turpe_rules.csv` | règles tarifaires TURPE (fixe + variable) | publication CRE |
 | `electricore/config/accise_rules.csv` | barème accise (TICFE) | loi de finances |
 | `electricore/config/cta_rules.csv` | taux CTA | évolution réglementaire |
