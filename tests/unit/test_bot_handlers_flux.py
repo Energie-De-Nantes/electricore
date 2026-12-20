@@ -182,3 +182,11 @@ def test_raccourci_inconnu_affiche_l_usage(client):
     ((texte, _),) = update.effective_message.replies
     assert "stats" in texte and "export" in texte, "le message rappelle l'usage"
     assert client.exports == []
+
+
+def test_libelles_r64_r15_disent_ce_que_portent_les_flux():
+    """#764 : R64 = index quotidiens (pas une courbe de charge), R15 = index à chaque
+    relevé (pas quotidiens)."""
+    assert "courbe" not in handlers_flux.DESCRIPTIONS["r64"].lower()
+    assert "index quotidiens" in handlers_flux.DESCRIPTIONS["r64"].lower()
+    assert "quotidien" not in handlers_flux.DESCRIPTIONS["r15"].lower()

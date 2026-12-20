@@ -93,7 +93,7 @@ def get_flux_arrow(
     """Exporte les données d'un flux Enedis en flux Arrow IPC (max 10 000 000 lignes).
 
     Consommable côté client avec `pl.read_ipc_stream(BytesIO(content))` — typage et
-    timezones préservés, pas de perte de précision contrairement à XLSX. Cf. `ElectricoreClient.flux`.
+    timezones préservés, pas de perte de précision contrairement à XLSX. Cf. `ElectricoreArrowClient.flux`.
     """
     from electricore.api.serializers import arrow_stream
 
@@ -145,16 +145,16 @@ async def get_flux(
     **Authentification requise** - Utilisez votre clé API.
 
     ⚠️ **Dépréciable** : ces endpoints `/flux/*` servent les flux **bruts, fidèles à la
-    source** — candidats à dépréciation (ADR-0003 amendé, #294). En particulier
-    `/flux/r151` sert la `date_releve` **nue** (convention Enedis « fin de journée »,
-    **sans** le +1 jour d'harmonisation) : l'appelant doit connaître cette convention.
-    Pour des relevés harmonisés et arbitrés (chaîne énergie), passer par le modèle
+    source** — candidats à dépréciation (ADR-0003 amendé, #294). Les dates y sont déjà
+    converties au boundary `flux_*` (ADR-0042) : `/flux/r151` sert une `date_releve`
+    **avec** le +1 jour (fin de J Enedis = instant minuit Paris de J+1), comme le mart.
+    Pour des relevés arbitrés entre sources (chaîne énergie), passer par le modèle
     canonique `releves` (ADR-0029), pas par ces endpoints bruts.
 
     Exemples:
-    - /flux/r151 : Relevés quotidiens (date brute, fin de journée)
+    - /flux/r151 : Index quotidiens (date +1 jour, début de journée — ADR-0042)
     - /flux/c15 : Changements contractuels
-    - /flux/r64 : Relevés demandés sur SGE
+    - /flux/r64 : Index quotidiens demandés sur SGE
     - /flux/f15_detail : Facturation Enedis détaillée
     """
     df = _load_flux_df(table_name, prm, limit + offset)

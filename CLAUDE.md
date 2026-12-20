@@ -98,11 +98,14 @@ Production deployment: VPS + Docker Compose stack ([deploy/docker/](deploy/docke
 | Flux    | Description               | Tables                     |
 |---------|---------------------------|----------------------------|
 | **C15** | Contract changes          | `flux_c15`                 |
-| **F12** | Distributor invoicing     | `flux_f12`                 |
+| **C12** | C2-C4 contracts (>36 kVA) | `flux_c12`                 |
+| **F12** | Distributor invoicing     | `flux_f12_detail`          |
 | **F15** | Detailed invoices         | `flux_f15_detail`          |
-| **R15** | Meter readings + events   | `flux_r15`, `flux_r15_acc` |
-| **R151**| Periodic readings         | `flux_r151`                |
-| **R64** | JSON timeseries readings  | `flux_r64`                 |
+| **R15** | Index at each reading + events | `flux_r15`, `flux_r15_acc` |
+| **R151**| Daily index (smart meters)| `flux_r151`                |
+| **R64** | Daily index on demand (SGE, JSON) | `flux_r64`         |
+| **R67** | Billing measures (energy per period) | `flux_r67`      |
+| **AFFAIRES** | SGE cases (operational follow-up) | `flux_affaires` |
 
 ### Data Flow
 
@@ -122,7 +125,7 @@ SFTP Enedis → Ingestion (dlt + dbt) → DuckDB → Query Builders → Core Pip
 - **Chainable operators**: Method chaining for readable data flows
 
 ### Query Builders (Immutable, Fluent API)
-- **DuckDBQuery**: `c15()`, `r151()`, `r15()`, `f15()`, `r64()`, `releves()`, `releves_harmonises()`
+- **DuckDBQuery**: `c15()`, `c12()`, `r151()`, `r15()`, `r15_acc()`, `f12_detail()`, `f15_detail()`, `r64()`, `r67()`, `affaires()`, `flux(nom)` ; modèles dbt : `releves()`, `spine_contrat()`, `chronologie_releves()`
 - **OdooQuery**: `.query()`, `.follow()`, `.enrich()` with auto-detection
 
 ### Ingestion Modularity
@@ -175,6 +178,7 @@ All energy meter data columns follow the **`grandeur_cadran_unité`** format for
 # Loaders (read operations) — core/ ERP-agnostique (ADR-0016)
 from electricore.core.loaders import (
     c15, r151, r15, releves,           # DuckDB query builders
+    spine_contrat, chronologie_releves,  # marts dbt lus par contexte_du_mois
 )
 
 # Adaptateur Odoo — vit dans integrations/, pas dans core/
@@ -265,16 +269,17 @@ porté par [issue #221](https://github.com/Energie-De-Nantes/electricore/issues/
 
 ```python
 from electricore.core.pipelines.historique import pipeline_historique
-from electricore.core.loaders import c15
+from electricore.core.loaders import spine_contrat
 
-# Load from DuckDB with query builder
-historique_lf = c15().filter({"Date_Evenement": ">= '2024-01-01'"}).lazy()
+# Spine de la Chronologie du contrat (mart dbt, ADR-0041) — et non plus le C15 brut
+spine_lf = spine_contrat().filter({"pdl": ["PDL123"]}).lazy()
 
 # Run pipeline
-historique_enrichi = pipeline_historique(historique_lf).collect()
-# → événements C15 enrichis : impacte_abonnement, impacte_energie, resume_modification…
+historique_enrichi = pipeline_historique(spine_lf).collect()
+# → historique enrichi : ruptures d'abonnement détectées, horizon filtré
 
-# Contexte mensuel complet (historique → abonnements + énergie → facturation)
+# Contexte mensuel complet : lit spine_contrat + chronologie_releves (ADR-0041)
+# (historique → abonnements + énergie → facturation)
 from electricore.core.builds.contexte_mensuel import contexte_du_mois
 ctx = contexte_du_mois("2026-05-01")  # None → dernier mois disponible
 ctx.facturation_mensuelle             # DataFrame agrégé du mois
@@ -291,7 +296,7 @@ historique = c15().filter({"pdl": ["PDL123"]}).limit(100).collect()
 # Periodic readings (R151)
 releves_lf = r151().filter({"date_releve": ">= '2024-01-01'"}).lazy()
 
-# Unified readings (R151 + R15)
+# Modèle de relevés canonique (mart dbt : C15 + R64 + R151 arbitrés, ADR-0029)
 tous_releves = releves().collect()
 ```
 
