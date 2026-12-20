@@ -395,7 +395,7 @@ Producteur de livrable. `core/builds/`. Compose pipelines + loaders pour produir
 _Éviter_ : orchestration (mot réservé pour le jour où un vrai scheduler est ajouté).
 
 **Santé** (`core/sante/`) :
-Le type `Signalement`, les *vérifications* de donnée (fonctions pures) et leur liste (section *Santé*, [ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)). Toute lecture passe par `core/loaders/` ; n'écrit rien. Aucun autre rôle du cœur ne l'importe.
+Le type `Signalement`, **toutes** les *vérifications* (fonctions pures, donnée comme exploitation) et leur liste unique (section *Santé*, [ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)). Chaque vérification dit ce qu'elle lit et sur quel type de sujet elle porte ; ce qu'elle lit lui est fourni par qui la joue. Ne lit ni n'écrit rien elle-même. Aucun autre rôle du cœur ne l'importe.
 
 **Writer** :
 Sink interne (DuckDB, fichiers). `core/writers/`. Symétrique de loader côté écriture. Aucune logique métier.

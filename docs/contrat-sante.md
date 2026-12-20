@@ -80,9 +80,13 @@ L'identité d'un signalement est le couple (`code`, `sujet`).
 
 ## Sujets hors mois : `mois: null`
 
-`exploitation`, `referentiel` et `flux` ne dépendent pas du mois. Avec `?sujet=` sur l'un
-d'eux, le mois n'est pas calculé : la réponse porte `mois: null`, et elle vient même sur une
-base qui n'a encore aucune période. Sans filtre, ils sont rendus quel que soit `mois`.
+Le mois n'est calculé que si l'une des vérifications choisies par les filtres en a besoin.
+`exploitation`, `referentiel` et `flux` ne dépendent pas du mois : avec `?sujet=` sur l'un
+d'eux, ou un `?code=` d'une vérification qui ne le lit pas (`job_ingestion_en_echec`,
+`taux_perime`, `sequence_manquante`…), la réponse porte `mois: null`, et elle vient même sur
+une base qui n'a encore aucune période. Il en va de même pour un filtre qui ne choisit aucune
+vérification (par exemple `?sujet=point` aujourd'hui) : liste vide, `mois: null`. Sans filtre,
+les sujets hors mois sont rendus quel que soit `mois`.
 
 ## Refus
 
@@ -91,7 +95,7 @@ Jamais de « rien à signaler » sur un mois qui n'a pas été calculé.
 | Cas | Réponse | Client |
 |---|---|---|
 | Ingestion en cours (base verrouillée) | `503`, `X-Error-Kind: ingestion-lock` | `IngestionEnCours` (réessayer) |
-| Aucune période calculée pour le mois (base vide, mois courant, futur ou antérieur aux données) | `503`, `X-Error-Kind: precondition` | `PreconditionNonRemplie` |
+| Aucune période calculée pour le mois (base vide, mois courant, futur ou antérieur aux données), quand les filtres demandent le mois | `503`, `X-Error-Kind: precondition` | `PreconditionNonRemplie` |
 | `sujet` hors liste, `mois` mal formé | `422` | — |
 
 ## Évolution

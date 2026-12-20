@@ -8,6 +8,7 @@ la fonction de service `meta_periodes` référencée dans le router — on court
 DuckDB, le chemin transport + sérialisation reste réel.
 """
 
+import dataclasses
 import json
 import re
 from datetime import datetime
@@ -233,6 +234,7 @@ def brancher_contexte(monkeypatch):
     n'a pas de relevé apparié."""
     from electricore.api.services import meta_periodes_service, sante_service
     from electricore.core.builds.contexte_mensuel import ContexteMensuel
+    from electricore.core.sante import Lectures
 
     app.dependency_overrides[get_current_api_key] = lambda: "test-key"
 
@@ -292,15 +294,28 @@ def brancher_contexte(monkeypatch):
                 "formule_tarifaire_fournisseur": ["base"] * 2,
             }
         )
-        monkeypatch.setattr(meta_periodes_service, "contexte_du_mois", lambda mois=None: contexte)
+        monkeypatch.setattr(
+            meta_periodes_service,
+            "contexte_du_mois",
+            lambda mois=None: dataclasses.replace(contexte, mois=mois or contexte.mois),
+        )
         monkeypatch.setattr(meta_periodes_service, "_charger_c15", lambda: c15)
         derniers = {"RSC-1": NOVEMBRE}
-        monkeypatch.setattr(sante_service, "_charger", lambda mois: (contexte, dates, derniers))
-        monkeypatch.setattr(sante_service, "_lectures", lambda: (dates, derniers))
+        lectures = Lectures(
+            contexte=contexte,
+            dernieres_dates=dates,
+            derniers_releves=derniers,
+            audit_sequences=pl.DataFrame(schema=["flux", "cle_sequence", "type_anomalie", "seq_ou_plage"]),
+            mesures_sans_cadran=pl.DataFrame(
+                schema=dict.fromkeys(("flux", "pdl", "cote", "id_calendrier", "classe_temporelle", "cadran"), pl.Utf8)
+                | {"valeur": pl.Int64}
+            ),
+            executions_en_echec=[],
+            jour=datetime(2026, 12, 20).date(),
+            derniers_starts_taux={},
+        )
         monkeypatch.setattr(
-            sante_service,
-            "_audit_sequences",
-            lambda: pl.DataFrame(schema=["flux", "cle_sequence", "type_anomalie", "seq_ou_plage"]),
+            sante_service, "_lire", lambda lit, mois=None: Lectures(**{lu: getattr(lectures, lu) for lu in lit})
         )
         return TestClient(app)
 
@@ -335,3 +350,35 @@ def test_signalement_hors_source_hash(brancher_contexte):
     assert response.headers["X-Contract-Version"] == "3"
     for champ in ("source_hash", "qualite", "statut_communication"):
         assert avec["RSC-1"][champ] == sans["RSC-1"][champ]
+
+
+def test_mois_sans_periode_sur_une_base_non_vide_rend_une_liste_vide(brancher_contexte):
+    """Mois demandé hors des données : l'appelant décide, les méta-périodes rendent une liste vide (#832)."""
+    response = brancher_contexte().get("/facturation/meta-periodes", params={"mois": "2020-01-01"})
+
+    assert response.status_code == 200
+    assert _lignes(response) == []
+
+
+def test_base_sans_periode_est_un_503_precondition(monkeypatch):
+    """Base sans aucune période : `charger()` lève, le handler central rend un 503 explicite (#832)."""
+    from electricore.api.services import meta_periodes_service
+    from electricore.core.builds import contexte_mensuel
+
+    sans_periode = pl.LazyFrame({"debut": pl.Series([], dtype=pl.Datetime("us", "Europe/Paris"))})
+    vide = pl.LazyFrame()
+    monkeypatch.setattr(
+        contexte_mensuel, "_composer", lambda spine, chronologie, horizon: (vide,) * 4 + (sans_periode,)
+    )
+    monkeypatch.setattr(
+        meta_periodes_service, "contexte_du_mois", lambda mois=None: contexte_mensuel.charger(vide, vide, mois=mois)
+    )
+    app.dependency_overrides[get_current_api_key] = lambda: "test-key"
+    try:
+        response = TestClient(app).get("/facturation/meta-periodes")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 503
+    assert response.headers["X-Error-Kind"] == "precondition"
+    assert "aucune période calculée" in response.json()["detail"]
