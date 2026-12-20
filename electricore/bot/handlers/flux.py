@@ -64,6 +64,8 @@ async def _texte_stats(client: ElectriCoreClient, table: str) -> str:
     cols = len(info.get("columns", []))
     lignes = f"{count:,}" if isinstance(count, int) else str(count)
     texte = f"📊 <b>flux_{escape(table)}</b>\n  • Lignes : <code>{lignes}</code>\n  • Colonnes : <code>{cols}</code>"
+    if info.get("premiere_date"):
+        texte += f"\n  • Première donnée : <code>{escape(info['premiere_date'])}</code>"
     if info.get("derniere_date"):
         texte += f"\n  • Dernière donnée : <code>{escape(info['derniere_date'])}</code>"
     return texte

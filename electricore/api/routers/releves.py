@@ -102,7 +102,7 @@ def get_releves_xlsx(
 
 @router.get("/releves/info")
 async def get_releves_info(api_key: str = Depends(get_current_api_key)):
-    """Métadonnées du mart `releves` : colonnes/types, nombre de lignes, dernière `date_releve`.
+    """Métadonnées du mart `releves` : colonnes/types, nombre de lignes, première et dernière `date_releve`.
 
     **Authentification requise** — Utilisez votre clé API.
 
