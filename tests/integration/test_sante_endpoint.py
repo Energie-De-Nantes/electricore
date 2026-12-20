@@ -1,13 +1,12 @@
 """`GET /sante` : les signalements du mois, recalculés à chaque appel (#786, ADR-0060).
 
-Le seam est `sante_service._charger` (les lectures DuckDB). Les périodes d'énergie sortent du
+Le seul seam est `sante_service._lire` : il rend les `Lectures` demandées (#833). Les périodes d'énergie sortent du
 vrai `pipeline_energie`, nourri d'une *Chronologie des relevés* à la forme du mart dbt : une
 borne de facturation sans relevé apparié y est une ligne `releve_manquant`, sans index.
 """
 
 import dataclasses
 import datetime as dt
-from collections import OrderedDict
 from zoneinfo import ZoneInfo
 
 import polars as pl
@@ -17,12 +16,11 @@ from fastapi.testclient import TestClient
 
 from electricore.api.main import app
 from electricore.api.security import get_current_api_key
-from electricore.api.services import ingestion_service, sante_service
-from electricore.core import peremption
-from electricore.core.builds import contexte_mensuel
-from electricore.core.builds.contexte_mensuel import ContexteMensuel
+from electricore.api.services import sante_service
+from electricore.core.builds.contexte_mensuel import AucunePeriodeCalculee, ContexteMensuel
 from electricore.core.models.cadrans import CADRANS, col_index
 from electricore.core.pipelines.energie import pipeline_energie
+from electricore.core.sante import ExecutionEnEchec, Lectures
 
 PARIS = ZoneInfo("Europe/Paris")
 MOIS = dt.date(2026, 11, 1)
@@ -35,6 +33,9 @@ DATES = {
 }
 # Dernier relevé reçu par contrat (RSC-1 seulement) : les autres n'en ont aucun.
 DERNIERS = {"RSC-1": dt.datetime(2026, 11, 1, tzinfo=PARIS)}
+# Jour de référence ; tous les taux entrés en vigueur à leur dernier jalon (1ᵉʳ août).
+JOUR = dt.date(2026, 12, 20)
+TAUX_A_JOUR = dict.fromkeys(("TURPE", "Accise", "CTA"), dt.date(2026, 8, 1))
 
 
 def _contrat(rsc: str, *, niveau: str = "2", recus: tuple[bool, bool, bool] = (True, True, True)) -> pl.DataFrame:
@@ -103,11 +104,28 @@ MESURES_SAINES = _mesures(
 )
 
 
+def _echec(id: str, erreur: str | None) -> ExecutionEnEchec:
+    return ExecutionEnEchec(id=id, mode="all", date=dt.datetime(2026, 12, 3, 5, 30), erreur=erreur)
+
+
 @pytest.fixture
 def brancher(monkeypatch):
-    def _brancher(*contrats: pl.DataFrame, dates=DATES, derniers=DERNIERS, audit=AUDIT_SAIN, mesures=MESURES_SAINES):
+    """Branche des `Lectures` derrière le seam ; sans contrat, la base n'a aucune période.
+
+    Rend la liste des demandes `(lit, mois)` faites au seam.
+    """
+
+    def _brancher(
+        *contrats: pl.DataFrame,
+        dates=DATES,
+        derniers=DERNIERS,
+        audit=AUDIT_SAIN,
+        mesures=MESURES_SAINES,
+        executions=(),
+        taux=TAUX_A_JOUR,
+    ):
         vide = pl.LazyFrame()
-        contexte = ContexteMensuel(
+        contexte = contrats and ContexteMensuel(
             mois=MOIS.isoformat(),
             historique_enrichi=vide,
             abonnements=vide,
@@ -116,18 +134,34 @@ def brancher(monkeypatch):
             # Une méta-période en novembre : seul mois calculé.
             facturation_mensuelle=pl.DataFrame({"debut": [BORNES[1]]}),
         )
-        demandes: list[str | None] = []
+        lectures = Lectures(
+            dernieres_dates=dates,
+            derniers_releves=derniers,
+            audit_sequences=audit,
+            mesures_sans_cadran=mesures,
+            executions_en_echec=list(executions),
+            jour=JOUR,
+            derniers_starts_taux=taux,
+        )
+        demandes: list[tuple[frozenset[str], str | None]] = []
 
-        def _charger(mois):
-            demandes.append(mois)
-            return dataclasses.replace(contexte, mois=mois or MOIS.isoformat()), dates, derniers
+        def _lire(lit, mois=None):
+            demandes.append((lit, mois))
+            lues = {lecture: getattr(lectures, lecture) for lecture in lit - {"contexte"}}
+            if "contexte" in lit:
+                if not contexte:
+                    raise AucunePeriodeCalculee("aucune période calculée")
+                lues["contexte"] = dataclasses.replace(contexte, mois=mois or MOIS.isoformat())
+            return Lectures(**lues)
 
-        monkeypatch.setattr(sante_service, "_charger", _charger)
-        monkeypatch.setattr(sante_service, "_audit_sequences", lambda: audit)
-        monkeypatch.setattr(sante_service, "_mesures_sans_cadran", lambda: mesures)
+        monkeypatch.setattr(sante_service, "_lire", _lire)
         return demandes
 
     return _brancher
+
+
+def _contexte_lu(demandes) -> bool:
+    return any("contexte" in lit for lit, _ in demandes)
 
 
 @pytest.fixture
@@ -221,7 +255,7 @@ def test_mois_demande_ramene_au_premier_du_mois_sinon_dernier_disponible(client,
     demandes = brancher(_contrat("RSC-1"))
     client.sante()
     client.sante(mois="2026-11-15")
-    assert demandes == [None, "2026-11-01"]
+    assert [mois for lit, mois in demandes if "contexte" in lit] == [None, "2026-11-01"]
 
 
 @pytest.mark.parametrize("params", [{"sujet": "humeur"}, {"mois": "novembre"}])
@@ -243,34 +277,8 @@ def test_refuse_sans_api_key():
 # --- Exploitation : jobs d'ingestion en échec (#789) ---
 
 
-@pytest.fixture(autouse=True)
-def registre_des_jobs(monkeypatch) -> OrderedDict:
-    """Registre des jobs vide : chaque test part sans job, quel que soit l'ordre des tests."""
-    registre = OrderedDict()
-    monkeypatch.setattr(ingestion_service, "_jobs", registre)
-    return registre
-
-
-@pytest.fixture
-def jobs(registre_des_jobs):
-    """Ajoute un job au registre."""
-    registre = registre_des_jobs
-
-    def _job(id: str, status: str, error: str | None = None) -> None:
-        registre[id] = ingestion_service.JobIngestion(
-            id=id,
-            mode="all",
-            status=ingestion_service.StatutIngestion(status),
-            started_at=dt.datetime(2026, 12, 3, 5, 30),
-            error=error,
-        )
-
-    return _job
-
-
-def test_job_en_echec_signale(http, brancher, jobs):
-    brancher(_contrat("RSC-1"))
-    jobs("job-1", "failed", error="début\n" + "x" * 2000 + "\nboom")
+def test_job_en_echec_signale(http, brancher):
+    brancher(_contrat("RSC-1"), executions=[_echec("job-1", "début\n" + "x" * 2000 + "\nboom")])
 
     signalements = http.get("/sante", params={"code": "job_ingestion_en_echec"}).json()["signalements"]
 
@@ -284,12 +292,9 @@ def test_job_en_echec_signale(http, brancher, jobs):
     assert len(s["mesures"]["erreur"]) == 1000
 
 
-def test_seuls_les_jobs_en_echec_signales_chacun_son_sujet(client, brancher, jobs):
-    brancher(_contrat("RSC-1"))
-    jobs("job-1", "failed", error="boom")
-    jobs("job-2", "completed")
-    jobs("job-3", "running")
-    jobs("job-4", "failed", error="paf")
+def test_chaque_job_en_echec_son_sujet(client, brancher):
+    """Seuls les jobs en échec arrivent ici : `ingestion_service.executions_en_echec` les trie."""
+    brancher(_contrat("RSC-1"), executions=[_echec("job-1", "boom"), _echec("job-4", "paf")])
 
     signalements = client.sante(sujet="exploitation").signalements
 
@@ -302,52 +307,44 @@ def test_seuls_les_jobs_en_echec_signales_chacun_son_sujet(client, brancher, job
 # --- Référentiel : taux régulés présumés périmés (#789) ---
 
 
-@pytest.fixture(autouse=True)
-def registres_des_taux(monkeypatch):
-    """Dernière entrée en vigueur par taxe, à la place des CSV versionnés.
+def test_taux_perime_signale(http, brancher):
+    brancher(_contrat("RSC-1"), taux={"TURPE": dt.date(2025, 8, 1), "Accise": dt.date(2026, 8, 1)})
 
-    Par défaut tous à jour (entrés en vigueur aujourd'hui) : le verdict ne dépend pas de la
-    date où tourne la suite.
-    """
-
-    def _poser(derniers_starts: dict[str, dt.date]) -> None:
-        monkeypatch.setattr(peremption, "_derniers_starts_des_csv", lambda: derniers_starts)
-
-    _poser(dict.fromkeys(("TURPE", "Accise", "CTA"), dt.date.today()))
-    return _poser
-
-
-@pytest.mark.parametrize("dernier_start", [dt.date(2000, 1, 1), dt.date.today()])
-def test_taux_perime_dans_les_memes_cas_que_la_peremption_des_taxes(http, brancher, registres_des_taux, dernier_start):
-    brancher(_contrat("RSC-1"))
-    registres_des_taux({"TURPE": dernier_start, "Accise": dernier_start, "CTA": dernier_start})
-
-    attendus = http.get("/taxes/peremption").json()
     signalements = http.get("/sante", params={"sujet": "referentiel"}).json()["signalements"]
 
     assert [(s["code"], s["sujet"]["designation"], s["mesures"]) for s in signalements] == [
         (
             "taux_perime",
-            a["taxe"],
+            "TURPE",
             {
-                "taxe": a["taxe"],
-                "attendu_depuis": a["attendu_depuis"],
-                "dernier_start": a["dernier_start"],
-                "consigne": a["consigne"],
+                "taxe": "TURPE",
+                "attendu_depuis": "2026-08-01",
+                "dernier_start": "2025-08-01",
+                "consigne": "vérifier la délibération CRE (indexation annuelle au 1ᵉʳ août)",
             },
         )
-        for a in attendus
     ]
-    assert len(attendus) == (2 if dernier_start.year == 2000 else 0)
+
+
+def test_taux_perime_dans_les_memes_cas_que_la_peremption_des_taxes(http):
+    """Sans patch : le vrai seam ne lit, pour le référentiel, que le jour et les CSV versionnés."""
+    attendus = http.get("/taxes/peremption").json()
+    signalements = http.get("/sante", params={"sujet": "referentiel"}).json()["signalements"]
+
+    assert [(s["sujet"]["designation"], s["mesures"]) for s in signalements] == [
+        (a["taxe"], {k: a[k] for k in ("taxe", "attendu_depuis", "dernier_start", "consigne")}) for a in attendus
+    ]
 
 
 # --- Les trois familles ensemble (#789) ---
 
 
-def test_filtre_par_sujet_separe_les_familles(client, brancher, jobs, registres_des_taux):
-    brancher(_contrat("RSC-1", recus=(True, True, False)))
-    jobs("job-1", "failed", error="boom")
-    registres_des_taux({"TURPE": dt.date(2000, 1, 1)})
+def test_filtre_par_sujet_separe_les_familles(client, brancher):
+    brancher(
+        _contrat("RSC-1", recus=(True, True, False)),
+        executions=[_echec("job-1", "boom")],
+        taux={"TURPE": dt.date(2000, 1, 1)},
+    )
 
     def codes(**filtres) -> list[str]:
         return [s.code for s in client.sante(**filtres).signalements]
@@ -359,10 +356,8 @@ def test_filtre_par_sujet_separe_les_familles(client, brancher, jobs, registres_
     assert codes(code="taux_perime") == ["taux_perime"]
 
 
-def test_exploitation_et_referentiel_rendus_quel_que_soit_le_mois(client, brancher, jobs, registres_des_taux):
-    brancher(_contrat("RSC-1"))
-    jobs("job-1", "failed", error="boom")
-    registres_des_taux({"TURPE": dt.date(2000, 1, 1)})
+def test_exploitation_et_referentiel_rendus_quel_que_soit_le_mois(client, brancher):
+    brancher(_contrat("RSC-1"), executions=[_echec("job-1", "boom")], taux={"TURPE": dt.date(2000, 1, 1)})
 
     assert [s.code for s in client.sante(mois="2026-11-15").signalements] == ["job_ingestion_en_echec", "taux_perime"]
     assert [s.code for s in client.sante(mois="2020-01-01", sujet="exploitation").signalements] == [
@@ -385,58 +380,44 @@ def test_un_mois_sans_periode_calculee_est_un_503_pas_rien_a_signaler(http, bran
 # --- Sujets qui ne dépendent pas du mois : pas de contexte calculé (#789) ---
 
 
-@pytest.fixture
-def base_sans_periode(monkeypatch):
-    """Le chargement du contexte échoue s'il est appelé : instance neuve, aucune période."""
-
-    def _charger(mois):
-        raise AssertionError("le contexte du mois ne doit pas être chargé")
-
-    monkeypatch.setattr(sante_service, "_charger", _charger)
-    monkeypatch.setattr(sante_service, "_mesures_sans_cadran", lambda: MESURES_SAINES)
+# Sans contrat, `brancher()` branche une base sans période : lire le contexte lèverait.
 
 
-def test_exploitation_repond_sans_charger_le_contexte(http, base_sans_periode, jobs):
-    jobs("job-1", "failed", error="première ingestion ratée")
+def test_exploitation_repond_sans_charger_le_contexte(http, brancher):
+    demandes = brancher(executions=[_echec("job-1", "première ingestion ratée")])
 
     reponse = http.get("/sante", params={"sujet": "exploitation"})
 
     assert reponse.status_code == 200
     assert reponse.json()["mois"] is None
     assert [s["code"] for s in reponse.json()["signalements"]] == ["job_ingestion_en_echec"]
+    assert demandes == [({"executions_en_echec"}, None)]
 
 
-def test_referentiel_repond_sans_charger_le_contexte(client, base_sans_periode, registres_des_taux):
-    registres_des_taux({"Accise": dt.date(2000, 1, 1)})
+def test_referentiel_repond_sans_charger_le_contexte(client, brancher):
+    demandes = brancher(taux={"Accise": dt.date(2000, 1, 1)})
 
     sante = client.sante(sujet="referentiel")
 
     assert sante.mois is None
     assert [(s.code, s.sujet.designation) for s in sante.signalements] == [("taux_perime", "Accise")]
+    assert not _contexte_lu(demandes)
 
 
-def test_flux_repond_sans_charger_le_contexte(http, base_sans_periode, monkeypatch):
-    monkeypatch.setattr(sante_service, "_audit_sequences", lambda: _audit(("R15", "R15|A|B", "trou", "00007")))
+def test_flux_repond_sans_charger_le_contexte(http, brancher):
+    demandes = brancher(audit=_audit(("R15", "R15|A|B", "trou", "00007")))
 
     reponse = http.get("/sante", params={"sujet": "flux"})
 
     assert reponse.status_code == 200
     assert reponse.json()["mois"] is None
     assert [s["code"] for s in reponse.json()["signalements"]] == ["sequence_manquante"]
+    assert not _contexte_lu(demandes)
 
 
-def test_sans_filtre_une_base_sans_periode_reste_un_503(http, monkeypatch, jobs):
+def test_sans_filtre_une_base_sans_periode_reste_un_503(http, brancher):
     """Base sans aucune période : `charger()` lève, le handler central rend un 503 `precondition` (#832)."""
-    sans_periode = pl.LazyFrame({"debut": pl.Series([], dtype=pl.Datetime("us", "Europe/Paris"))})
-    vide = pl.LazyFrame()
-    monkeypatch.setattr(
-        contexte_mensuel, "_composer", lambda spine, chronologie, horizon: (vide,) * 4 + (sans_periode,)
-    )
-    monkeypatch.setattr(
-        sante_service, "contexte_du_mois", lambda mois=None: contexte_mensuel.charger(vide, vide, mois=mois)
-    )
-    monkeypatch.setattr(sante_service, "_lectures", lambda: ({}, {}))
-    jobs("job-1", "failed", error="boom")
+    brancher(executions=[_echec("job-1", "boom")])
 
     for params in ({}, {"sujet": "contrat_mois"}):
         reponse = http.get("/sante", params=params)

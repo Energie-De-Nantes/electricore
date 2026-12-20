@@ -6,8 +6,13 @@ calendrier × classe, `cadran` nul quand la classe n'a pas de correspondance). P
 
 import polars as pl
 
+from electricore.core.sante import Lectures
 from electricore.core.sante.signalement import Sujet
-from electricore.core.sante.verifications import classe_sans_cadran
+from electricore.core.sante.verifications import classe_sans_cadran as _classe_sans_cadran
+
+
+def classe_sans_cadran(mesures: pl.DataFrame):
+    return _classe_sans_cadran(Lectures(mesures_sans_cadran=mesures))
 
 
 def _mesures(*lignes: tuple[str, str, str, str, str, str | None, int | None]) -> pl.DataFrame:

@@ -317,6 +317,7 @@ def test_derniers_releves_contrats_ignore_les_bornes_sans_releve(base_prod_dbt):
 def test_mesures_sans_cadran_lit_le_mart_sur_la_forme_de_la_verification(base_prod_dbt):
     """#814 : le loader lit le vrai mart `mesures_par_classe`, et la vérification s'y applique."""
     from electricore.core.loaders import mesures_sans_cadran
+    from electricore.core.sante import Lectures
     from electricore.core.sante.verifications import classe_sans_cadran
 
     mesures = mesures_sans_cadran(base_prod_dbt).collect()
@@ -325,7 +326,7 @@ def test_mesures_sans_cadran_lit_le_mart_sur_la_forme_de_la_verification(base_pr
     # r151.xml : seule une classe fournisseur reste sans cadran (côté exclu, liste ouverte) ;
     # toutes ses classes distributeur ont un cadran, donc rien à signaler.
     assert mesures.select("flux", "cote").unique().rows() == [("R151", "fournisseur")]
-    assert classe_sans_cadran(mesures) == []
+    assert classe_sans_cadran(Lectures(mesures_sans_cadran=mesures)) == []
 
 
 def test_sante_du_xml_a_la_reponse(base_prod_dbt, monkeypatch):

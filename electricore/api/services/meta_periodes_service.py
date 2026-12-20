@@ -12,7 +12,6 @@ facturé, possédé par l'ERP — pas d'`accise_eur` ici). ERP-agnostique : aucu
 """
 
 import dataclasses
-import datetime as dt
 import logging
 
 import polars as pl
@@ -197,12 +196,10 @@ def _charger_c15() -> pl.DataFrame:
 
 
 def _signalements_par_rsc(contexte) -> dict[str, list[dict]]:
-    """Signalements `contrat_mois` du mois, par RSC — le chemin de `GET /sante` (#787, ADR-0060)."""
-    mois = dt.date.fromisoformat(contexte.mois)
+    """Signalements `contrat_mois` du mois, par RSC — le chemin de `GET /sante` (#787, #833, ADR-0060)."""
     par_rsc: dict[str, list[dict]] = {}
-    for s in sante_service.signalements(contexte, *sante_service._lectures()):
-        if s.sujet.type == "contrat_mois" and s.sujet.mois == mois:
-            par_rsc.setdefault(s.sujet.ref_situation_contractuelle, []).append(dataclasses.asdict(s))
+    for s in sante_service.signalements_lus(sujet="contrat_mois", contexte=contexte):
+        par_rsc.setdefault(s.sujet.ref_situation_contractuelle, []).append(dataclasses.asdict(s))
     return par_rsc
 
 

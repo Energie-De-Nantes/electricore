@@ -223,3 +223,30 @@ def test_main_echoue_si_un_flux_est_aveugle(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         runner.main()
     assert exc.value.code == 1
+
+
+def test_executions_en_echec_rend_les_jobs_en_echec_sous_la_forme_core(monkeypatch):
+    """#833 : la santé lit les échecs par cette fonction publique, plus par le registre privé."""
+    import asyncio
+    import subprocess
+
+    from electricore.api.services import ingestion_service
+    from electricore.core.sante import ExecutionEnEchec
+
+    monkeypatch.setattr(
+        ingestion_service.subprocess,
+        "run",
+        # Le mode `all` échoue, le mode `test` réussit.
+        lambda cmd, **k: subprocess.CompletedProcess(
+            args=cmd, returncode=int("all" in cmd), stdout="❌ boom" if "all" in cmd else "", stderr=""
+        ),
+    )
+
+    async def _lancer():
+        return await ingestion_service.start_job("all"), await ingestion_service.start_job("test")
+
+    echec, succes = asyncio.run(_lancer())  # `asyncio.run` attend la fin de l'exécuteur : jobs terminés
+
+    ids = {echec.id, succes.id}
+    executions = [e for e in ingestion_service.executions_en_echec() if e.id in ids]
+    assert executions == [ExecutionEnEchec(id=echec.id, mode="all", date=echec.started_at, erreur="❌ boom")]

@@ -234,6 +234,7 @@ def brancher_contexte(monkeypatch):
     n'a pas de relevé apparié."""
     from electricore.api.services import meta_periodes_service, sante_service
     from electricore.core.builds.contexte_mensuel import ContexteMensuel
+    from electricore.core.sante import Lectures
 
     app.dependency_overrides[get_current_api_key] = lambda: "test-key"
 
@@ -300,12 +301,21 @@ def brancher_contexte(monkeypatch):
         )
         monkeypatch.setattr(meta_periodes_service, "_charger_c15", lambda: c15)
         derniers = {"RSC-1": NOVEMBRE}
-        monkeypatch.setattr(sante_service, "_charger", lambda mois: (contexte, dates, derniers))
-        monkeypatch.setattr(sante_service, "_lectures", lambda: (dates, derniers))
+        lectures = Lectures(
+            contexte=contexte,
+            dernieres_dates=dates,
+            derniers_releves=derniers,
+            audit_sequences=pl.DataFrame(schema=["flux", "cle_sequence", "type_anomalie", "seq_ou_plage"]),
+            mesures_sans_cadran=pl.DataFrame(
+                schema=dict.fromkeys(("flux", "pdl", "cote", "id_calendrier", "classe_temporelle", "cadran"), pl.Utf8)
+                | {"valeur": pl.Int64}
+            ),
+            executions_en_echec=[],
+            jour=datetime(2026, 12, 20).date(),
+            derniers_starts_taux={},
+        )
         monkeypatch.setattr(
-            sante_service,
-            "_audit_sequences",
-            lambda: pl.DataFrame(schema=["flux", "cle_sequence", "type_anomalie", "seq_ou_plage"]),
+            sante_service, "_lire", lambda lit, mois=None: Lectures(**{lu: getattr(lectures, lu) for lu in lit})
         )
         return TestClient(app)
 
