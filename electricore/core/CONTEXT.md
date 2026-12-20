@@ -61,8 +61,16 @@ Sites BT > 36 kVA. Tertiaire et industriel léger ; quatre puissances souscrites
 ## Cadrans temporels
 
 **Cadran** :
-Plage tarifaire temporelle (heures × saison) groupant des périodes au même tarif. Le découpage en cadrans est fixé par le *calendrier distributeur*. La liste canonique des 7 cadrans, la relation de synthèse (hp ← hph+hpb, hc ← hch+hcb) et les constructeurs de noms de colonnes (`grandeur_cadran_unité`) vivent dans `core/models/cadrans.py`.
-_Éviter_ : créneau, plage tarifaire.
+Plage tarifaire temporelle (heures × saison) qu'ElectriCore sait facturer : une liste **fermée** de 8 (base, hp, hc, hph, hch, hpb, hcb, et pointe, ajoutée par l'ADR-0061), avec la relation de synthèse hp ← hph+hpb, hc ← hch+hcb. Un cadran n'est pas un code Enedis : on y arrive depuis une *classe temporelle*, par correspondance.
+_Éviter_ : créneau, plage tarifaire, classe (pour un cadran).
+
+**Classe temporelle** :
+Code de plage tel qu'Enedis le transmet dans un flux (HP, HCH, P, HPE, THN, HPSEM…), toujours rattaché au calendrier qui le définit, côté distributeur ou côté fournisseur. Liste **ouverte** : un code inconnu reste une classe temporelle, il ne correspond simplement à aucun cadran.
+_Éviter_ : cadran (pour un code Enedis), classe tarifaire.
+
+**Plage heures creuses** :
+Horaires des heures creuses d'un PDL, fixés par Enedis (identifiant de l'annexe §5.5.3 du guide C15 + libellé, ex. `HC (1H00-6H00;12H30-15H30)`). Depuis TURPE 7 (C15 v5.1.1), une plage par saison : haute (novembre → mars) et basse (avril → octobre). Lue sur `flux_c15` (`{id,libelle}_plage_hc_saison_{haute,basse}`), sans effet sur les calculs : les relevés arrivent déjà ventilés par cadran.
+_Éviter_ : confondre avec le *cadran* HC (la plage dit *quand*, le cadran *ce qui est compté*).
 
 **Base** :
 Tarif unique 24h/24, sans découpage temporel.
@@ -71,7 +79,12 @@ Tarif unique 24h/24, sans découpage temporel.
 Découpage en deux cadrans, 16 h pleines et 8 h creuses.
 
 **HPH / HCH / HPB / HCB** :
-Découpage en quatre cadrans croisant saison (**H**aute = nov-mars, **B**asse = avr-oct) et plage horaire (**P**leines / **C**reuses). Obligatoire en C4 ; utilisé aussi en Tempo et EJP.
+Découpage en quatre cadrans croisant saison (**H**aute = nov-mars, **B**asse = avr-oct) et plage horaire (**P**leines / **C**reuses). Obligatoire en C4 ; utilisé aussi en Tempo et EJP. Les tarifs C2-C4 nomment la saison basse « été » et la saison haute « hiver » : les classes temporelles *HPE* / *HCE* (Heures Pleines / Creuses Été) correspondent aux cadrans hpb / hcb. Les guides C2-C4 ne donnent pas les mois de l'été ; l'équivalence repose sur le guide C15 (saison basse = avril → octobre) et l'usage TURPE.
+_Éviter_ : HPE / HCE pour désigner un cadran (ce sont des classes temporelles).
+
+**Pointe** :
+Cadran des heures de pointe, tarifé à part dans les options C4 et HTA « avec pointe » (BTSUPLU4 : Pointe, HPH, HCH, HPE, HCE). Il n'entre pas dans la synthèse hp ← hph + hpb : une énergie de pointe reste de la pointe.
+_Éviter_ : P (code Enedis de la classe temporelle), PM (*Pointe Mobile*, classe distincte).
 
 **EJP** (Effacement Jour de Pointe) :
 Offre historique avec ~22 jours de pointe annuels à tarif majoré. Maintenue pour les contrats existants.
@@ -253,7 +266,7 @@ _Éviter_ : audit des index (anglicisme mou), historique d'index (collision avec
 
 **Relevés utilisés** (l'*artefact*) :
 Matérialisation de la *Traçabilité des index* : la liste des relevés effectivement consommés par le calcul d'énergie d'un contrat-mois, au grain **1 ligne par `(ref_situation_contractuelle, date_releve, ordre_index)`**, portée par le frame `releves_utilises` du *Contexte mensuel*. Depuis #377 ([ADR-0041](../../docs/adr/0041-chronologie-contrat-spine-relationnelle-dbt.md)), c'est **exactement la même frame** que l'entrée du pipeline énergie — la *Chronologie des relevés* (vue `chronologie_releves`) filtrée à l'horizon : « relevés tracés = relevés utilisés » est garanti **par construction** (fin de la double-assemblée — plus de second calcul à maintenir convergent). Conforme au schéma *Chronologie des relevés* (registres réels d'index + *identité de relevé* `releve_id` + *nature d'index*). Un changement de configuration en cours de mois (MCT) y apparaît sans cas particulier : les relevés intermédiaires utilisés s'ajoutent simplement à la liste. Distinct du *modèle de relevés canonique* `releves` (qui réunit *tous* les relevés disponibles, exposé par `/releves`) — *Relevés utilisés* en est le **sous-ensemble bornant** réellement consommé.
-**Exposé à l'ERP** imbriqué dans chaque *méta-période* (l'ERP tire et stocke les relevés bornants pour satisfaire l'exigence légale d'index sur la facture et l'affichage en espace usager) : chaque relevé porte son *identité* (`releve_id`, **handle de reprise** pour la *régularisation*), sa *date*, sa *nature d'index* (mention légale), son *origine de relevé* et ses registres réels (les 7 cadrans canoniques, registres présents seulement). Le cœur reste **sans état** — il ne persiste rien : l'ERP stocke une copie de travail, le gel légal vit dans la facture postée ; une dérive ultérieure d'un index est un signal de *régularisation*, pas une réécriture.
+**Exposé à l'ERP** imbriqué dans chaque *méta-période* (l'ERP tire et stocke les relevés bornants pour satisfaire l'exigence légale d'index sur la facture et l'affichage en espace usager) : chaque relevé porte son *identité* (`releve_id`, **handle de reprise** pour la *régularisation*), sa *date*, sa *nature d'index* (mention légale), son *origine de relevé* et ses registres réels (les 8 cadrans canoniques, registres présents seulement). Le cœur reste **sans état** — il ne persiste rien : l'ERP stocke une copie de travail, le gel légal vit dans la facture postée ; une dérive ultérieure d'un index est un signal de *régularisation*, pas une réécriture.
 _Éviter_ : journal des relevés (connote un log append-only / event-sourcing, alors que le cœur est sans état et **recalcule**).
 
 **Empreinte de contenu** (kernel `empreinte_contenu`, `api/serializers/hash.py`, #625) :
@@ -362,6 +375,10 @@ _Éviter_ : index de fin de mois manquant (la borne de début compte aussi), rel
 **Séquence manquante** (code `sequence_manquante`) :
 *Signalement* sur un flux : il y manque au moins une archive, un numéro absent entre deux numéros reçus d'une même clé de séquence. Un seul signalement par flux, qui liste ses trous (clé de séquence, numéro ou plage manquants). Il ne dépend pas du mois : rendu quel que soit le mois demandé.
 
+**Classe sans cadran** (code `classe_sans_cadran`) :
+*Signalement* sur un flux : une *classe temporelle* côté distributeur y a été reçue avec une valeur, mais n'a pas de *cadran* dans la correspondance (ex. *INCONNU* du calendrier *DN999999*). Sa valeur reste dans les mesures par classe, mais n'entre dans aucune colonne d'index : la facturation ne la voit pas. Un seul signalement par flux, qui liste par calendrier et classe le nombre de valeurs et de PDL. Le côté fournisseur n'est pas compté : sa liste de classes est ouverte par nature. Il ne dépend pas du mois ([ADR-0061](../../docs/adr/0061-mesures-par-classe-temporelle-en-long.md)).
+_Éviter_ : classe inconnue (Enedis la connaît, c'est la correspondance qui ne l'a pas), cadran manquant.
+
 ## Rôles des dossiers
 
 Voir [ADR-0019](../../docs/adr/0019-roles-loaders-pipelines-builds-integrations.md) pour le cadre complet (règles d'import, garde-fou, alternatives écartées). Vocabulaire canonique :
@@ -378,7 +395,7 @@ Producteur de livrable. `core/builds/`. Compose pipelines + loaders pour produir
 _Éviter_ : orchestration (mot réservé pour le jour où un vrai scheduler est ajouté).
 
 **Santé** (`core/sante/`) :
-Le type `Signalement`, les *vérifications* de donnée (fonctions pures) et leur liste (section *Santé*, [ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)). Toute lecture passe par `core/loaders/` ; n'écrit rien. Aucun autre rôle du cœur ne l'importe.
+Le type `Signalement`, **toutes** les *vérifications* (fonctions pures, donnée comme exploitation) et leur liste unique (section *Santé*, [ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)). Chaque vérification dit ce qu'elle lit et sur quel type de sujet elle porte ; ce qu'elle lit lui est fourni par qui la joue. Ne lit ni n'écrit rien elle-même. Aucun autre rôle du cœur ne l'importe.
 
 **Writer** :
 Sink interne (DuckDB, fichiers). `core/writers/`. Symétrique de loader côté écriture. Aucune logique métier.

@@ -19,6 +19,7 @@ _TITRE_MENU = "<b>Tables flux Enedis</b> — stats ou export :"
 DESCRIPTIONS = {
     "c15": "Événements contractuels (périmètre)",
     "c12": "Description contractuelle C2-C4 (>36 kVA)",
+    "r17": "Index et consommations C2-C4",
     "f12_detail": "Facturation distributeur (F12)",
     "f15_detail": "Factures détaillées (F15)",
     "r15": "Relevés quotidiens + événements",

@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 import polars as pl
 import pytest
 
-from electricore.core.builds.contexte_mensuel import ContexteMensuel, charger
+from electricore.core.builds.contexte_mensuel import AucunePeriodeCalculee, ContexteMensuel, charger
 
 TZ = ZoneInfo("Europe/Paris")
 
@@ -32,7 +32,7 @@ def _make_stub_composition(
     (#110), `pipeline_facturation` retourne un LazyFrame ; la matérialisation
     est portée par `charger()` au boundary du build.
     """
-    facturation_lf = pl.LazyFrame({"debut": debuts_mois}).with_columns(
+    facturation_lf = pl.LazyFrame({"debut": pl.Series(debuts_mois, dtype=pl.Datetime("us"))}).with_columns(
         pl.col("debut").dt.replace_time_zone("Europe/Paris")
     )
     return (
@@ -196,3 +196,36 @@ class TestContexteDuMois:
         assert captures["horizon"] is not None
         assert isinstance(ctx, ContexteMensuel)
         assert ctx.mois == "2025-03-01"
+
+
+class TestChargerAucunePeriode:
+    """Une base sans aucune période est un état du domaine, pas un mois `"None"` (#832)."""
+
+    @pytest.mark.parametrize("mois", [None, "2024-01-01"])
+    def test_frames_sans_periode_levent_aucune_periode_calculee(self, stub_composer, mois):
+        stub_composer(_make_stub_composition(debuts_mois=[]))
+
+        with pytest.raises(AucunePeriodeCalculee):
+            charger(spine=pl.LazyFrame({}), chronologie=pl.LazyFrame({}), mois=mois)
+
+
+class TestPeriodesDuMois:
+    """`periodes_du_mois` : exactement les périodes dont le début tombe dans le mois cible (#832)."""
+
+    def test_rend_les_periodes_du_mois_cible_seulement(self, stub_composer):
+        stub_composer(
+            _make_stub_composition(
+                debuts_mois=[datetime(2024, 1, 31), datetime(2024, 2, 1), datetime(2024, 2, 15), datetime(2024, 3, 1)]
+            )
+        )
+
+        ctx = charger(spine=pl.LazyFrame({}), chronologie=pl.LazyFrame({}), mois="2024-02-01")
+
+        assert ctx.periodes_du_mois["debut"].dt.day().to_list() == [1, 15]
+
+    def test_mois_sans_periode_sur_une_base_non_vide_rend_une_frame_vide(self, stub_composer):
+        stub_composer(_make_stub_composition(debuts_mois=[datetime(2024, 1, 1)]))
+
+        ctx = charger(spine=pl.LazyFrame({}), chronologie=pl.LazyFrame({}), mois="2020-01-01")
+
+        assert ctx.periodes_du_mois.is_empty()

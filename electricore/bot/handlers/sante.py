@@ -65,6 +65,18 @@ def _sequences_manquantes(groupe: list[dict]) -> list[str]:
     return lignes
 
 
+def _classes_sans_cadran(groupe: list[dict]) -> list[str]:
+    return [
+        f"  • {escape(s['sujet']['flux'])} : "
+        + ", ".join(
+            f"<code>{escape(c['id_calendrier'])}</code> {escape(c['classe_temporelle'])} "
+            f"({c['n_valeurs']} valeurs, {c['n_pdl']} PDL)"
+            for c in s["mesures"]["classes"]
+        )
+        for s in groupe
+    ]
+
+
 def formater_sante(corps: dict) -> str:
     """Texte HTML du résumé des signalements : un bloc par code, avec son compte."""
     lignes = [f"<b>Santé</b> — mois {escape(corps['mois'][:7])}"]
@@ -77,6 +89,8 @@ def formater_sante(corps: dict) -> str:
             lignes += _bornes_manquantes(groupe)
         elif code == "sequence_manquante":
             lignes += _sequences_manquantes(groupe)
+        elif code == "classe_sans_cadran":
+            lignes += _classes_sans_cadran(groupe)
         elif len(groupe) < SEUIL_GROUPE:
             lignes += [f"  • <code>{escape(_designation(s['sujet']))}</code>" for s in groupe]
     return "\n".join(lignes)

@@ -12,7 +12,6 @@ facturé, possédé par l'ERP — pas d'`accise_eur` ici). ERP-agnostique : aucu
 """
 
 import dataclasses
-import datetime as dt
 import logging
 
 import polars as pl
@@ -54,6 +53,9 @@ COLONNES_CONTRAT: tuple[str, ...] = (
     "energie_base_kwh",
     "energie_hp_kwh",
     "energie_hc_kwh",
+    # Pointe (ADR-0061, #819) : vide hors option pointe. Ajout additif (contrat v3 gardé),
+    # mais il change une fois toutes les empreintes `source_hash` (colonne nulle comprise).
+    "energie_pointe_kwh",
     "ventilation_hp_hc_complete",
     "turpe_fixe_eur",
     "turpe_variable_eur",
@@ -68,8 +70,8 @@ COLONNES_CONTRAT: tuple[str, ...] = (
 )
 
 # Registres d'index RÉELS exposés dans la trace (ADR-0038), dérivés de la SOURCE UNIQUE
-# des cadrans (`cadrans.py`, ADR-0035 §1) : les 7 registres canoniques (base, hp, hc + les
-# 4 saisonniers hph/hch/hpb/hcb du C4/Tempo). Seuls les NON-NULS d'un relevé ressortent —
+# des cadrans (`cadrans.py`, ADR-0035 §1) : les 8 registres canoniques (base, hp, hc + les
+# 4 saisonniers hph/hch/hpb/hcb du C4/Tempo, + pointe). Seuls les NON-NULS d'un relevé ressortent —
 # et comme le mart ne synthétise jamais (`pivot_cadrans` ne pose un index que si le cadran
 # est présent dans le flux), un registre exposé est toujours un cadran que le compteur
 # affiche réellement (jamais de cadran agrégé synthétisé).
@@ -194,12 +196,10 @@ def _charger_c15() -> pl.DataFrame:
 
 
 def _signalements_par_rsc(contexte) -> dict[str, list[dict]]:
-    """Signalements `contrat_mois` du mois, par RSC — le chemin de `GET /sante` (#787, ADR-0060)."""
-    mois = dt.date.fromisoformat(contexte.mois)
+    """Signalements `contrat_mois` du mois, par RSC — le chemin de `GET /sante` (#787, #833, ADR-0060)."""
     par_rsc: dict[str, list[dict]] = {}
-    for s in sante_service.signalements(contexte, *sante_service._lectures()):
-        if s.sujet.type == "contrat_mois" and s.sujet.mois == mois:
-            par_rsc.setdefault(s.sujet.ref_situation_contractuelle, []).append(dataclasses.asdict(s))
+    for s in sante_service.signalements_lus(sujet="contrat_mois", contexte=contexte):
+        par_rsc.setdefault(s.sujet.ref_situation_contractuelle, []).append(dataclasses.asdict(s))
     return par_rsc
 
 
@@ -213,14 +213,15 @@ def meta_periodes(mois: str | None = None, rsc: list[str] | None = None) -> tupl
 
     Returns:
         `(mois_résolu, df)` — le mois effectif (`YYYY-MM-DD`) porté par le contexte,
-        et le DataFrame des méta-périodes du mois, colonnes du contrat v1.
+        et le DataFrame des méta-périodes du mois, colonnes du contrat v1 — vide si le mois
+        demandé n'a aucune période sur une base qui en a.
+
+    Raises:
+        AucunePeriodeCalculee: base sans aucune période (503 `precondition`, handler central).
     """
     contexte = contexte_du_mois(mois)
 
-    mois_cible = pl.lit(contexte.mois).str.to_date()
-    debut_mois = pl.col("debut").dt.truncate("1mo").dt.date()
-
-    lf = contexte.facturation_mensuelle.lazy().filter(debut_mois == mois_cible)
+    lf = contexte.periodes_du_mois.lazy()
     if rsc:
         lf = lf.filter(pl.col("ref_situation_contractuelle").is_in(rsc))
 

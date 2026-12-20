@@ -27,7 +27,11 @@
     "apres_date_releve": "2024-06-15T00:01:00+02:00",
     "apres_nature_index": "ESTIME",
     "apres_id_calendrier_distributeur": "TEXTE",
-    "apres_id_calendrier_fournisseur": "TEXTE"
+    "apres_id_calendrier_fournisseur": "TEXTE",
+    "id_plage_hc_saison_haute": "1",
+    "libelle_plage_hc_saison_haute": "HC (1H00-6H00;12H30-15H30)",
+    "id_plage_hc_saison_basse": "2",
+    "libelle_plage_hc_saison_basse": "HC (1H00-7H00;11H00-13H00)"
   },
   {
     "pdl": "99100000000001",
@@ -57,6 +61,10 @@
     "apres_date_releve": "2024-06-15T00:01:00+02:00",
     "apres_nature_index": "ESTIME",
     "apres_id_calendrier_distributeur": "TEXTE",
-    "apres_id_calendrier_fournisseur": "TEXTE"
+    "apres_id_calendrier_fournisseur": "TEXTE",
+    "id_plage_hc_saison_haute": "1",
+    "libelle_plage_hc_saison_haute": "HC (1H00-6H00;12H30-15H30)",
+    "id_plage_hc_saison_basse": "2",
+    "libelle_plage_hc_saison_basse": "HC (1H00-7H00;11H00-13H00)"
   }
 ]

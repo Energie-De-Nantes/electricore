@@ -21,8 +21,12 @@ from dbt.cli.main import dbtRunner  # noqa: E402
 
 RACINE = Path(__file__).parents[2]
 PROJET_DBT = RACINE / "electricore" / "ingestion" / "dbt"
-FIXTURE = RACINE / "tests" / "fixtures" / "flux" / "r64.json"
-GOLDEN = RACINE / "tests" / "fixtures" / "flux" / "golden" / "flux_r64.json"
+FIXTURES = RACINE / "tests" / "fixtures" / "flux"
+
+# (fixture, golden) : l'échantillon réel anonymisé (Linky C5, iv=0) et un cas forgé
+# conforme au schéma R64 v1.2.1 (C1-C4 : relève mensuelle FMR/RM, iv=null — l'indice
+# de vraisemblance n'est valorisé que pour l'énergie active Linky, guide R6X, #760).
+CAS = [("r64.json", "flux_r64.json"), ("r64_c1c4.json", "flux_r64_c1c4.json")]
 
 # Colonnes de traçabilité : ajoutées hors linéarisation, hors périmètre parité.
 TRACABILITE = {"_source_zip", "_flux_type", "_json_name", "modification_date"}
@@ -32,15 +36,16 @@ def _sans_tracabilite(record: dict) -> dict:
     return {k: v for k, v in record.items() if k not in TRACABILITE}
 
 
-@pytest.fixture
-def base_avec_brut(tmp_path, monkeypatch):
+@pytest.fixture(params=CAS, ids=[f for f, _ in CAS])
+def base_avec_brut(request, tmp_path, monkeypatch):
     """Landé la fixture R64 en colonne JSON dans une DuckDB temporaire (fork α)."""
     import dlt
 
     from electricore.ingestion.raw_landing import lander_documents_bruts
 
     db_path = tmp_path / "flux.duckdb"
-    document = json.loads(FIXTURE.read_text())
+    fixture, golden = request.param
+    document = json.loads((FIXTURES / fixture).read_text())
     pipeline = dlt.pipeline(
         pipeline_name="test_raw_r64",
         destination=dlt.destinations.duckdb(str(db_path)),
@@ -49,13 +54,14 @@ def base_avec_brut(tmp_path, monkeypatch):
     lander_documents_bruts(
         pipeline,
         "raw_r64",
-        [{"file_name": "r64.json", "modification_date": "2026-01-01T00:00:00", "content": document}],
+        [{"file_name": fixture, "modification_date": "2026-01-01T00:00:00", "content": document}],
     )
     monkeypatch.setenv("DBT_DUCKDB_PATH", str(db_path))
-    return db_path
+    return db_path, FIXTURES / "golden" / golden
 
 
 def test_flux_r64_reproduit_le_golden(base_avec_brut):
+    base_avec_brut, golden_path = base_avec_brut
     # `dbt build` matérialise les modèles ET exécute les data_tests (not_null) :
     # un build vert prouve à la fois la parité golden et les contrats dbt.
     resultat = dbtRunner().invoke(
@@ -71,11 +77,12 @@ def test_flux_r64_reproduit_le_golden(base_avec_brut):
             str(base_avec_brut.parent / "target"),
         ]
     )
-    # `success` n'est vrai que si tout passe : 2 modèles (stg_r64, flux_r64)
-    # + data_tests (not_null pdl/date_releve/releve_id/nature_index + unique releve_id
+    # `success` n'est vrai que si tout passe : 3 modèles (stg_r64, couche longue
+    # int_r64__index_par_classe, flux_r64) + seed correspondance_classe_cadran et ses
+    # 4 data_tests (ADR-0061, #815) + data_tests (not_null pdl/date_releve/releve_id/nature_index + unique releve_id
     # + singular assert_flux_r64_index_jamais_wh, garde-fou unité ADR-0034).
     assert resultat.success, f"dbt build a échoué : {resultat.exception}"
-    assert len(resultat.result) == 8
+    assert len(resultat.result) == 14
 
     # Connexion en écriture (même config que dbt dans le process) pour éviter
     # le conflit read_only ; dbt matérialise dans le schéma `flux_enedis`.
@@ -89,7 +96,7 @@ def test_flux_r64_reproduit_le_golden(base_avec_brut):
     obtenu = [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
     con.close()
 
-    golden = json.loads(GOLDEN.read_text())
+    golden = json.loads(golden_path.read_text())
     assert len(obtenu) == len(golden)
 
     par_pdl = {r["pdl"]: r for r in obtenu}

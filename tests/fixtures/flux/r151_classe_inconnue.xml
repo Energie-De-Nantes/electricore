@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<R151 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><En_Tete_Flux><Identifiant_Flux>R151</Identifiant_Flux><Libelle_Flux>Puissances maximales et index des PRM du segment C5 sur abonnement</Libelle_Flux><Version_XSD>V1</Version_XSD><Identifiant_Emetteur>ERDF</Identifiant_Emetteur><Identifiant_Destinataire>17XFICTIFD235F9X</Identifiant_Destinataire><Date_Creation>2026-12-02T03:09:31+01:00</Date_Creation><Identifiant_Contrat>84115364</Identifiant_Contrat><Numero_Abonnement>507342151</Numero_Abonnement><Unite_Mesure_Index>Wh</Unite_Mesure_Index><Unite_Mesure_Puissance>VA</Unite_Mesure_Puissance></En_Tete_Flux>
+<PRM><Id_PRM>99000000000813</Id_PRM>
+<Donnees_Releve><Date_Releve>2026-11-30</Date_Releve>
+<Id_Calendrier_Fournisseur>FC020831</Id_Calendrier_Fournisseur>
+<Libelle_Calendrier_Fournisseur>Semaine / week-end</Libelle_Calendrier_Fournisseur>
+<Id_Calendrier_Distributeur>DI000003</Id_Calendrier_Distributeur>
+<Libelle_Calendrier_Distributeur>Avec différenciation temporelle et saisonnière</Libelle_Calendrier_Distributeur>
+<Classe_Temporelle_Distributeur><Id_Classe_Temporelle>HCB</Id_Classe_Temporelle><Libelle_Classe_Temporelle>Heures Creuses Saison Basse</Libelle_Classe_Temporelle><Rang_Cadran>1</Rang_Cadran><Valeur>15670608</Valeur><Indice_Vraisemblance>0</Indice_Vraisemblance></Classe_Temporelle_Distributeur>
+<Classe_Temporelle_Distributeur><Id_Classe_Temporelle>HPB</Id_Classe_Temporelle><Libelle_Classe_Temporelle>Heures Pleines Saison Basse</Libelle_Classe_Temporelle><Rang_Cadran>2</Rang_Cadran><Valeur>12823285</Valeur><Indice_Vraisemblance>0</Indice_Vraisemblance></Classe_Temporelle_Distributeur>
+<Classe_Temporelle_Distributeur><Id_Classe_Temporelle>HCH</Id_Classe_Temporelle><Libelle_Classe_Temporelle>Heures Creuses Hiver / Saison Haute</Libelle_Classe_Temporelle><Rang_Cadran>3</Rang_Cadran><Valeur>6107897</Valeur><Indice_Vraisemblance>0</Indice_Vraisemblance></Classe_Temporelle_Distributeur>
+<Classe_Temporelle_Distributeur><Id_Classe_Temporelle>HPH</Id_Classe_Temporelle><Libelle_Classe_Temporelle>Heures Pleines Hiver / Saison Haute</Libelle_Classe_Temporelle><Rang_Cadran>4</Rang_Cadran><Valeur>5933941</Valeur><Indice_Vraisemblance>0</Indice_Vraisemblance></Classe_Temporelle_Distributeur>
+<Classe_Temporelle><Id_Classe_Temporelle>HPSEM</Id_Classe_Temporelle><Libelle_Classe_Temporelle>Heures Pleines Semaine</Libelle_Classe_Temporelle><Rang_Cadran>1</Rang_Cadran><Valeur>20118230</Valeur><Indice_Vraisemblance>0</Indice_Vraisemblance></Classe_Temporelle>
+<Classe_Temporelle><Id_Classe_Temporelle>HCWE</Id_Classe_Temporelle><Libelle_Classe_Temporelle>Heures Creuses Week-end</Libelle_Classe_Temporelle><Rang_Cadran>2</Rang_Cadran><Valeur>20417501</Valeur><Indice_Vraisemblance>0</Indice_Vraisemblance></Classe_Temporelle>
+<Puissance_Maximale><Valeur>6120</Valeur></Puissance_Maximale>
+</Donnees_Releve>
+</PRM>
+<PRM><Id_PRM>99000000000814</Id_PRM>
+<Donnees_Releve><Date_Releve>2026-11-30</Date_Releve>
+<Id_Calendrier_Fournisseur>FC000012</Id_Calendrier_Fournisseur>
+<Libelle_Calendrier_Fournisseur>Base</Libelle_Calendrier_Fournisseur>
+<Id_Calendrier_Distributeur>DN999999</Id_Calendrier_Distributeur>
+<Libelle_Calendrier_Distributeur>INCONNU</Libelle_Calendrier_Distributeur>
+<Classe_Temporelle_Distributeur><Id_Classe_Temporelle>INCONNU</Id_Classe_Temporelle><Libelle_Classe_Temporelle>INCONNU</Libelle_Classe_Temporelle><Rang_Cadran>1</Rang_Cadran><Valeur>8452117</Valeur><Indice_Vraisemblance>0</Indice_Vraisemblance></Classe_Temporelle_Distributeur>
+<Classe_Temporelle><Id_Classe_Temporelle>BASE</Id_Classe_Temporelle><Libelle_Classe_Temporelle>Base</Libelle_Classe_Temporelle><Rang_Cadran>1</Rang_Cadran><Valeur>8452117</Valeur><Indice_Vraisemblance>0</Indice_Vraisemblance></Classe_Temporelle>
+</Donnees_Releve>
+</PRM>
+<PRM><Id_PRM>99000000000815</Id_PRM>
+<Donnees_Releve><Date_Releve>2026-11-30</Date_Releve>
+<Id_Calendrier_Fournisseur>FC022034</Id_Calendrier_Fournisseur>
+<Libelle_Calendrier_Fournisseur>INCONNU</Libelle_Calendrier_Fournisseur>
+<Id_Calendrier_Distributeur>DI000001</Id_Calendrier_Distributeur>
+<Libelle_Calendrier_Distributeur>Sans différenciation temporelle</Libelle_Calendrier_Distributeur>
+<Classe_Temporelle><Id_Classe_Temporelle>INCONNU</Id_Classe_Temporelle><Libelle_Classe_Temporelle>INCONNU</Libelle_Classe_Temporelle><Rang_Cadran>1</Rang_Cadran><Valeur>3021870</Valeur><Indice_Vraisemblance>0</Indice_Vraisemblance></Classe_Temporelle>
+</Donnees_Releve>
+</PRM>
+</R151>

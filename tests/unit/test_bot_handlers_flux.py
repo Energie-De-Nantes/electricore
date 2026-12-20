@@ -100,6 +100,18 @@ def test_le_menu_decrit_c12_et_affaires(monkeypatch):
     assert "SGE" in texte, "description affaires"
 
 
+def test_le_menu_decrit_r17(monkeypatch):
+    """#647 : R17 listé au menu /flux avec son libellé (index et consos C2-C4)."""
+    fake = FakeClient(tables=["r17"])
+    monkeypatch.setattr(handlers_flux, "ElectriCoreClient", lambda: fake)
+    update = update_commande()
+
+    asyncio.run(handlers_flux.cmd_flux(update, contexte()))
+
+    ((texte, _),) = update.effective_message.replies
+    assert "Index et consommations C2-C4" in texte
+
+
 # =============================================================================
 # Cycles 2-3 — callbacks stats, export, retour
 # =============================================================================

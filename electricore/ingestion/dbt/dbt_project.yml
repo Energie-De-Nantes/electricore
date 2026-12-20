@@ -30,4 +30,4 @@ models:
 # `CADRANS` (Python) est prouvée par tests/ingestion/test_cadrans_source_unique.py — la
 # liste cesse d'être recopiée à la main dans chaque modèle de linéarisation.
 vars:
-  cadrans_releve: [base, hp, hc, hph, hch, hpb, hcb]
+  cadrans_releve: [base, hp, hc, hph, hch, hpb, hcb, pointe]
