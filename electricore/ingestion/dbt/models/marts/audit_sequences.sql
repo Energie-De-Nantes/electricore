@@ -11,11 +11,18 @@
 --    chaîne (ADR-0037 étendu) tolère (documents > 0 au flux, mais un fichier manque).
 --
 -- Publications ponctuelles R64/R67 EXCLUES (séquence toujours figée à 00001, hors champ
--- — cf. macro). C15/R15/C12/X12/X13/F12(détail) portent un compteur intra-zip (au sein
+-- — cf. macro). C15/R15/C12/R17/X12/X13/F12(détail) portent un compteur intra-zip (au sein
 -- de CHAQUE zip) ; R151 fait exception : son compteur est INTER-zips (un XML par zip,
 -- Y = nombre de zips de la même séquence) — CTE dédiée `r151_*` ci-dessous. X12/X13
 -- partagent `raw_affaires` : l'origine se dérive du nom de zip (même convention que
 -- `stg_affaires`, qui la dérive du file_name).
+
+-- R17 (#647) : table brute OPTIONNELLE — un fournisseur sans PRM C2-C4 n'en reçoit
+-- jamais. Unionée seulement si elle existe (résolu à l'exécution) ; `source()` est appelé
+-- hors condition pour garder la lignée dbt.
+{%- set src_r17 = source('flux_raw', 'raw_r17') %}
+{%- set r17_present = execute and adapter.get_relation(
+        database=src_r17.database, schema=src_r17.schema, identifier=src_r17.identifier) is not none %}
 
 with source_union as (
     select 'C15' as flux, _source_zip as nom_zip, file_name from {{ source('flux_raw', 'raw_c15') }}
@@ -35,13 +42,17 @@ with source_union as (
         _source_zip,
         file_name
     from {{ source('flux_raw', 'raw_affaires') }}
+    {%- if r17_present %}
+    union all
+    select 'R17', _source_zip, file_name from {{ src_r17 }}
+    {%- endif %}
 ),
 
 anomalies_sequences as (
     {{ audit_sequences('source_union', 'nom_zip') }}
 ),
 
--- Intra-zip (C15/R15/C12/X12/X13/F12) : rang/total = les deux derniers groupes à 5
+-- Intra-zip (C15/R15/C12/R17/X12/X13/F12) : rang/total = les deux derniers groupes à 5
 -- chiffres du `file_name` (convention `..._XXXXX_YYYYY.xml`, F12 détail `..._FL_XXXXX_YYYYY`).
 intra_zip_brut as (
     select
@@ -50,7 +61,7 @@ intra_zip_brut as (
         try_cast(regexp_extract(file_name, '_([0-9]{5})_([0-9]{5})[^0-9]*$', 1) as integer) as rang,
         try_cast(regexp_extract(file_name, '_([0-9]{5})_([0-9]{5})[^0-9]*$', 2) as integer) as total
     from source_union
-    where flux in ('C15', 'R15', 'C12', 'X12', 'X13', 'F12')
+    where flux in ('C15', 'R15', 'C12', 'R17', 'X12', 'X13', 'F12')
 ),
 
 intra_zip_grp as (

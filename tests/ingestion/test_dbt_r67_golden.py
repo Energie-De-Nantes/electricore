@@ -92,10 +92,11 @@ def _materialiser(db_path: Path) -> list[dict]:
             str(db_path.parent / "target"),
         ]
     )
-    # `success` n'est vrai que si tout passe : 2 modèles (stg_r67, flux_r67) + 6 data tests
-    # (not_null pdl/debut/fin/nature/periode_id + unique periode_id).
+    # `success` n'est vrai que si tout passe : 3 modèles (stg_r67, couche longue
+    # int_r67__energie_par_classe, flux_r67) + 6 data tests (not_null pdl/debut/fin/nature/
+    # periode_id + unique periode_id) + le seed de correspondance et ses 4 data tests.
     assert resultat.success, f"dbt build a échoué : {resultat.exception}"
-    assert len(resultat.result) == 8
+    assert len(resultat.result) == 14
 
     con = duckdb.connect(str(db_path))
     # periode_debut/periode_fin sont des TIMESTAMPTZ (instants) : rendu déterministe en

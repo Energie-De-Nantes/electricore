@@ -113,7 +113,11 @@ class RelevéIndex(pa.DataFrameModel):
         for cond in conditions[1:]:
             combined_condition = combined_condition & cond
 
-        return df_lazy.select(combined_condition.alias("mesures_valides"))
+        # Un relevé sans AUCUN index (rectification R15 au forfait : consommation seule,
+        # guide GUI.0292 §3.2, #753) n'a pas de mesure attendue par cadran.
+        sans_index = pl.all_horizontal(pl.col(col_index(cadran)).is_null() for cadran in CADRANS)
+
+        return df_lazy.select((sans_index | combined_condition).alias("mesures_valides"))
 
     class Config:
         """Configuration du modèle."""

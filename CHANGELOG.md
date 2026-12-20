@@ -9,6 +9,57 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [3.12.0] - 2026-12-20
+
+Les mesures Enedis entrent par classe temporelle, en format long, avec un 8ᵉ cadran
+(pointe) : les index et énergies C1-C4 arrivent enfin complets (R64, R67, R15, C15, R151),
+et le R17 devient un flux connu. Côté santé, un nouveau signalement `classe_sans_cadran` et
+un catalogue de vérifications unique. Au déploiement : lancer un `rebuild` dbt, et prévoir
+que **tous les `source_hash` des méta-périodes changent une fois**.
+
+### ✨ Ajouté
+
+- **Pointe, 8ᵉ cadran** (#819, ADR-0061) : `index_pointe_kwh` / `energie_pointe_kwh` partout
+  où la liste des cadrans se déplie (flux_*, relevés, énergie, méta-périodes, chronologie,
+  provision ; client 0.8.0). Classes `P` (R64 C1-C4) et `Pointe` (R67, R17) ; vide en C5, hors
+  synthèse hp ← hph + hpb, comptée dans le total consommé.
+- **Mesures par classe temporelle** (ADR-0061, #813, #815-#818, #820) : chaque flux de relevés
+  (R151, R64, R15, C15, R67, R17) a sa couche longue — une ligne par relevé × côté
+  (distributeur, fournisseur) × classe — et le mart `mesures_par_classe` les réunit ; les tables
+  `flux_*` en sont désormais le pivot sur les cadrans, via une correspondance classe → cadran
+  versionnée (HPE/HCE = hpb/hcb).
+- **Signalement `classe_sans_cadran`** (#814) : une classe temporelle reçue qu'aucun cadran ne
+  couvre est signalée par flux (`GET /sante`, bot `/sante`, Kiosque).
+- **R17 flux connu** (#647) : ingestion, linéarisation dbt et chaîne de parité ADR-0053.
+- **Plages heures creuses du C15** (#756) : `flux_c15` porte l'identifiant et le libellé de la
+  plage HC en saison haute et en saison basse (C15 v5.1.1 et plus).
+- **Fiches des flux Enedis** (#765) : 24 fiches par guide dans la documentation « Trouver la
+  donnée ».
+
+### 🔄 Modifié
+
+- **Santé, un seul catalogue** (#833, PRD #831) : toutes les vérifications vivent dans
+  `core/sante/`, pures, dans une liste unique ; `GET /sante` ne calcule le mois que si une
+  vérification choisie le lit — un `?code=` hors mois rend désormais `mois: null`, même sur base
+  vide. Signalements inchangés.
+- **Base sans aucune période → `503 precondition`** (#832) partout où le contexte mensuel est
+  chargé (méta-périodes, santé, taxes, déclaration CTA, facturation), au lieu d'une réponse vide
+  ou d'une erreur opaque.
+
+### 🐛 Corrigé
+
+- **`flux_r15` fidèle au guide** (#753) : chaque calendrier dans sa colonne (le distributeur
+  portait le calendrier fournisseur), index des relevés non communicants lus sur la grille
+  fournisseur, relevés annulés écartés (nouvelle colonne `statut_releve`).
+- **Index C1-C4 du R64** (#760) : ils ne sont plus écartés par le filtre sur l'indice de valeur
+  (`iv` nul hors Linky).
+
+### ⚠️ Au déploiement
+
+- **Tous les `source_hash` des méta-périodes changent une fois** (`energie_pointe_kwh` entre
+  dans l'empreinte) et les tables `flux_*` gagnent leurs colonnes pointe : lancer un `rebuild`
+  dbt au déploiement ; un ERP qui relit un mois déjà tiré le verra comme modifié.
+
 ## [3.11.1] - 2026-12-18
 
 Correctif du module santé : les mesures de `borne_manquante` se lisaient comme une

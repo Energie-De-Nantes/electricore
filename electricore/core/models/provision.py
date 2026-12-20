@@ -55,6 +55,8 @@ class EnergieParPeriodeR67(pa.DataFrameModel):
     energie_hpb_kwh: pl.Int64 = pa.Field(nullable=True)
     energie_hch_kwh: pl.Int64 = pa.Field(nullable=True)
     energie_hcb_kwh: pl.Int64 = pa.Field(nullable=True)
+    # Pointe (ADR-0061) : colonne optionnelle, absente d'une base bâtie avant l'ajout.
+    energie_pointe_kwh: pl.Int64 | None = pa.Field(nullable=True)
 
     class Config:
         # `strict = False` : R67 porte d'autres colonnes (code_grille, periode_*, motif…)
@@ -111,6 +113,7 @@ class EstimationProvision(pa.DataFrameModel):
     energie_hpb_kwh: pl.Float64 = _champ_kwh_annuel("hpb", nullable=True)
     energie_hch_kwh: pl.Float64 = _champ_kwh_annuel("hch", nullable=True)
     energie_hcb_kwh: pl.Float64 = _champ_kwh_annuel("hcb", nullable=True)
+    energie_pointe_kwh: pl.Float64 | None = _champ_kwh_annuel("pointe", nullable=True)
 
     # --- Provision mensuelle (kWh) — `/12` plate ---
     energie_base_mensuel_kwh: pl.Float64 = _champ_kwh_mensuel("base", nullable=False)
@@ -120,6 +123,7 @@ class EstimationProvision(pa.DataFrameModel):
     energie_hpb_mensuel_kwh: pl.Float64 = _champ_kwh_mensuel("hpb", nullable=True)
     energie_hch_mensuel_kwh: pl.Float64 = _champ_kwh_mensuel("hch", nullable=True)
     energie_hcb_mensuel_kwh: pl.Float64 = _champ_kwh_mensuel("hcb", nullable=True)
+    energie_pointe_mensuel_kwh: pl.Float64 | None = _champ_kwh_mensuel("pointe", nullable=True)
 
     # --- Métadonnées de couverture (décision 3, #487/#489) ---
     couverture_debut: pl.Date = pa.Field(nullable=True)  # borne de la fenêtre retenue

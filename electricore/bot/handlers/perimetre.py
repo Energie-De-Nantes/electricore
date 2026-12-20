@@ -11,7 +11,7 @@ from telegram.ext import ContextTypes
 
 from electricore.bot.auth import require_allowed
 from electricore.bot.client import ElectriCoreClient
-from electricore.bot.format import escape
+from electricore.bot.format import escape, lignes_sous_limite
 
 _TITRE_MENU = "<b>Périmètre</b> — exports C15 + affaires SGE en cours :"
 _USAGE = "Usage : /perimetre — ou /perimetre entrees, /perimetre sorties, /perimetre pdls, /perimetre affaires"
@@ -21,8 +21,6 @@ _EXPORTS = {
     "sorties": ("sorties_c15.xlsx", "Sorties C15 (RES, CFNS)"),
     "pdls": ("perimetre_pdls.csv", "PDL du périmètre actif — pour une demande M023 (relevés quotidiens R64)"),
 }
-
-_TELEGRAM_MSG_MAX = 4096  # limite dure de l'API Telegram par message
 
 
 def clavier_principal() -> InlineKeyboardMarkup:
@@ -43,23 +41,18 @@ def _formater_affaires(affaires: list[dict]) -> str:
     if not affaires:
         return "✅ Aucune affaire en cours."
     entete = f"<b>Affaires en cours</b> ({len(affaires)}) :"
-    lignes = [entete]
-    # La liste arrive triée par ancienneté décroissante : on garde les plus anciennes
-    # (= les plus actionnables) et on tronque la queue si on dépasse la limite Telegram —
-    # sinon edit_message_text échoue (>4096 car.) et le bot reste muet (cf. facturation.py).
-    budget = _TELEGRAM_MSG_MAX - 100
-    affichees = 0
+    toutes = []
     for a in affaires:
         prestation = a.get("prestation_libelle") or a.get("prestation") or "?"
         etat = a.get("dernier_etat_libelle") or a.get("dernier_etat") or "?"
-        ligne = (
+        toutes.append(
             f"• <code>{escape(a.get('pdl'))}</code> — {escape(prestation)} · "
             f"{escape(etat)} · {a.get('anciennete_jours')} j"
         )
-        if sum(len(li) + 1 for li in lignes) + len(ligne) > budget:
-            break
-        lignes.append(ligne)
-        affichees += 1
+    # La liste arrive triée par ancienneté décroissante : on garde les plus anciennes
+    # (= les plus actionnables) et on tronque la queue au-delà de la limite Telegram.
+    lignes = lignes_sous_limite([entete, *toutes])
+    affichees = len(lignes) - 1
     if affichees < len(affaires):
         lignes.append(f"\n<i>… et {len(affaires) - affichees} autres (les plus anciennes affichées)</i>")
     return "\n".join(lignes)

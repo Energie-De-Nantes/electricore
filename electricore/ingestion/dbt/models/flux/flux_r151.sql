@@ -1,10 +1,11 @@
 -- Linéarisation R151 : une ligne par RELEVÉ, index par cadran en colonnes.
 --
--- Le staging porte le grain relevé (releve_id). Agrégation conditionnelle sur le
--- DOMAINE FERMÉ des 7 cadrans (core/models/cadrans.py) plutôt qu'un PIVOT : le
--- contrat de colonnes des loaders core est stable quel que soit le corpus (un
--- PIVOT ne crée que les colonnes rencontrées → binder error aval sur les absentes).
--- Les classes hors domaine (ex. INCONNU) sont ignorées — non consommées par l'aval.
+-- Pivot large de la couche longue `int_r151__index_par_classe` (ADR-0061, #813) : côté
+-- distributeur, sur les cadrans (core/models/cadrans.py). Agrégation conditionnelle
+-- plutôt qu'un PIVOT : le contrat de colonnes des loaders core est stable quel que soit
+-- le corpus (un PIVOT ne crée que les colonnes rencontrées → binder error aval sur les
+-- absentes). Une classe sans cadran (ex. INCONNU) ne tombe dans aucune colonne ; elle
+-- reste dans la couche longue (mart `mesures_par_classe`, test warn).
 
 -- Identité (ADR-0028, #232) : releve_id = CLÉ MÉTIER déterministe
 -- (source|pdl|date|discriminant), stable sur re-livraison. R151 (télérelevé
@@ -28,18 +29,10 @@ with flat as (
 ),
 
 classes as (
-    select
-        releve_id as occurrence_id,
-        lower(c.classe ->> '$.Id_Classe_Temporelle')   as cadran,
-        -- Wh → kWh entier (floor par index, ADR-0034). // = division entière DuckDB ;
-        -- les index sont des cumuls non négatifs → floor exact. L'erreur de troncature
-        -- télescope (< 1 kWh sur la vie du registre).
-        case when unite = 'Wh'
-             then cast(c.classe ->> '$.Valeur' as bigint) // 1000
-             else cast(c.classe ->> '$.Valeur' as bigint)
-        end                                            as valeur
-    from {{ ref('stg_r151') }},
-        unnest(cast(releve -> '$.Classe_Temporelle_Distributeur' as json[])) as c(classe)
+    -- Unité (Wh → kWh entier, ADR-0034) déjà appliquée par la couche longue.
+    select occurrence_id, cadran, valeur
+    from {{ ref('int_r151__index_par_classe') }}
+    where cote = 'distributeur'
 ),
 
 cadrans as (

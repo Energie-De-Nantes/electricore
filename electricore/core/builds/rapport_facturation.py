@@ -15,8 +15,8 @@ import polars as pl
 from pandera.typing.polars import DataFrame
 
 from electricore.core.builds.contexte_mensuel import (
-    _COLONNES_CALCULEES,
-    _COLONNES_CONTRAT,
+    COLONNES_CALCULEES,
+    COLONNES_CONTRAT,
     ContexteMensuel,
     rapprocher,
 )
@@ -73,7 +73,7 @@ def rapport_facturation(ctx: ContexteMensuel, lignes: DataFrame[LignesFacture]) 
 def _ordre_facturiste(df: pl.DataFrame) -> pl.DataFrame:
     """Ordre du livrable : passe-plat (ordre d'entrée — les identifiants ERP que
     le facturiste reconnaît), puis contrat, puis colonnes calculées Enedis."""
-    fixes = [*_COLONNES_CONTRAT, *_COLONNES_CALCULEES]
+    fixes = [*COLONNES_CONTRAT, *COLONNES_CALCULEES]
     passe_plat = [c for c in df.columns if c not in fixes]
     return df.select([*passe_plat, *[c for c in fixes if c in df.columns]])
 

@@ -28,7 +28,7 @@ def test_config_ne_dependend_pas_de_dlt():
 def test_flux_connus_retourne_les_cles_de_flux_yaml_en_minuscules():
     connus = flux_connus()
 
-    assert connus == {"c15", "f12", "f15", "r15", "r151", "r64", "r67", "c12", "affaires"}
+    assert connus == {"c15", "f12", "f15", "r15", "r151", "r64", "r67", "c12", "r17", "affaires"}
 
 
 def test_flux_connus_est_un_frozenset():

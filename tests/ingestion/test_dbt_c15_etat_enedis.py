@@ -81,7 +81,9 @@ def lignes(tmp_path_factory) -> dict[str, dict]:
     lander_documents_bruts(pipeline, "raw_c15", [document])
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("DBT_DUCKDB_PATH", str(db_path))
-        commande = ["run", "--select", "+flux_c15", "--target-path", str(tmp / "target")]
+        # build (modèles + seed de correspondance des classes, ADR-0061), sans les data tests.
+        commande = ["build", "--select", "+flux_c15", "--resource-type", "model", "--resource-type", "seed"]
+        commande += ["--target-path", str(tmp / "target")]
         res = dbtRunner().invoke([*commande, "--project-dir", str(PROJET_DBT), "--profiles-dir", str(PROJET_DBT)])
     assert res.success, res.exception
     con = duckdb.connect(str(db_path))
