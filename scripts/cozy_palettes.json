@@ -1,0 +1,2183 @@
+{
+  "_doc": "Catalogue de palettes cozy pour cozify_excalidraw. Génération : cozify.py gen cozy_palettes.json <palette> <src.excalidraw> <dst.excalidraw>",
+  "role_system": "réduit : neutre + A(données) + B(alerte/frontière) + C(repère) + code(dark)",
+  "palettes": {
+    "actuel": {
+      "hex": [
+        "#f7f2e9",
+        "#292524",
+        "#15803d",
+        "#c2410c",
+        "#7e22ce",
+        "#b91c1c"
+      ],
+      "mood": "actuel (Tailwind warm)",
+      "best_for": "référence electricore",
+      "metrics": {
+        "paper": "#f7f2e9",
+        "paper_lum": 0.951,
+        "paper_ok": true,
+        "dark": "#292524",
+        "code_text": "#f7f2e9",
+        "accents": {
+          "A_donnees": "#178c43",
+          "B_alerte": "#9a330a",
+          "C_repere": "#9a330a"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "B~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a705c",
+            "solid": "#d6d2cd",
+            "hachure": "#b2ab9f",
+            "text": "#575042"
+          },
+          "A": {
+            "stroke": "#178c43",
+            "solid": "#d8eee0",
+            "hachure": "#50e287",
+            "text": "#147b3a"
+          },
+          "B": {
+            "stroke": "#9a330a",
+            "solid": "#f1ddd5",
+            "hachure": "#f3733f",
+            "text": "#862d08"
+          },
+          "C": {
+            "stroke": "#9a330a",
+            "solid": "#f1ddd5",
+            "hachure": "#f3733f",
+            "text": "#862d08"
+          },
+          "dark": {
+            "stroke": "#292524",
+            "solid": "#292524",
+            "hachure": "#292524",
+            "text": "#f7f2e9"
+          }
+        }
+      }
+    },
+    "nostalgic-homey": {
+      "hex": [
+        "#D19A6A",
+        "#B7A99A",
+        "#6B4C3A",
+        "#FFF5E1",
+        "#2D3A37",
+        "#BFD3C1"
+      ],
+      "mood": "clean calm nostalgic",
+      "best_for": "vintage comfort",
+      "metrics": {
+        "paper": "#FFF5E1",
+        "paper_lum": 0.964,
+        "paper_ok": true,
+        "dark": "#2D3A37",
+        "code_text": "#FFF5E1",
+        "accents": {
+          "A_donnees": "#426146",
+          "B_alerte": "#6a4b39",
+          "C_repere": "#7d4f26"
+        },
+        "distinct_accents": 3,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 17.3,
+        "confusable_pairs": [
+          "neutre~A (ΔE 21)",
+          "neutre~B (ΔE 17)",
+          "B~C (ΔE 19)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a715c",
+            "solid": "#d6d3cd",
+            "hachure": "#b2ac9f",
+            "text": "#575042"
+          },
+          "A": {
+            "stroke": "#426146",
+            "solid": "#e0e6e1",
+            "hachure": "#86ac8a",
+            "text": "#3a553d"
+          },
+          "B": {
+            "stroke": "#6a4b39",
+            "solid": "#e8e2de",
+            "hachure": "#b7917b",
+            "text": "#5d4232"
+          },
+          "C": {
+            "stroke": "#7d4f26",
+            "solid": "#ebe2db",
+            "hachure": "#cf9563",
+            "text": "#6d4522"
+          },
+          "dark": {
+            "stroke": "#2D3A37",
+            "solid": "#2D3A37",
+            "hachure": "#2D3A37",
+            "text": "#FFF5E1"
+          }
+        }
+      }
+    },
+    "autumn-fireplace": {
+      "hex": [
+        "#C85A0D",
+        "#DBAF8D",
+        "#6B3F21",
+        "#3E3B32",
+        "#D4B363",
+        "#F5B7B2",
+        "#FFF5E1",
+        "#A0522D",
+        "#B80C30",
+        "#E5AA8E"
+      ],
+      "mood": "warm cozy autumn",
+      "best_for": "fireplace glow",
+      "metrics": {
+        "paper": "#FFF5E1",
+        "paper_lum": 0.964,
+        "paper_ok": true,
+        "dark": "#3E3B32",
+        "code_text": "#FFF5E1",
+        "accents": {
+          "A_donnees": "#806523",
+          "B_alerte": "#901c13",
+          "C_repere": "#806523"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a715c",
+            "solid": "#d6d3cd",
+            "hachure": "#b2ac9f",
+            "text": "#575042"
+          },
+          "A": {
+            "stroke": "#806523",
+            "solid": "#ece7da",
+            "hachure": "#d3b15f",
+            "text": "#70581f"
+          },
+          "B": {
+            "stroke": "#901c13",
+            "solid": "#efd9d7",
+            "hachure": "#e8564a",
+            "text": "#7e1910"
+          },
+          "C": {
+            "stroke": "#806523",
+            "solid": "#ece7da",
+            "hachure": "#d3b15f",
+            "text": "#70581f"
+          },
+          "dark": {
+            "stroke": "#3E3B32",
+            "solid": "#3E3B32",
+            "hachure": "#3E3B32",
+            "text": "#FFF5E1"
+          }
+        }
+      }
+    },
+    "warm-inviting": {
+      "hex": [
+        "#CFAF8D",
+        "#A65E2E",
+        "#EDE5D4",
+        "#6F4F31",
+        "#D3B08C",
+        "#B2866E",
+        "#F1E3D3",
+        "#3D2A25",
+        "#7A4B34",
+        "#F8F3E4"
+      ],
+      "mood": "warm inviting",
+      "best_for": "cozy neutral",
+      "metrics": {
+        "paper": "#F8F3E4",
+        "paper_lum": 0.952,
+        "paper_ok": true,
+        "dark": "#3D2A25",
+        "code_text": "#F8F3E4",
+        "accents": {
+          "A_donnees": "#7c5427",
+          "B_alerte": "#804823",
+          "C_repere": "#7c5427"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~B (ΔE 11)",
+          "A~C (ΔE 0)",
+          "B~C (ΔE 11)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a735c",
+            "solid": "#d6d3cd",
+            "hachure": "#b2ad9f",
+            "text": "#575242"
+          },
+          "A": {
+            "stroke": "#7c5427",
+            "solid": "#ebe3db",
+            "hachure": "#ce9d64",
+            "text": "#6c4a22"
+          },
+          "B": {
+            "stroke": "#804823",
+            "solid": "#ece1da",
+            "hachure": "#d38d5f",
+            "text": "#703f1f"
+          },
+          "C": {
+            "stroke": "#7c5427",
+            "solid": "#ebe3db",
+            "hachure": "#ce9d64",
+            "text": "#6c4a22"
+          },
+          "dark": {
+            "stroke": "#3D2A25",
+            "solid": "#3D2A25",
+            "hachure": "#3D2A25",
+            "text": "#F8F3E4"
+          }
+        }
+      }
+    },
+    "coffee-kitchen": {
+      "hex": [
+        "#4B3C2A",
+        "#D9CBAE",
+        "#6F4C3E",
+        "#F5F5DC",
+        "#3F3D3E"
+      ],
+      "mood": "cozy coffee",
+      "best_for": "kitchen warmth",
+      "metrics": {
+        "paper": "#F5F5DC",
+        "paper_lum": 0.95,
+        "paper_ok": true,
+        "dark": "#342a1d",
+        "code_text": "#F5F5DC",
+        "accents": {
+          "A_donnees": "#6f5c34",
+          "B_alerte": "#69483a",
+          "C_repere": "#6f5c34"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "neutre~A (ΔE 20)",
+          "neutre~C (ΔE 20)",
+          "A~B (ΔE 19)",
+          "A~C (ΔE 0)",
+          "B~C (ΔE 19)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a7a5c",
+            "solid": "#d6d6cd",
+            "hachure": "#b2b29f",
+            "text": "#575742"
+          },
+          "A": {
+            "stroke": "#6f5c34",
+            "solid": "#e9e5dd",
+            "hachure": "#bea674",
+            "text": "#61502e"
+          },
+          "B": {
+            "stroke": "#69483a",
+            "solid": "#e7e1df",
+            "hachure": "#b68d7c",
+            "text": "#5c3f33"
+          },
+          "C": {
+            "stroke": "#6f5c34",
+            "solid": "#e9e5dd",
+            "hachure": "#bea674",
+            "text": "#61502e"
+          },
+          "dark": {
+            "stroke": "#342a1d",
+            "solid": "#342a1d",
+            "hachure": "#342a1d",
+            "text": "#F5F5DC"
+          }
+        }
+      }
+    },
+    "seashell-teal": {
+      "hex": [
+        "#a66041",
+        "#fdf2ed",
+        "#efccd2",
+        "#3f7a6e"
+      ],
+      "mood": "tan cream seashell teal",
+      "best_for": "soft warm",
+      "metrics": {
+        "paper": "#fdf2ed",
+        "paper_lum": 0.96,
+        "paper_ok": true,
+        "dark": "#1c3631",
+        "code_text": "#fdf2ed",
+        "accents": {
+          "A_donnees": "#386c61",
+          "B_alerte": "#7c2736",
+          "C_repere": "#75442e"
+        },
+        "distinct_accents": 3,
+        "distinguishable_box_types": 5,
+        "min_delta_e": 26.7,
+        "confusable_pairs": [],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a665c",
+            "solid": "#d6cfcd",
+            "hachure": "#b2a59f",
+            "text": "#574942"
+          },
+          "A": {
+            "stroke": "#386c61",
+            "solid": "#dee8e6",
+            "hachure": "#78baac",
+            "text": "#315e55"
+          },
+          "B": {
+            "stroke": "#7c2736",
+            "solid": "#ebdbde",
+            "hachure": "#ce6476",
+            "text": "#6d222f"
+          },
+          "C": {
+            "stroke": "#75442e",
+            "solid": "#eae0dc",
+            "hachure": "#c6886c",
+            "text": "#673b28"
+          },
+          "dark": {
+            "stroke": "#1c3631",
+            "solid": "#1c3631",
+            "hachure": "#1c3631",
+            "text": "#fdf2ed"
+          }
+        }
+      }
+    },
+    "sunset": {
+      "hex": [
+        "#FDC685",
+        "#FE956E",
+        "#FA6676",
+        "#F34C78",
+        "#D43E8B"
+      ],
+      "mood": "warm gradient",
+      "best_for": "sunset",
+      "metrics": {
+        "paper": "#f4f2f0",
+        "paper_lum": 0.95,
+        "paper_ok": true,
+        "dark": "#3d1429",
+        "code_text": "#f4f2f0",
+        "accents": {
+          "A_donnees": "#a15803",
+          "B_alerte": "#9e0516",
+          "C_repere": "#a15803"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a6b5c",
+            "solid": "#d6d1cd",
+            "hachure": "#b2a89f",
+            "text": "#574c42"
+          },
+          "A": {
+            "stroke": "#a15803",
+            "solid": "#f2e4d4",
+            "hachure": "#fca136",
+            "text": "#8c4d02"
+          },
+          "B": {
+            "stroke": "#9e0516",
+            "solid": "#f1d4d8",
+            "hachure": "#f9394e",
+            "text": "#8a0513"
+          },
+          "C": {
+            "stroke": "#a15803",
+            "solid": "#f2e4d4",
+            "hachure": "#fca136",
+            "text": "#8c4d02"
+          },
+          "dark": {
+            "stroke": "#3d1429",
+            "solid": "#3d1429",
+            "hachure": "#3d1429",
+            "text": "#f4f2f0"
+          }
+        }
+      }
+    },
+    "vivid-warm": {
+      "hex": [
+        "#CA1A5A",
+        "#EF1C6C",
+        "#FAAA18",
+        "#F77A17",
+        "#D84E0E"
+      ],
+      "mood": "vivid rose orange",
+      "best_for": "high energy",
+      "metrics": {
+        "paper": "#f4f3f0",
+        "paper_lum": 0.953,
+        "paper_ok": true,
+        "dark": "#3d1423",
+        "code_text": "#f4f3f0",
+        "accents": {
+          "A_donnees": "#a06803",
+          "B_alerte": "#9e4905",
+          "C_repere": "#a06803"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a735c",
+            "solid": "#d6d3cd",
+            "hachure": "#b2ad9f",
+            "text": "#575242"
+          },
+          "A": {
+            "stroke": "#a06803",
+            "solid": "#f2e7d4",
+            "hachure": "#fbb637",
+            "text": "#8c5b03"
+          },
+          "B": {
+            "stroke": "#9e4905",
+            "solid": "#f1e1d5",
+            "hachure": "#f88e3a",
+            "text": "#8a4005"
+          },
+          "C": {
+            "stroke": "#a06803",
+            "solid": "#f2e7d4",
+            "hachure": "#fbb637",
+            "text": "#8c5b03"
+          },
+          "dark": {
+            "stroke": "#3d1423",
+            "solid": "#3d1423",
+            "hachure": "#3d1423",
+            "text": "#f4f3f0"
+          }
+        }
+      }
+    },
+    "caramel": {
+      "hex": [
+        "#D57C3A",
+        "#B0582A",
+        "#704C36",
+        "#A26436",
+        "#BE8656"
+      ],
+      "mood": "caramel burnt orange",
+      "best_for": "cozy brown",
+      "metrics": {
+        "paper": "#f4f2f0",
+        "paper_lum": 0.95,
+        "paper_ok": true,
+        "dark": "#37251b",
+        "code_text": "#f4f2f0",
+        "accents": {
+          "A_donnees": "#874a1d",
+          "B_alerte": "#6e4b35",
+          "C_repere": "#874a1d"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "neutre~B (ΔE 20)",
+          "A~C (ΔE 0)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a6b5c",
+            "solid": "#d6d1cd",
+            "hachure": "#b2a89f",
+            "text": "#574c42"
+          },
+          "A": {
+            "stroke": "#874a1d",
+            "solid": "#ede1d9",
+            "hachure": "#db8f57",
+            "text": "#764119"
+          },
+          "B": {
+            "stroke": "#6e4b35",
+            "solid": "#e8e2de",
+            "hachure": "#bd9075",
+            "text": "#60412e"
+          },
+          "C": {
+            "stroke": "#874a1d",
+            "solid": "#ede1d9",
+            "hachure": "#db8f57",
+            "text": "#764119"
+          },
+          "dark": {
+            "stroke": "#37251b",
+            "solid": "#37251b",
+            "hachure": "#37251b",
+            "text": "#f4f2f0"
+          }
+        }
+      }
+    },
+    "g1-sage": {
+      "hex": [
+        "#A3B18A",
+        "#DAD7CD",
+        "#588157",
+        "#3A5A40",
+        "#344E41"
+      ],
+      "mood": "clean calm modern",
+      "best_for": "wellness, UI, packaging",
+      "metrics": {
+        "paper": "#f4f3f0",
+        "paper_lum": 0.953,
+        "paper_ok": true,
+        "dark": "#213129",
+        "code_text": "#f4f3f0",
+        "accents": {
+          "A_donnees": "#406347",
+          "B_alerte": "#566241",
+          "C_repere": "#566241"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "neutre~B (ΔE 16)",
+          "neutre~C (ΔE 16)",
+          "A~B (ΔE 11)",
+          "A~C (ΔE 11)",
+          "B~C (ΔE 0)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a735c",
+            "solid": "#d6d3cd",
+            "hachure": "#b2ad9f",
+            "text": "#575242"
+          },
+          "A": {
+            "stroke": "#406347",
+            "solid": "#e0e6e1",
+            "hachure": "#83af8b",
+            "text": "#38573e"
+          },
+          "B": {
+            "stroke": "#566241",
+            "solid": "#e4e6e0",
+            "hachure": "#9fad85",
+            "text": "#4b5639"
+          },
+          "C": {
+            "stroke": "#566241",
+            "solid": "#e4e6e0",
+            "hachure": "#9fad85",
+            "text": "#4b5639"
+          },
+          "dark": {
+            "stroke": "#213129",
+            "solid": "#213129",
+            "hachure": "#213129",
+            "text": "#f4f3f0"
+          }
+        }
+      }
+    },
+    "g2-mint": {
+      "hex": [
+        "#B8F2E6",
+        "#AED9E0",
+        "#FAF3DD",
+        "#5E6472",
+        "#FFA69E"
+      ],
+      "mood": "fresh airy youthful",
+      "best_for": "skincare, social, light branding",
+      "metrics": {
+        "paper": "#FAF3DD",
+        "paper_lum": 0.951,
+        "paper_ok": true,
+        "dark": "#25272d",
+        "code_text": "#FAF3DD",
+        "accents": {
+          "A_donnees": "#198a73",
+          "B_alerte": "#a30d00",
+          "C_repere": "#a30d00"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "B~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a735c",
+            "solid": "#d6d4cd",
+            "hachure": "#b2ae9f",
+            "text": "#575242"
+          },
+          "A": {
+            "stroke": "#198a73",
+            "solid": "#d8eee9",
+            "hachure": "#53dfc2",
+            "text": "#167964"
+          },
+          "B": {
+            "stroke": "#a30d00",
+            "solid": "#f2d6d4",
+            "hachure": "#ff4433",
+            "text": "#8f0c00"
+          },
+          "C": {
+            "stroke": "#a30d00",
+            "solid": "#f2d6d4",
+            "hachure": "#ff4433",
+            "text": "#8f0c00"
+          },
+          "dark": {
+            "stroke": "#25272d",
+            "solid": "#25272d",
+            "hachure": "#25272d",
+            "text": "#FAF3DD"
+          }
+        }
+      }
+    },
+    "g3-emerald-gold": {
+      "hex": [
+        "#0B6E4F",
+        "#2E8B57",
+        "#D4AF37",
+        "#F7F3E3",
+        "#1E1E1E"
+      ],
+      "mood": "rich classic confident",
+      "best_for": "premium marketing, events",
+      "metrics": {
+        "paper": "#F7F3E3",
+        "paper_lum": 0.95,
+        "paper_ok": true,
+        "dark": "#1E1E1E",
+        "code_text": "#F7F3E3",
+        "accents": {
+          "A_donnees": "#0f946b",
+          "B_alerte": "#866d1d",
+          "C_repere": "#866d1d"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "B~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a745c",
+            "solid": "#d6d4cd",
+            "hachure": "#b2ae9f",
+            "text": "#575342"
+          },
+          "A": {
+            "stroke": "#0f946b",
+            "solid": "#d6f0e8",
+            "hachure": "#46ecb8",
+            "text": "#0d825d"
+          },
+          "B": {
+            "stroke": "#866d1d",
+            "solid": "#ede8d9",
+            "hachure": "#dbbc57",
+            "text": "#766019"
+          },
+          "C": {
+            "stroke": "#866d1d",
+            "solid": "#ede8d9",
+            "hachure": "#dbbc57",
+            "text": "#766019"
+          },
+          "dark": {
+            "stroke": "#1E1E1E",
+            "solid": "#1E1E1E",
+            "hachure": "#1E1E1E",
+            "text": "#F7F3E3"
+          }
+        }
+      }
+    },
+    "g4-teal": {
+      "hex": [
+        "#0FA3B1",
+        "#B5E2FA",
+        "#F9F7F3",
+        "#2A9D8F",
+        "#264653"
+      ],
+      "mood": "modern clear energetic",
+      "best_for": "tech startups, UI",
+      "metrics": {
+        "paper": "#F9F7F3",
+        "paper_lum": 0.969,
+        "paper_ok": true,
+        "dark": "#1a2f38",
+        "code_text": "#F9F7F3",
+        "accents": {
+          "A_donnees": "#0d8b96",
+          "B_alerte": "#0a6799",
+          "C_repere": "#0d8b96"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a715c",
+            "solid": "#d6d3cd",
+            "hachure": "#b2ac9f",
+            "text": "#575042"
+          },
+          "A": {
+            "stroke": "#0d8b96",
+            "solid": "#d6eef0",
+            "hachure": "#43e0ef",
+            "text": "#0b7984"
+          },
+          "B": {
+            "stroke": "#0a6799",
+            "solid": "#d5e7f0",
+            "hachure": "#40b4f2",
+            "text": "#095a86"
+          },
+          "C": {
+            "stroke": "#0d8b96",
+            "solid": "#d6eef0",
+            "hachure": "#43e0ef",
+            "text": "#0b7984"
+          },
+          "dark": {
+            "stroke": "#1a2f38",
+            "solid": "#1a2f38",
+            "hachure": "#1a2f38",
+            "text": "#F9F7F3"
+          }
+        }
+      }
+    },
+    "g5-lime-red": {
+      "hex": [
+        "#A7C957",
+        "#6A994E",
+        "#386641",
+        "#F2E8CF",
+        "#BC4749"
+      ],
+      "mood": "playful bold high-impact",
+      "best_for": "sporty, launches, banners",
+      "metrics": {
+        "paper": "#F2E8CF",
+        "paper_lum": 0.91,
+        "paper_ok": true,
+        "dark": "#1d3522",
+        "code_text": "#F2E8CF",
+        "accents": {
+          "A_donnees": "#3a6943",
+          "B_alerte": "#782c2d",
+          "C_repere": "#637c28"
+        },
+        "distinct_accents": 3,
+        "distinguishable_box_types": 5,
+        "min_delta_e": 30.7,
+        "confusable_pairs": [],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a725c",
+            "solid": "#d6d3cd",
+            "hachure": "#b2ad9f",
+            "text": "#575142"
+          },
+          "A": {
+            "stroke": "#3a6943",
+            "solid": "#dee7e0",
+            "hachure": "#7bb787",
+            "text": "#335c3b"
+          },
+          "B": {
+            "stroke": "#782c2d",
+            "solid": "#eadcdc",
+            "hachure": "#c9696b",
+            "text": "#692627"
+          },
+          "C": {
+            "stroke": "#637c28",
+            "solid": "#e6ebdb",
+            "hachure": "#aecd65",
+            "text": "#566c23"
+          },
+          "dark": {
+            "stroke": "#1d3522",
+            "solid": "#1d3522",
+            "hachure": "#1d3522",
+            "text": "#F2E8CF"
+          }
+        }
+      }
+    },
+    "g6-graygreen": {
+      "hex": [
+        "#CAD2C5",
+        "#84A98C",
+        "#52796F",
+        "#354F52",
+        "#2F3E46"
+      ],
+      "mood": "neutral mature minimal",
+      "best_for": "websites, editorial, decks",
+      "metrics": {
+        "paper": "#f2f4f1",
+        "paper_lum": 0.953,
+        "paper_ok": true,
+        "dark": "#212b31",
+        "code_text": "#f2f4f1",
+        "accents": {
+          "A_donnees": "#436049",
+          "B_alerte": "#436049",
+          "C_repere": "#436049"
+        },
+        "distinct_accents": 1,
+        "distinguishable_box_types": 2,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "neutre~A (ΔE 12)",
+          "neutre~B (ΔE 12)",
+          "neutre~C (ΔE 12)",
+          "A~B (ΔE 0)",
+          "A~C (ΔE 0)",
+          "B~C (ΔE 0)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#67785e",
+            "solid": "#d0d5cd",
+            "hachure": "#a6b1a0",
+            "text": "#4a5643"
+          },
+          "A": {
+            "stroke": "#436049",
+            "solid": "#e0e6e1",
+            "hachure": "#87ab8f",
+            "text": "#3b5440"
+          },
+          "B": {
+            "stroke": "#436049",
+            "solid": "#e0e6e1",
+            "hachure": "#87ab8f",
+            "text": "#3b5440"
+          },
+          "C": {
+            "stroke": "#436049",
+            "solid": "#e0e6e1",
+            "hachure": "#87ab8f",
+            "text": "#3b5440"
+          },
+          "dark": {
+            "stroke": "#212b31",
+            "solid": "#212b31",
+            "hachure": "#212b31",
+            "text": "#f2f4f1"
+          }
+        }
+      }
+    },
+    "g7-bright": {
+      "hex": [
+        "#06D6A0",
+        "#1B9AAA",
+        "#EF476F",
+        "#FFD166",
+        "#073B4C"
+      ],
+      "mood": "fun bright summer-ready",
+      "best_for": "travel, campaigns, social",
+      "metrics": {
+        "paper": "#f4f3f0",
+        "paper_lum": 0.953,
+        "paper_ok": true,
+        "dark": "#073B4C",
+        "code_text": "#f4f3f0",
+        "accents": {
+          "A_donnees": "#049f77",
+          "B_alerte": "#960d2e",
+          "C_repere": "#a37200"
+        },
+        "distinct_accents": 3,
+        "distinguishable_box_types": 5,
+        "min_delta_e": 48.9,
+        "confusable_pairs": [],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a735c",
+            "solid": "#d6d3cd",
+            "hachure": "#b2ad9f",
+            "text": "#575242"
+          },
+          "A": {
+            "stroke": "#049f77",
+            "solid": "#d4f2ea",
+            "hachure": "#39f9c7",
+            "text": "#048b68"
+          },
+          "B": {
+            "stroke": "#960d2e",
+            "solid": "#f0d6dc",
+            "hachure": "#ef436c",
+            "text": "#830b28"
+          },
+          "C": {
+            "stroke": "#a37200",
+            "solid": "#f2e9d4",
+            "hachure": "#ffc233",
+            "text": "#8f6400"
+          },
+          "dark": {
+            "stroke": "#073B4C",
+            "solid": "#073B4C",
+            "hachure": "#073B4C",
+            "text": "#f4f3f0"
+          }
+        }
+      }
+    },
+    "g8-navy": {
+      "hex": [
+        "#0D1B2A",
+        "#1B263B",
+        "#E0E1DD",
+        "#1F7A1F",
+        "#2F3E46"
+      ],
+      "mood": "refined calm editorial",
+      "best_for": "magazine, portfolios",
+      "metrics": {
+        "paper": "#f3f3f1",
+        "paper_lum": 0.952,
+        "paper_ok": true,
+        "dark": "#0D1B2A",
+        "code_text": "#f3f3f1",
+        "accents": {
+          "A_donnees": "#218221",
+          "B_alerte": "#54574d",
+          "C_repere": "#54574d"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "neutre~B (ΔE 12)",
+          "neutre~C (ΔE 12)",
+          "B~C (ΔE 0)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#737363",
+            "solid": "#d4d4cf",
+            "hachure": "#aeaea3",
+            "text": "#525247"
+          },
+          "A": {
+            "stroke": "#218221",
+            "solid": "#daecda",
+            "hachure": "#5cd65c",
+            "text": "#1d721d"
+          },
+          "B": {
+            "stroke": "#54574d",
+            "solid": "#e3e4e2",
+            "hachure": "#9c9f93",
+            "text": "#4a4c43"
+          },
+          "C": {
+            "stroke": "#54574d",
+            "solid": "#e3e4e2",
+            "hachure": "#9c9f93",
+            "text": "#4a4c43"
+          },
+          "dark": {
+            "stroke": "#0D1B2A",
+            "solid": "#0D1B2A",
+            "hachure": "#0D1B2A",
+            "text": "#f3f3f1"
+          }
+        }
+      }
+    },
+    "g9-green-blush": {
+      "hex": [
+        "#7FB685",
+        "#CFE8CC",
+        "#F4ACB7",
+        "#FFE5D9",
+        "#3D405B"
+      ],
+      "mood": "romantic soft balanced",
+      "best_for": "wedding, beauty, invitations",
+      "metrics": {
+        "paper": "#FFE5D9",
+        "paper_lum": 0.923,
+        "paper_ok": true,
+        "dark": "#212231",
+        "code_text": "#FFE5D9",
+        "accents": {
+          "A_donnees": "#3b6840",
+          "B_alerte": "#901326",
+          "C_repere": "#901326"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "B~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a665c",
+            "solid": "#d6cfcd",
+            "hachure": "#b2a59f",
+            "text": "#574942"
+          },
+          "A": {
+            "stroke": "#3b6840",
+            "solid": "#dfe7e0",
+            "hachure": "#7db583",
+            "text": "#345b38"
+          },
+          "B": {
+            "stroke": "#901326",
+            "solid": "#efd7db",
+            "hachure": "#e74b63",
+            "text": "#7e1121"
+          },
+          "C": {
+            "stroke": "#901326",
+            "solid": "#efd7db",
+            "hachure": "#e74b63",
+            "text": "#7e1121"
+          },
+          "dark": {
+            "stroke": "#212231",
+            "solid": "#212231",
+            "hachure": "#212231",
+            "text": "#FFE5D9"
+          }
+        }
+      }
+    },
+    "g10-neon": {
+      "hex": [
+        "#39FF14",
+        "#0B1320",
+        "#1C2541",
+        "#5BC0BE",
+        "#FFFFFF"
+      ],
+      "mood": "futuristic high-contrast bold",
+      "best_for": "gaming, tech promos",
+      "metrics": {
+        "paper": "#FFFFFF",
+        "paper_lum": 1.0,
+        "paper_ok": true,
+        "dark": "#0B1320",
+        "code_text": "#FFFFFF",
+        "accents": {
+          "A_donnees": "#2d7674",
+          "B_alerte": "#1aa300",
+          "C_repere": "#1aa300"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "B~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#6b6b6b",
+            "solid": "#d1d1d1",
+            "hachure": "#a8a8a8",
+            "text": "#4c4c4c"
+          },
+          "A": {
+            "stroke": "#2d7674",
+            "solid": "#dceaea",
+            "hachure": "#6cc6c5",
+            "text": "#286766"
+          },
+          "B": {
+            "stroke": "#1aa300",
+            "solid": "#d8f2d4",
+            "hachure": "#53ff33",
+            "text": "#168f00"
+          },
+          "C": {
+            "stroke": "#1aa300",
+            "solid": "#d8f2d4",
+            "hachure": "#53ff33",
+            "text": "#168f00"
+          },
+          "dark": {
+            "stroke": "#0B1320",
+            "solid": "#0B1320",
+            "hachure": "#0B1320",
+            "text": "#FFFFFF"
+          }
+        }
+      }
+    },
+    "g11-corp": {
+      "hex": [
+        "#2D6A4F",
+        "#1B4332",
+        "#081C15",
+        "#1D3557",
+        "#F1FAEE"
+      ],
+      "mood": "professional reliable structured",
+      "best_for": "business decks, fintech",
+      "metrics": {
+        "paper": "#F1FAEE",
+        "paper_lum": 0.964,
+        "paper_ok": true,
+        "dark": "#081C15",
+        "code_text": "#F1FAEE",
+        "accents": {
+          "A_donnees": "#2f7457",
+          "B_alerte": "#294b7a",
+          "C_repere": "#2f7457"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#647a5c",
+            "solid": "#cfd6cd",
+            "hachure": "#a3b29f",
+            "text": "#475742"
+          },
+          "A": {
+            "stroke": "#2f7457",
+            "solid": "#dceae4",
+            "hachure": "#6ec4a0",
+            "text": "#29664c"
+          },
+          "B": {
+            "stroke": "#294b7a",
+            "solid": "#dbe2eb",
+            "hachure": "#6690cc",
+            "text": "#24416b"
+          },
+          "C": {
+            "stroke": "#2f7457",
+            "solid": "#dceae4",
+            "hachure": "#6ec4a0",
+            "text": "#29664c"
+          },
+          "dark": {
+            "stroke": "#081C15",
+            "solid": "#081C15",
+            "hachure": "#081C15",
+            "text": "#F1FAEE"
+          }
+        }
+      }
+    },
+    "g12-spring": {
+      "hex": [
+        "#A8DADC",
+        "#B7E4C7",
+        "#E9F5DB",
+        "#FFD6A5",
+        "#FFADAD"
+      ],
+      "mood": "cheerful friendly light",
+      "best_for": "seasonal, cute graphics",
+      "metrics": {
+        "paper": "#E9F5DB",
+        "paper_lum": 0.935,
+        "paper_ok": true,
+        "dark": "#17393a",
+        "code_text": "#E9F5DB",
+        "accents": {
+          "A_donnees": "#2d7747",
+          "B_alerte": "#a30000",
+          "C_repere": "#a35900"
+        },
+        "distinct_accents": 3,
+        "distinguishable_box_types": 5,
+        "min_delta_e": 36.3,
+        "confusable_pairs": [],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#6c7a5c",
+            "solid": "#d1d6cd",
+            "hachure": "#a9b29f",
+            "text": "#4d5742"
+          },
+          "A": {
+            "stroke": "#2d7747",
+            "solid": "#dceae1",
+            "hachure": "#6bc78c",
+            "text": "#27683e"
+          },
+          "B": {
+            "stroke": "#a30000",
+            "solid": "#f2d4d4",
+            "hachure": "#ff3333",
+            "text": "#8f0000"
+          },
+          "C": {
+            "stroke": "#a35900",
+            "solid": "#f2e4d4",
+            "hachure": "#ffa233",
+            "text": "#8f4e00"
+          },
+          "dark": {
+            "stroke": "#17393a",
+            "solid": "#17393a",
+            "hachure": "#17393a",
+            "text": "#E9F5DB"
+          }
+        }
+      }
+    },
+    "p1-blush": {
+      "hex": [
+        "#f7c6d0",
+        "#f3a6b8",
+        "#e47a9d",
+        "#fff1e8",
+        "#5b3a4e"
+      ],
+      "mood": "soft romantic comforting",
+      "best_for": "wedding invitation",
+      "metrics": {
+        "paper": "#fff1e8",
+        "paper_lum": 0.957,
+        "paper_ok": true,
+        "dark": "#32202b",
+        "code_text": "#fff1e8",
+        "accents": {
+          "A_donnees": "#901330",
+          "B_alerte": "#901330",
+          "C_repere": "#901330"
+        },
+        "distinct_accents": 1,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~B (ΔE 0)",
+          "A~C (ΔE 0)",
+          "B~C (ΔE 0)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a685c",
+            "solid": "#d6d0cd",
+            "hachure": "#b2a69f",
+            "text": "#574b42"
+          },
+          "A": {
+            "stroke": "#901330",
+            "solid": "#efd7dd",
+            "hachure": "#e74b70",
+            "text": "#7e112a"
+          },
+          "B": {
+            "stroke": "#901330",
+            "solid": "#efd7dd",
+            "hachure": "#e74b70",
+            "text": "#7e112a"
+          },
+          "C": {
+            "stroke": "#901330",
+            "solid": "#efd7dd",
+            "hachure": "#e74b70",
+            "text": "#7e112a"
+          },
+          "dark": {
+            "stroke": "#32202b",
+            "solid": "#32202b",
+            "hachure": "#32202b",
+            "text": "#fff1e8"
+          }
+        }
+      }
+    },
+    "p2-playful": {
+      "hex": [
+        "#ff6fb1",
+        "#ff9ad5",
+        "#ffd1ea",
+        "#7be0ff",
+        "#2b2d42"
+      ],
+      "mood": "playful youthful energetic",
+      "best_for": "social media post",
+      "metrics": {
+        "paper": "#ffd1ea",
+        "paper_lum": 0.885,
+        "paper_ok": true,
+        "dark": "#2b2d42",
+        "code_text": "#ffd1ea",
+        "accents": {
+          "A_donnees": "#007da3",
+          "B_alerte": "#a3004b",
+          "C_repere": "#a3004b"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "B~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a5c6d",
+            "solid": "#d6cdd2",
+            "hachure": "#b29faa",
+            "text": "#57424e"
+          },
+          "A": {
+            "stroke": "#007da3",
+            "solid": "#d4ebf2",
+            "hachure": "#33cfff",
+            "text": "#006d8f"
+          },
+          "B": {
+            "stroke": "#a3004b",
+            "solid": "#f2d4e2",
+            "hachure": "#ff3390",
+            "text": "#8f0041"
+          },
+          "C": {
+            "stroke": "#a3004b",
+            "solid": "#f2d4e2",
+            "hachure": "#ff3390",
+            "text": "#8f0041"
+          },
+          "dark": {
+            "stroke": "#2b2d42",
+            "solid": "#2b2d42",
+            "hachure": "#2b2d42",
+            "text": "#ffd1ea"
+          }
+        }
+      }
+    },
+    "p3-dustyrose": {
+      "hex": [
+        "#e9a0b8",
+        "#d26a8d",
+        "#b14a72",
+        "#e8e8ee",
+        "#2f2f35"
+      ],
+      "mood": "modern balanced professional",
+      "best_for": "UI landing page",
+      "metrics": {
+        "paper": "#e8e8ee",
+        "paper_lum": 0.912,
+        "paper_ok": true,
+        "dark": "#2f2f35",
+        "code_text": "#e8e8ee",
+        "accents": {
+          "A_donnees": "#851f40",
+          "B_alerte": "#851f40",
+          "C_repere": "#851f40"
+        },
+        "distinct_accents": 1,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~B (ΔE 0)",
+          "A~C (ΔE 0)",
+          "B~C (ΔE 0)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#5c5c7a",
+            "solid": "#cdcdd6",
+            "hachure": "#9f9fb2",
+            "text": "#424257"
+          },
+          "A": {
+            "stroke": "#851f40",
+            "solid": "#edd9e0",
+            "hachure": "#d95983",
+            "text": "#741b38"
+          },
+          "B": {
+            "stroke": "#851f40",
+            "solid": "#edd9e0",
+            "hachure": "#d95983",
+            "text": "#741b38"
+          },
+          "C": {
+            "stroke": "#851f40",
+            "solid": "#edd9e0",
+            "hachure": "#d95983",
+            "text": "#741b38"
+          },
+          "dark": {
+            "stroke": "#2f2f35",
+            "solid": "#2f2f35",
+            "hachure": "#2f2f35",
+            "text": "#e8e8ee"
+          }
+        }
+      }
+    },
+    "p4-neon": {
+      "hex": [
+        "#ff2ea6",
+        "#ff5fd2",
+        "#b300ff",
+        "#111322",
+        "#00f5d4"
+      ],
+      "mood": "bold futuristic nightlife",
+      "best_for": "event poster",
+      "metrics": {
+        "paper": "#f4f0f3",
+        "paper_lum": 0.947,
+        "paper_ok": true,
+        "dark": "#111322",
+        "code_text": "#f4f0f3",
+        "accents": {
+          "A_donnees": "#00a38d",
+          "B_alerte": "#a3005e",
+          "C_repere": "#a3005e"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "B~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a5c73",
+            "solid": "#d6cdd3",
+            "hachure": "#b29fad",
+            "text": "#574252"
+          },
+          "A": {
+            "stroke": "#00a38d",
+            "solid": "#d4f2ee",
+            "hachure": "#33ffe4",
+            "text": "#008f7c"
+          },
+          "B": {
+            "stroke": "#a3005e",
+            "solid": "#f2d4e5",
+            "hachure": "#ff33a8",
+            "text": "#8f0052"
+          },
+          "C": {
+            "stroke": "#a3005e",
+            "solid": "#f2d4e5",
+            "hachure": "#ff33a8",
+            "text": "#8f0052"
+          },
+          "dark": {
+            "stroke": "#111322",
+            "solid": "#111322",
+            "hachure": "#111322",
+            "text": "#f4f0f3"
+          }
+        }
+      }
+    },
+    "p5-mauve": {
+      "hex": [
+        "#d9a4b4",
+        "#c07a97",
+        "#8a4b66",
+        "#f6f1f4",
+        "#1f1b1d"
+      ],
+      "mood": "elegant editorial mature",
+      "best_for": "magazine layout",
+      "metrics": {
+        "paper": "#f6f1f4",
+        "paper_lum": 0.952,
+        "paper_ok": true,
+        "dark": "#1f1b1d",
+        "code_text": "#f6f1f4",
+        "accents": {
+          "A_donnees": "#733044",
+          "B_alerte": "#733044",
+          "C_repere": "#733044"
+        },
+        "distinct_accents": 1,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~B (ΔE 0)",
+          "A~C (ΔE 0)",
+          "B~C (ΔE 0)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a5c6e",
+            "solid": "#d6cdd2",
+            "hachure": "#b29faa",
+            "text": "#57424e"
+          },
+          "A": {
+            "stroke": "#733044",
+            "solid": "#e9dde0",
+            "hachure": "#c36f88",
+            "text": "#652a3c"
+          },
+          "B": {
+            "stroke": "#733044",
+            "solid": "#e9dde0",
+            "hachure": "#c36f88",
+            "text": "#652a3c"
+          },
+          "C": {
+            "stroke": "#733044",
+            "solid": "#e9dde0",
+            "hachure": "#c36f88",
+            "text": "#652a3c"
+          },
+          "dark": {
+            "stroke": "#1f1b1d",
+            "solid": "#1f1b1d",
+            "hachure": "#1f1b1d",
+            "text": "#f6f1f4"
+          }
+        }
+      }
+    },
+    "p6-copper": {
+      "hex": [
+        "#f4b6c2",
+        "#e79aa7",
+        "#c97c7a",
+        "#f7efe9",
+        "#3d2b2f"
+      ],
+      "mood": "luxurious warm refined",
+      "best_for": "product packaging",
+      "metrics": {
+        "paper": "#f7efe9",
+        "paper_lum": 0.944,
+        "paper_ok": true,
+        "dark": "#3d2b2f",
+        "code_text": "#f7efe9",
+        "accents": {
+          "A_donnees": "#8e152d",
+          "B_alerte": "#8e152d",
+          "C_repere": "#8e152d"
+        },
+        "distinct_accents": 1,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~B (ΔE 0)",
+          "A~C (ΔE 0)",
+          "B~C (ΔE 0)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a695c",
+            "solid": "#d6d1cd",
+            "hachure": "#b2a79f",
+            "text": "#574b42"
+          },
+          "A": {
+            "stroke": "#8e152d",
+            "solid": "#eed8dc",
+            "hachure": "#e44e6b",
+            "text": "#7c1327"
+          },
+          "B": {
+            "stroke": "#8e152d",
+            "solid": "#eed8dc",
+            "hachure": "#e44e6b",
+            "text": "#7c1327"
+          },
+          "C": {
+            "stroke": "#8e152d",
+            "solid": "#eed8dc",
+            "hachure": "#e44e6b",
+            "text": "#7c1327"
+          },
+          "dark": {
+            "stroke": "#3d2b2f",
+            "solid": "#3d2b2f",
+            "hachure": "#3d2b2f",
+            "text": "#f7efe9"
+          }
+        }
+      }
+    },
+    "p7-cafe": {
+      "hex": [
+        "#ffc1d6",
+        "#ff8fb8",
+        "#ff5f9e",
+        "#fff7fb",
+        "#7a3b55"
+      ],
+      "mood": "sweet friendly cheerful",
+      "best_for": "cafe menu flyer",
+      "metrics": {
+        "paper": "#fff7fb",
+        "paper_lum": 0.98,
+        "paper_ok": true,
+        "dark": "#371b26",
+        "code_text": "#fff7fb",
+        "accents": {
+          "A_donnees": "#a30037",
+          "B_alerte": "#a30037",
+          "C_repere": "#a30037"
+        },
+        "distinct_accents": 1,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~B (ΔE 0)",
+          "A~C (ΔE 0)",
+          "B~C (ΔE 0)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a5c6b",
+            "solid": "#d6cdd1",
+            "hachure": "#b29fa8",
+            "text": "#57424c"
+          },
+          "A": {
+            "stroke": "#a30037",
+            "solid": "#f2d4de",
+            "hachure": "#ff3378",
+            "text": "#8f0030"
+          },
+          "B": {
+            "stroke": "#a30037",
+            "solid": "#f2d4de",
+            "hachure": "#ff3378",
+            "text": "#8f0030"
+          },
+          "C": {
+            "stroke": "#a30037",
+            "solid": "#f2d4de",
+            "hachure": "#ff3378",
+            "text": "#8f0030"
+          },
+          "dark": {
+            "stroke": "#371b26",
+            "solid": "#371b26",
+            "hachure": "#371b26",
+            "text": "#fff7fb"
+          }
+        }
+      }
+    },
+    "p8-pink-sky": {
+      "hex": [
+        "#f9b7c8",
+        "#f48fb1",
+        "#a1cfff",
+        "#ffffff",
+        "#3a3a44"
+      ],
+      "mood": "airy serene optimistic",
+      "best_for": "website hero banner",
+      "metrics": {
+        "paper": "#ffffff",
+        "paper_lum": 1.0,
+        "paper_ok": true,
+        "dark": "#26262c",
+        "code_text": "#ffffff",
+        "accents": {
+          "A_donnees": "#0050a3",
+          "B_alerte": "#970d30",
+          "C_repere": "#970d30"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "B~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#6b6b6b",
+            "solid": "#d1d1d1",
+            "hachure": "#a8a8a8",
+            "text": "#4c4c4c"
+          },
+          "A": {
+            "stroke": "#0050a3",
+            "solid": "#d4e3f2",
+            "hachure": "#3397ff",
+            "text": "#00468f"
+          },
+          "B": {
+            "stroke": "#970d30",
+            "solid": "#f0d6dd",
+            "hachure": "#ef436f",
+            "text": "#840b2a"
+          },
+          "C": {
+            "stroke": "#970d30",
+            "solid": "#f0d6dd",
+            "hachure": "#ef436f",
+            "text": "#840b2a"
+          },
+          "dark": {
+            "stroke": "#26262c",
+            "solid": "#26262c",
+            "hachure": "#26262c",
+            "text": "#ffffff"
+          }
+        }
+      }
+    },
+    "p9-raspberry": {
+      "hex": [
+        "#ff4d88",
+        "#d8346c",
+        "#7b1e3a",
+        "#f3d2dc",
+        "#2a1c1f"
+      ],
+      "mood": "rich indulgent dramatic",
+      "best_for": "brand identity",
+      "metrics": {
+        "paper": "#f3d2dc",
+        "paper_lum": 0.867,
+        "paper_ok": true,
+        "dark": "#2a1c1f",
+        "code_text": "#f3d2dc",
+        "accents": {
+          "A_donnees": "#83203e",
+          "B_alerte": "#83203e",
+          "C_repere": "#83203e"
+        },
+        "distinct_accents": 1,
+        "distinguishable_box_types": 3,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~B (ΔE 0)",
+          "A~C (ΔE 0)",
+          "B~C (ΔE 0)"
+        ],
+        "usable": false,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a5c66",
+            "solid": "#d6cdcf",
+            "hachure": "#b29fa5",
+            "text": "#574249"
+          },
+          "A": {
+            "stroke": "#83203e",
+            "solid": "#ecdadf",
+            "hachure": "#d75b80",
+            "text": "#731c36"
+          },
+          "B": {
+            "stroke": "#83203e",
+            "solid": "#ecdadf",
+            "hachure": "#d75b80",
+            "text": "#731c36"
+          },
+          "C": {
+            "stroke": "#83203e",
+            "solid": "#ecdadf",
+            "hachure": "#d75b80",
+            "text": "#731c36"
+          },
+          "dark": {
+            "stroke": "#2a1c1f",
+            "solid": "#2a1c1f",
+            "hachure": "#2a1c1f",
+            "text": "#f3d2dc"
+          }
+        }
+      }
+    },
+    "p10-tropical": {
+      "hex": [
+        "#ff4f79",
+        "#ff8fb1",
+        "#1fbfb8",
+        "#e9fff9",
+        "#24303a"
+      ],
+      "mood": "tropical vibrant fun",
+      "best_for": "summer flyer",
+      "metrics": {
+        "paper": "#e9fff9",
+        "paper_lum": 0.972,
+        "paper_ok": true,
+        "dark": "#24303a",
+        "code_text": "#e9fff9",
+        "accents": {
+          "A_donnees": "#178c87",
+          "B_alerte": "#a30027",
+          "C_repere": "#a30027"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "B~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#5c7a73",
+            "solid": "#cdd6d3",
+            "hachure": "#9fb2ad",
+            "text": "#425752"
+          },
+          "A": {
+            "stroke": "#178c87",
+            "solid": "#d8eeed",
+            "hachure": "#4fe3dc",
+            "text": "#147b76"
+          },
+          "B": {
+            "stroke": "#a30027",
+            "solid": "#f2d4db",
+            "hachure": "#ff3364",
+            "text": "#8f0022"
+          },
+          "C": {
+            "stroke": "#a30027",
+            "solid": "#f2d4db",
+            "hachure": "#ff3364",
+            "text": "#8f0022"
+          },
+          "dark": {
+            "stroke": "#24303a",
+            "solid": "#24303a",
+            "hachure": "#24303a",
+            "text": "#e9fff9"
+          }
+        }
+      }
+    },
+    "p11-clay": {
+      "hex": [
+        "#f3b3b3",
+        "#e8897e",
+        "#c46a5d",
+        "#f7f1ed",
+        "#3f2a2a"
+      ],
+      "mood": "earthy grounded artisanal",
+      "best_for": "ceramic packaging",
+      "metrics": {
+        "paper": "#f7f1ed",
+        "paper_lum": 0.95,
+        "paper_ok": true,
+        "dark": "#3f2a2a",
+        "code_text": "#f7f1ed",
+        "accents": {
+          "A_donnees": "#78352c",
+          "B_alerte": "#8d1616",
+          "C_repere": "#78352c"
+        },
+        "distinct_accents": 2,
+        "distinguishable_box_types": 4,
+        "min_delta_e": 0.0,
+        "confusable_pairs": [
+          "A~C (ΔE 0)"
+        ],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a685c",
+            "solid": "#d6d0cd",
+            "hachure": "#b2a69f",
+            "text": "#574b42"
+          },
+          "A": {
+            "stroke": "#78352c",
+            "solid": "#eadedc",
+            "hachure": "#c97569",
+            "text": "#692f26"
+          },
+          "B": {
+            "stroke": "#8d1616",
+            "solid": "#eed8d8",
+            "hachure": "#e34f4f",
+            "text": "#7b1313"
+          },
+          "C": {
+            "stroke": "#78352c",
+            "solid": "#eadedc",
+            "hachure": "#c97569",
+            "text": "#692f26"
+          },
+          "dark": {
+            "stroke": "#3f2a2a",
+            "solid": "#3f2a2a",
+            "hachure": "#3f2a2a",
+            "text": "#f7f1ed"
+          }
+        }
+      }
+    },
+    "dusk-muted": {
+      "hex": [
+        "#833b5e",
+        "#bd5c79",
+        "#d0a184",
+        "#ccaab0",
+        "#5a7ba3",
+        "#4c6091",
+        "#6b5c89",
+        "#7d5d92"
+      ],
+      "mood": "muted dusky editorial",
+      "best_for": "moody (échantillonnée à l'œil)",
+      "metrics": {
+        "paper": "#f4f0f1",
+        "paper_lum": 0.946,
+        "paper_ok": true,
+        "dark": "#381928",
+        "code_text": "#f4f0f1",
+        "accents": {
+          "A_donnees": "#38476b",
+          "B_alerte": "#742f44",
+          "C_repere": "#76492d"
+        },
+        "distinct_accents": 3,
+        "distinguishable_box_types": 5,
+        "min_delta_e": 27.8,
+        "confusable_pairs": [],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#7a5c64",
+            "solid": "#d6cdcf",
+            "hachure": "#b29fa3",
+            "text": "#574247"
+          },
+          "A": {
+            "stroke": "#38476b",
+            "solid": "#dee1e8",
+            "hachure": "#798cb9",
+            "text": "#313e5e"
+          },
+          "B": {
+            "stroke": "#742f44",
+            "solid": "#e9dce0",
+            "hachure": "#c46e88",
+            "text": "#66293b"
+          },
+          "C": {
+            "stroke": "#76492d",
+            "solid": "#eae1dc",
+            "hachure": "#c78e6b",
+            "text": "#674027"
+          },
+          "dark": {
+            "stroke": "#381928",
+            "solid": "#381928",
+            "hachure": "#381928",
+            "text": "#f4f0f1"
+          }
+        }
+      }
+    },
+    "glomzy-07": {
+      "hex": [
+        "#d9d3d9",
+        "#b8b0b9",
+        "#9a919b",
+        "#6d606d",
+        "#473c47",
+        "#2a202a",
+        "#c28683",
+        "#a7776b",
+        "#865d56",
+        "#694744",
+        "#3e2730",
+        "#8a2e3f",
+        "#a83f48",
+        "#c55650",
+        "#d37755",
+        "#dc995d",
+        "#dec575",
+        "#a8b164",
+        "#6f975e",
+        "#3b6b58",
+        "#2d494b",
+        "#466f77",
+        "#6c9ba7",
+        "#9db8c5",
+        "#7e8aa7",
+        "#524f73",
+        "#483355",
+        "#613661",
+        "#823e69",
+        "#b6607c",
+        "#d3a092",
+        "#d6b7b1",
+        "#5f80a6",
+        "#566794",
+        "#74628f",
+        "#6c437a",
+        "#54373a",
+        "#612b38",
+        "#36373d",
+        "#432d42"
+      ],
+      "mood": "gloomy x cozy (40 col)",
+      "best_for": "Glomzy v07 — Cactus Celery",
+      "metrics": {
+        "paper": "#f3f1f3",
+        "paper_lum": 0.948,
+        "paper_ok": true,
+        "dark": "#2a202a",
+        "code_text": "#f3f1f3",
+        "accents": {
+          "A_donnees": "#3a6957",
+          "B_alerte": "#7b2d29",
+          "C_repere": "#864f1d"
+        },
+        "distinct_accents": 3,
+        "distinguishable_box_types": 5,
+        "min_delta_e": 30.8,
+        "confusable_pairs": [],
+        "usable": true,
+        "roles": {
+          "neutre": {
+            "stroke": "#736373",
+            "solid": "#d4cfd4",
+            "hachure": "#aea3ae",
+            "text": "#524752"
+          },
+          "A": {
+            "stroke": "#3a6957",
+            "solid": "#dee7e4",
+            "hachure": "#7cb69f",
+            "text": "#335c4c"
+          },
+          "B": {
+            "stroke": "#7b2d29",
+            "solid": "#ebdcdb",
+            "hachure": "#cc6b66",
+            "text": "#6b2724"
+          },
+          "C": {
+            "stroke": "#864f1d",
+            "solid": "#ede2d9",
+            "hachure": "#db9557",
+            "text": "#754519"
+          },
+          "dark": {
+            "stroke": "#2a202a",
+            "solid": "#2a202a",
+            "hachure": "#2a202a",
+            "text": "#f3f1f3"
+          }
+        }
+      }
+    }
+  }
+}
