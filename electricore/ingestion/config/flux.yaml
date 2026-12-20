@@ -55,6 +55,13 @@ C12:
   format: xml
   file_regex: "*_C12_*.xml"
 
+# R17 (index et consommations C2-C4, dont autoconsommation collective — SGE GUI 0131).
+# Zip `ENEDIS_R17_<EIC>_<contrat>_NNNNN_<horodate>.zip` (#647).
+R17:
+  file_pattern: "**/*_R17_*.zip"
+  format: xml
+  file_regex: "*.xml"
+
 # X12 (affaires initiées par l'instance) + X13 (affaires reçues d'autres acteurs)
 # partagent le même schéma XSD → une seule table brute `raw_affaires` ; l'origine se
 # dérive du nom de fichier dans le modèle dbt. Le glob `[23]` capture X12 et X13 sans

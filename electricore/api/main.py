@@ -12,7 +12,6 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from electricore.api.config import settings
-from electricore.api.routers import admin as admin_router
 from electricore.api.routers import affaires as affaires_router
 from electricore.api.routers import chronologie as chronologie_router
 from electricore.api.routers import declaration_cta as declaration_cta_router
@@ -32,6 +31,7 @@ from electricore.api.routers import turpe_variable as turpe_variable_router
 from electricore.api.serializers.jsonl import lever_defs_itemschema_jsonl
 from electricore.api.services import duckdb_service
 from electricore.config import runtime
+from electricore.core.builds.contexte_mensuel import AucunePeriodeCalculee
 from electricore.core.loaders.duckdb import DuckDBLockError
 
 logger = logging.getLogger(__name__)
@@ -110,7 +110,6 @@ app = FastAPI(
             "ADR-0029/0032 ; authentification requise)",
         },
         {"name": "ingestion", "description": "Lancement et suivi de l'ingestion des flux (authentification requise)"},
-        {"name": "admin", "description": "Endpoints d'administration (authentification requise)"},
         {
             "name": "taxes",
             "description": "Registre des taux régulés en vigueur — millésimes et péremption de TURPE, "
@@ -165,8 +164,22 @@ async def verrou_duckdb_en_503(request, exc: DuckDBLockError) -> JSONResponse:
     )
 
 
+@app.exception_handler(AucunePeriodeCalculee)
+async def aucune_periode_en_503(request, exc: AucunePeriodeCalculee) -> JSONResponse:
+    """Aucune période calculée (contexte mensuel, #832) → 503 `precondition`, conversion centrale.
+
+    Même forme que les refus « base incomplète » des services : le client la mappe en
+    `PreconditionNonRemplie`, sans logique par route.
+    """
+    logger.warning("Lecture refusée, aucune période calculée (%s %s) : %s", request.method, request.url, exc)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": f"Base incomplète : {exc}. Relancer l'ingestion, puis réessayer."},
+        headers={"X-Error-Kind": "precondition"},
+    )
+
+
 # Routers per-domaine (issue #82). Chaque router porte son tag OpenAPI et ses endpoints.
-app.include_router(admin_router.router)
 app.include_router(ingestion_router.router)
 app.include_router(flux_router.router)
 app.include_router(releves_router.router)

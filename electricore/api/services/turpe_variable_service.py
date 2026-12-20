@@ -24,7 +24,8 @@ PARIS = ZoneInfo("Europe/Paris")
 # un ajout de champ optionnel reste additif et ne change pas la version.
 CONTRAT_VERSION = 1
 
-# Colonnes d'énergie attendues dans la requête (les 7 cadrans, nullables → 0).
+# Colonnes d'énergie attendues dans la requête (les 8 cadrans de CADRANS, nullables → 0).
+# La pointe est acceptée mais n'a pas de prix (hors CADRANS_TARIFES, core/pipelines/turpe.py).
 COLONNES_ENERGIE: tuple[str, ...] = tuple(col_energie(c) for c in CADRANS)
 
 
@@ -33,7 +34,8 @@ def calculer_turpe_variable(lignes: list[dict]) -> list[dict]:
 
     Args:
         lignes: lot de dicts `{id, formule_tarifaire_acheminement, debut,
-            energie_*_kwh}`. Les 7 cadrans sont optionnels (absents/`None` → 0).
+            energie_*_kwh}`. Les 8 cadrans sont optionnels (absents/`None` → 0) ;
+            la pointe est acceptée mais non tarifée (hors `CADRANS_TARIFES`).
             `debut` est un `datetime` (tz-aware ou naïf, normalisé Europe/Paris).
 
     Returns:

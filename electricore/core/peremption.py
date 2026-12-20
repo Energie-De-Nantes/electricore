@@ -66,7 +66,7 @@ def dernier_jalon(rythme: RythmeAttendu, a_date: dt.date) -> dt.date:
     )
 
 
-def _derniers_starts_des_csv() -> dict[str, dt.date]:
+def derniers_starts_des_csv() -> dict[str, dt.date]:
     """Dernière entrée en vigueur connue par fichier de taux versionné."""
     # Import local : éviter le coût des pipelines au chargement du module
     from electricore.core.pipelines.accise import load_accise_rules
@@ -95,7 +95,7 @@ def avertissements_peremption(
             versionnés si None. Les taxes absentes du mapping sont ignorées.
     """
     if derniers_starts is None:
-        derniers_starts = _derniers_starts_des_csv()
+        derniers_starts = derniers_starts_des_csv()
 
     avertissements = []
     for rythme in RYTHMES:

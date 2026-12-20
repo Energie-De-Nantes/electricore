@@ -80,7 +80,13 @@ def _energies(max_size: int = 12) -> st.SearchStrategy[pl.DataFrame]:
             # PeriodeMeta exige ≥ 0 : on génère du réaliste (écart signalé en PR)
             **{
                 col: st.floats(0.0, 1e6, allow_nan=False)
-                for col in ["energie_base_kwh", "energie_hp_kwh", "energie_hc_kwh", "turpe_variable_eur"]
+                for col in [
+                    "energie_base_kwh",
+                    "energie_hp_kwh",
+                    "energie_hc_kwh",
+                    "energie_pointe_kwh",
+                    "turpe_variable_eur",
+                ]
             },
         },
         max_size=max_size,

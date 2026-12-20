@@ -2,7 +2,7 @@
 
 Le bot reste pur client HTTP et ne calcule rien : il interroge `GET /sante` à deux cadences
 et pousse dans le chat de notification (`BOT__NOTIFY_CHAT_ID`) chaque signalement nouveau,
-une fois, puis de nouveau si ses mesures changent (sauf `contrat_mois`, voir `_cle`). Lecture rapide (`lire_exploitation`) : jobs d'ingestion en
+une fois, puis de nouveau si ses mesures changent (sauf `contrat_mois` et `classe_sans_cadran`, voir `_cle`). Lecture rapide (`lire_exploitation`) : jobs d'ingestion en
 échec (#157), taux régulés présumés périmés (#186), sans calcul du mois. Lecture lente
 (`lire_donnee`) : vérifications de donnée, en un récapitulatif. L'amorçage au démarrage est
 silencieux ; un envoi raté est retenté au passage suivant.
@@ -32,11 +32,17 @@ def _cle(signalement: dict) -> tuple:
     """Ce qui a été annoncé : (code, sujet, mesures), pour ré-annoncer un changement réel.
 
     Sauf `contrat_mois` : (code, sujet) seul, ses mesures portent les dates de dernier relevé,
-    qui bougent chaque jour.
+    qui bougent chaque jour. Et `classe_sans_cadran` : ses comptes grossissent à chaque relevé
+    reçu, seules ses (calendrier, classe) comptent.
     """
     cle = signalement["code"], tuple(sorted(signalement["sujet"].items()))
     if signalement["sujet"]["type"] == "contrat_mois":
         return cle
+    if signalement["code"] == "classe_sans_cadran":
+        return (
+            *cle,
+            tuple(sorted((c["id_calendrier"], c["classe_temporelle"]) for c in signalement["mesures"]["classes"])),
+        )
     return (*cle, json.dumps(signalement["mesures"], sort_keys=True, default=str))
 
 

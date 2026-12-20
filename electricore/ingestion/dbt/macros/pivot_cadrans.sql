@@ -4,7 +4,7 @@
 -- `index_*_kwh` — à partir de la var `cadrans_releve` (SOURCE UNIQUE = core/models/cadrans.py,
 -- injectée dans dbt_project.yml). Remplace les `CASE WHEN` recopiés à la main dans chaque
 -- modèle de linéarisation (flux_r151, flux_r64, flux_r15, flux_c15) et le contrat du mart.
--- La liste des 7 cadrans cesse d'être recopiée ~7 fois : une dérive est attrapée par
+-- La liste des cadrans cesse d'être recopiée ~7 fois : une dérive est attrapée par
 -- tests/ingestion/test_cadrans_source_unique.py (parité var dbt ↔ CADRANS).
 --
 -- Args :

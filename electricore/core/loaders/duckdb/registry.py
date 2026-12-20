@@ -67,6 +67,18 @@ DESCRIPTOR_C12 = FluxDescriptor(
 )
 
 
+# Flux R17 - Index et consommations C2-C4 (#647). SELECT * sur le modèle dbt `flux_r17`
+# (format long : relevé × type de mesure × classe temporelle, grille distributeur). Pas de
+# validateur Pandera : aucun seam de calcul core ne consomme encore R17 (ADR-0035 §5,
+# même raisonnement que C12) — le premier consommateur établira le contrat.
+DESCRIPTOR_R17 = FluxDescriptor(
+    flux_name="R17",
+    table="flux_enedis.flux_r17",
+    transform=None,
+    validator=None,
+)
+
+
 # Flux R151 - Relevés périodiques. SELECT * (ADR-0042, #395) : la forme résiduelle
 # (source, ordre_index, placeholders null RSC/FTA, precision) et l'instant J+1 vivent
 # désormais dans le modèle dbt `flux_r151`. date_releve sert l'INSTANT harmonisé (révise
@@ -83,9 +95,9 @@ DESCRIPTOR_R151 = FluxDescriptor(
 
 
 # Flux R15 - Relevés avec événements. SELECT * (ADR-0042, #397) : la forme résiduelle
-# (rename id_calendrier → id_calendrier_distributeur, placeholders null FTA/calendrier
-# fournisseur, littéraux source/ordre_index/unite/precision) vit dans le modèle dbt
-# `flux_r15`. date_releve est déjà un instant TIMESTAMPTZ (offset). Le loader ne projette plus.
+# (placeholder null FTA, littéraux source/ordre_index/unite/precision) vit dans le modèle
+# dbt `flux_r15`, qui range aussi chaque calendrier à sa place et écarte les annulés (#753).
+# date_releve est déjà un instant TIMESTAMPTZ (offset). Le loader ne projette plus.
 # Audit registre (#295) : seam **déjà gardé** (`validator=RelevéIndex`) ; la question de
 # l'unité native R15 (source d'un bug Wh latent) a été tranchée par #286 — rien à ajouter ici.
 DESCRIPTOR_R15 = FluxDescriptor(
@@ -199,6 +211,7 @@ DESCRIPTOR_AFFAIRES = FluxDescriptor(
 FLUX_DESCRIPTORS: dict[str, FluxDescriptor] = {
     "c15": DESCRIPTOR_C15,
     "c12": DESCRIPTOR_C12,
+    "r17": DESCRIPTOR_R17,
     "r151": DESCRIPTOR_R151,
     "r15": DESCRIPTOR_R15,
     "r15_acc": DESCRIPTOR_R15_ACC,

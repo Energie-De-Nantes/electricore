@@ -13,7 +13,7 @@ Architecture :
 - helpers.py : Fonctions factory
 
 API publique :
-- c15(), c12(), r151(), r15(), r15_acc(), f15_detail(), f12_detail(), r64(), r67(),
+- c15(), c12(), r17(), r151(), r15(), r15_acc(), f15_detail(), f12_detail(), r64(), r67(),
   affaires() : Query builders par extraction (ADR-0053)
 - releves() : modèle de relevés canonique dbt (C15 + R64 + R151, ADR-0029)
 - DuckDBQuery : Builder immutable avec méthodes chainables
@@ -33,8 +33,10 @@ from .helpers import (
     f12_detail,
     f15_detail,
     flux,
+    mesures_sans_cadran,
     r15,
     r15_acc,
+    r17,
     r64,
     r67,
     r151,
@@ -59,6 +61,7 @@ __all__ = [
     "flux",
     "c12",
     "c15",
+    "r17",
     "r151",
     "r15",
     "r15_acc",
@@ -72,6 +75,7 @@ __all__ = [
     "dernieres_dates_releves",
     "derniers_releves_contrats",
     "audit_sequences",
+    "mesures_sans_cadran",
     "affaires",
     "FluxInconnu",
     # Groupings C15 canoniques (cf. CONTEXT.md)

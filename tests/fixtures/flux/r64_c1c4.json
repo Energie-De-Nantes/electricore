@@ -1,0 +1,155 @@
+{
+  "header": {
+    "idDemande": "00000760",
+    "siDemandeur": "501",
+    "typeDestinataire": "ACM",
+    "idDestinataire": "GRD-F000",
+    "codeFlux": "R64",
+    "modePublication": "P",
+    "idCanalContact": "Interne",
+    "format": "JSON",
+    "publicationCrp": "oui"
+  },
+  "mesures": [
+    {
+      "idPrm": "99000000000760",
+      "periode": {
+        "dateDebut": "2026-06-01 00:00:00",
+        "dateFin": "2026-06-02 00:00:00"
+      },
+      "contexte": [
+        {
+          "etapeMetier": "BRUT",
+          "contexteReleve": "FMR",
+          "typeReleve": "RM",
+          "grandeur": [
+            {
+              "grandeurMetier": "CONS",
+              "grandeurPhysique": "EA",
+              "unite": "Wh",
+              "calendrier": [
+                {
+                  "idCalendrier": "DI000003",
+                  "libelleCalendrier": "Avec différenciation temporelle et saisonnière",
+                  "libelleGrille": "Distributeur",
+                  "classeTemporelle": [
+                    {
+                      "idClasseTemporelle": "HPH",
+                      "libelleClasseTemporelle": "Heures Pleines Hiver / Saison Haute",
+                      "codeCadran": "EA1",
+                      "valeur": [
+                        {
+                          "d": "2026-06-01 00:00:00",
+                          "v": 41250999,
+                          "iv": null
+                        }
+                      ]
+                    },
+                    {
+                      "idClasseTemporelle": "HCH",
+                      "libelleClasseTemporelle": "Heures Creuses Hiver / Saison Haute",
+                      "codeCadran": "EA2",
+                      "valeur": [
+                        {
+                          "d": "2026-06-01 00:00:00",
+                          "v": 18760500,
+                          "iv": null
+                        }
+                      ]
+                    },
+                    {
+                      "idClasseTemporelle": "HPB",
+                      "libelleClasseTemporelle": "Heures Pleines Saison Basse",
+                      "codeCadran": "EA3",
+                      "valeur": [
+                        {
+                          "d": "2026-06-01 00:00:00",
+                          "v": 52310001,
+                          "iv": null
+                        }
+                      ]
+                    },
+                    {
+                      "idClasseTemporelle": "HCB",
+                      "libelleClasseTemporelle": "Heures Creuses Saison Basse",
+                      "codeCadran": "EA4",
+                      "valeur": [
+                        {
+                          "d": "2026-06-01 00:00:00",
+                          "v": 23004999,
+                          "iv": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "grandeurMetier": "CONS",
+              "grandeurPhysique": "ER",
+              "unite": "VArh",
+              "calendrier": [
+                {
+                  "idCalendrier": "DI000003",
+                  "libelleCalendrier": "Avec différenciation temporelle et saisonnière",
+                  "libelleGrille": "Distributeur",
+                  "classeTemporelle": [
+                    {
+                      "idClasseTemporelle": "HPH",
+                      "libelleClasseTemporelle": "Heures Pleines Hiver / Saison Haute",
+                      "codeCadran": "ER1",
+                      "valeur": [
+                        {
+                          "d": "2026-06-01 00:00:00",
+                          "v": 3100000,
+                          "iv": null
+                        }
+                      ]
+                    },
+                    {
+                      "idClasseTemporelle": "HCH",
+                      "libelleClasseTemporelle": "Heures Creuses Hiver / Saison Haute",
+                      "codeCadran": "ER2",
+                      "valeur": [
+                        {
+                          "d": "2026-06-01 00:00:00",
+                          "v": 1200000,
+                          "iv": null
+                        }
+                      ]
+                    },
+                    {
+                      "idClasseTemporelle": "HPB",
+                      "libelleClasseTemporelle": "Heures Pleines Saison Basse",
+                      "codeCadran": "ER3",
+                      "valeur": [
+                        {
+                          "d": "2026-06-01 00:00:00",
+                          "v": 2900000,
+                          "iv": null
+                        }
+                      ]
+                    },
+                    {
+                      "idClasseTemporelle": "HCB",
+                      "libelleClasseTemporelle": "Heures Creuses Saison Basse",
+                      "codeCadran": "ER4",
+                      "valeur": [
+                        {
+                          "d": "2026-06-01 00:00:00",
+                          "v": 1100000,
+                          "iv": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
