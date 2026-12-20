@@ -629,8 +629,8 @@ def _journaliser_echecs_dechiffrement(pipeline: "dlt.Pipeline", stats: StatsRela
 def _journaliser_vus(pipeline: "dlt.Pipeline", cfg: "runtime.Relais") -> None:
     """Journal enrichi (#646) : tout zip VU au balayage entre dans le journal, pas
     seulement les livrés — l'audit de réception (vue `audit_sequences`) ne dépend alors ni
-    du filtre `RELAIS__FLUX`, ni du cycle de vie d'electricore (un flux comme R17, jamais
-    couvert côté ingestion, apparaît quand même dès qu'il transite par le relais).
+    du filtre `RELAIS__FLUX`, ni du cycle de vie d'electricore (un flux non ingéré par
+    electricore apparaît quand même dès qu'il transite par le relais).
 
     Complète APRÈS le run principal (`push`/`echec` déjà journalisés par la chaîne
     `relais_source`) : ne journalise `statut='vu'` que les zips du listing source ENCORE

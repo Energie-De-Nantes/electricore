@@ -1,7 +1,7 @@
 """Cadrans temporels : liste canonique et convention de nommage des colonnes.
 
 Source unique du concept *Cadran* (cf. CONTEXT.md) côté code : la liste des
-7 cadrans, la relation de synthèse saison haute/basse → cadran principal, et
+8 cadrans, la relation de synthèse saison haute/basse → cadran principal, et
 les constructeurs de noms de colonnes au format `grandeur_cadran_unité`
 (issue #119).
 
@@ -15,10 +15,11 @@ colonnes `index_*_kwh`) et **injecté** côté dbt via la var `cadrans_releve`
 par `tests/ingestion/test_cadrans_source_unique.py` — la liste cesse d'être recopiée.
 """
 
-# Les 7 cadrans canoniques : Base (tarif unique), HP/HC (heures pleines /
-# creuses), et le découpage 4 cadrans croisant saison (Haute = nov-mars,
-# Basse = avr-oct) et plage horaire — obligatoire en C4, utilisé en Tempo/EJP.
-CADRANS: tuple[str, ...] = ("base", "hp", "hc", "hph", "hch", "hpb", "hcb")
+# Les 8 cadrans canoniques : Base (tarif unique), HP/HC (heures pleines /
+# creuses), le découpage 4 cadrans croisant saison (Haute = nov-mars,
+# Basse = avr-oct) et plage horaire — obligatoire en C4, utilisé en Tempo/EJP —,
+# et Pointe (options C4/HTA « avec pointe », ADR-0061), hors relation de synthèse.
+CADRANS: tuple[str, ...] = ("base", "hp", "hc", "hph", "hch", "hpb", "hcb", "pointe")
 
 # Relation de synthèse : un cadran principal s'obtient en sommant ses
 # sous-cadrans saisonniers (hp ← hph + hpb, hc ← hch + hcb).

@@ -47,13 +47,15 @@ rien. Les bornes manquantes (`borne_manquante`) sont groupées par date de borne
 aux deux bornes manquantes compte dans les deux groupes) : un groupe de **10 contrats ou plus**
 à la même date est un flux du mois pas encore reçu (compte + dernières dates R64/R151 reçues
 sur le parc) ; en deçà, les contrats sont listés (cas isolés), avec la date de leur dernier
-relevé. Un code que le bot ne connaît pas s'affiche quand même (code + compte).
+relevé. Les classes sans cadran (`classe_sans_cadran`, ADR-0061) sont listées par flux :
+calendrier, classe, nombre de valeurs et de PDL. Un code que le bot ne connaît pas s'affiche quand même (code + compte).
 Fonctionne sans ERP.
 
 Si `BOT__NOTIFY_CHAT_ID` est défini, le bot interroge `GET /sante` à **deux cadences** et
 annonce chaque signalement nouveau **une fois**, puis de nouveau si ses mesures changent (un
 flux qui gagne un trou, un taux dont le jalon manqué avance). Exception : une borne manquante
-n'est pas ré-annoncée quand seules ses dates de dernier relevé bougent.
+n'est pas ré-annoncée quand seules ses dates de dernier relevé bougent, ni une classe sans
+cadran quand seuls ses comptes grossissent (seule une nouvelle classe la ré-annonce).
 
 - **exploitation et référentiel, toutes les 60 s** (`?sujet=exploitation`, `?sujet=referentiel` :
   l'API répond sans calculer le mois, même sur une base sans période) — un message chacun :

@@ -14,14 +14,13 @@ from telegram.ext import ContextTypes
 
 from electricore.bot.auth import require_allowed, require_odoo
 from electricore.bot.client import ElectriCoreClient
-from electricore.bot.format import escape
+from electricore.bot.format import TELEGRAM_MSG_MAX, escape, lignes_sous_limite
 from electricore.bot.livraison import envoyer_document, etape
 
 logger = logging.getLogger(__name__)
 
 _TITRE_MENU = "<b>Facturation</b> — choisis une action :"
 _USAGE = "Usage :\n  /facturation documents [YYYY-MM-DD]\n  /facturation check"
-_TELEGRAM_MSG_MAX = 4096  # limite dure de l'API Telegram par message
 
 
 def derniers_mois(aujourd_hui: date, n: int = 4) -> list[str]:
@@ -139,16 +138,9 @@ def _format_check_odoo(result: dict) -> tuple[str, bool]:
         lines.append("🟢 <b>OK pour lancer le cycle de facturation</b>")
 
     msg = "\n".join(lines)
-    if len(msg) > _TELEGRAM_MSG_MAX:
-        # Tronquer aux frontières de lignes (chaque ligne est du HTML bien formé)
-        # et renvoyer vers le XLSX — sinon l'édition Telegram échoue (>4096 car.).
-        tronque: list[str] = []
-        budget = _TELEGRAM_MSG_MAX - 100
-        for ligne in lines:
-            if sum(len(li) + 1 for li in tronque) + len(ligne) > budget:
-                break
-            tronque.append(ligne)
-        msg = "\n".join(tronque) + "\n\n<i>… résumé tronqué — détail complet dans le XLSX joint</i>"
+    if len(msg) > TELEGRAM_MSG_MAX:
+        # Tronquer et renvoyer vers le XLSX — sinon l'édition Telegram échoue (>4096 car.).
+        msg = "\n".join(lignes_sous_limite(lines)) + "\n\n<i>… résumé tronqué — détail complet dans le XLSX joint</i>"
         xlsx_needed = True
 
     return msg, xlsx_needed

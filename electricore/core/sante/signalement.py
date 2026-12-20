@@ -2,10 +2,11 @@
 
 import datetime as dt
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal, get_args
 
 # Liste fermée des sujets (glossaire « Santé »).
-SUJETS: tuple[str, ...] = ("flux", "point", "contrat_mois", "parc", "referentiel", "exploitation")
+TypeSujet = Literal["flux", "point", "contrat_mois", "parc", "referentiel", "exploitation"]
+SUJETS: tuple[str, ...] = get_args(TypeSujet)
 
 
 @dataclass(frozen=True, slots=True)
