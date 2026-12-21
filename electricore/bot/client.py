@@ -14,7 +14,7 @@ et la retourne — contrat de wire interne, partagé in-process.
 import httpx
 from pydantic import TypeAdapter
 
-from electricore.api.models import IngestionJobResponse, MillesimeResponse
+from electricore.api.models import AffaireOuverte, AffairesOuvertesResponse, IngestionJobResponse, MillesimeResponse
 from electricore.config import runtime
 
 _JOBS = TypeAdapter(list[IngestionJobResponse])
@@ -116,11 +116,11 @@ class ElectriCoreClient:
     async def get_perimetre_pdls_csv(self) -> bytes:
         return await self._get_bytes("/perimetre/pdls.csv")
 
-    async def get_affaires_ouvertes(self, *, inclure_ame: bool = False) -> list[dict]:
+    async def get_affaires_ouvertes(self, *, inclure_ame: bool = False) -> list[AffaireOuverte]:
         """Affaires SGE non soldées (X12/X13) — cockpit read-only, #276."""
         params = {"inclure_ame": "true"} if inclure_ame else None
         data = await self._get_json("/perimetre/affaires", params=params)
-        return data["affaires"]
+        return AffairesOuvertesResponse.model_validate(data).affaires
 
     async def get_xlsx(self, table: str) -> bytes:
         return await self._get_bytes(f"/flux/{table}.xlsx")

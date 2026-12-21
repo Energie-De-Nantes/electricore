@@ -13,7 +13,9 @@ import polars as pl
 from fastapi import APIRouter, Depends, Query
 
 from electricore.api.decorators import binary_endpoint
+from electricore.api.models import AffairesOuvertesResponse
 from electricore.api.security import get_current_api_key
+from electricore.api.services.affaires_service import lister_affaires_ouvertes
 
 router = APIRouter(tags=["perimetre"])
 
@@ -46,26 +48,18 @@ def _load_affaires_df(**kwargs) -> pl.DataFrame:
     return affaires().collect()
 
 
-@router.get("/perimetre/affaires")
+@router.get("/perimetre/affaires", response_model=AffairesOuvertesResponse)
 def get_affaires_ouvertes(
     origine: str | None = Query(None, description="Filtre : initiee (X12) / recue (X13)"),
     inclure_ame: bool = Query(False, description="Inclure les souscriptions de flux de données (AME)"),
     api_key: str = Depends(get_current_api_key),
-) -> dict:
+) -> AffairesOuvertesResponse:
     """Affaires SGE non soldées (statut COURS) avec leur dernier état et leur ancienneté.
 
     AME (souscription de flux de données ≈ 45 % du volume) est écarté par défaut ;
     `inclure_ame=true` le réintègre.
     """
-    from electricore.core.pipelines.affaires import affaires_ouvertes
-
-    jalons = _load_affaires_df()
-    vue = affaires_ouvertes(
-        jalons,
-        maintenant=datetime.now(PARIS),
-        exclure_prestations=() if inclure_ame else ("AME",),
+    affaires = lister_affaires_ouvertes(
+        _load_affaires_df(), maintenant=datetime.now(PARIS), origine=origine, inclure_ame=inclure_ame
     )
-    if origine:
-        vue = vue.filter(pl.col("origine") == origine)
-    vue = vue.sort("anciennete_jours", descending=True)
-    return {"affaires": vue.to_dicts()}
+    return AffairesOuvertesResponse(affaires=affaires)

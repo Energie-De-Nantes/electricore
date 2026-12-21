@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from electricore.api.main import app
+from electricore.api.models import AffairesOuvertesResponse
 from electricore.api.security import get_current_api_key
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -97,6 +98,28 @@ def test_perimetre_affaires_expose_les_reclamations(client, monkeypatch):
     assert par_id["REC1"]["est_reclamation"] is True
     assert par_id["REC1"]["prestation"] is None
     assert par_id["CFN1"]["est_reclamation"] is False
+
+
+def test_perimetre_affaires_valide_contre_le_contrat_de_wire(client, monkeypatch):
+    """La sortie réelle de la route valide contre son `response_model` (#641, PRD #552) :
+    un renommage de champ côté service casse ici, pas dans le chat du bot."""
+    monkeypatch.setattr("electricore.api.routers.affaires._load_affaires_df", lambda **kw: _jalons())
+
+    response = client.get("/perimetre/affaires", params={"inclure_ame": "true"})
+
+    assert response.status_code == 200
+    contrat = AffairesOuvertesResponse.model_validate(response.json())
+    assert {a.affaire_id for a in contrat.affaires} == {"CFN1", "AME1", "REC1"}
+
+
+def test_perimetre_affaires_filtre_origine(client, monkeypatch):
+    """`?origine=recue` ne garde que les affaires reçues (X13) — aucune dans le jeu."""
+    monkeypatch.setattr("electricore.api.routers.affaires._load_affaires_df", lambda **kw: _jalons())
+
+    response = client.get("/perimetre/affaires", params={"origine": "recue"})
+
+    assert response.status_code == 200
+    assert response.json() == {"affaires": []}
 
 
 def test_perimetre_affaires_exige_la_cle_api():
