@@ -267,3 +267,27 @@ def test_get_millesimes_retourne_des_millesimes_types():
 
     assert millesimes and all(isinstance(m, MillesimeResponse) for m in millesimes)
     assert {m.taxe for m in millesimes} >= {"TURPE", "Accise", "CTA"}
+
+
+# Contrat typé, tranche provision (#640) : endpoint bi-consommateur → le bot parse
+# au travers du *contrat publié* `electricore_client` (amendement PRD #552).
+
+
+def test_get_provision_estimation_retourne_le_contrat_publie(monkeypatch):
+    import datetime as dt
+
+    from electricore_client.models import RapportProvision
+
+    from electricore.core.builds.rapport_provision import estimer
+    from tests.unit.test_pipeline_provision import charger_golden_r67
+
+    monkeypatch.setattr(
+        "electricore.api.routers.provision._estimer",
+        lambda pdl: estimer(charger_golden_r67(), pdl, dt.date(2026, 6, 27)),
+    )
+
+    rapport = _round_trip(lambda c: c.get_provision_estimation("99054135750249"))
+
+    assert isinstance(rapport, RapportProvision)
+    assert rapport.trouve is True
+    assert rapport.estimation.energie_base_mensuel_kwh is not None

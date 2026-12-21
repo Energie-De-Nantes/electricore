@@ -8,10 +8,13 @@ publiques ne déclarent que le chemin et le budget de timeout.
 
 Contrat typé (PRD #552, #639) : là où le serveur enforce un modèle de `api.models`
 (`response_model`), la méthode client valide le JSON au travers de la **même classe**
-et la retourne — contrat de wire interne, partagé in-process.
+et la retourne — contrat de wire interne, partagé in-process. Pour un endpoint
+bi-consommateur déjà publié pour la facturiste (provision, #640), le contrat est le
+modèle `electricore_client` que le serveur enforce : le bot parse au travers du même.
 """
 
 import httpx
+from electricore_client.models import RapportProvision
 from pydantic import TypeAdapter
 
 from electricore.api.models import AffaireOuverte, AffairesOuvertesResponse, IngestionJobResponse, MillesimeResponse
@@ -144,9 +147,9 @@ class ElectriCoreClient:
         params = {"sujet": sujet} if sujet else None
         return await self._get_json("/sante", params=params, timeout=TIMEOUT_LOURD)
 
-    async def get_provision_estimation(self, pdl: str) -> dict:
+    async def get_provision_estimation(self, pdl: str) -> RapportProvision:
         """Estimation de provision d'un lissé (cold-start R67, en kWh) — #487, ADR-0048."""
-        return await self._get_json("/provision/estimation", params={"pdl": pdl})
+        return RapportProvision.model_validate(await self._get_json("/provision/estimation", params={"pdl": pdl}))
 
     async def get_facturation_documents_xlsx(self, mois: str | None = None) -> bytes:
         """Livrable XLSX multi-onglets des documents de campagne facturation (cf. #78)."""

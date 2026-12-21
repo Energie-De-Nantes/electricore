@@ -6,7 +6,8 @@ la *provision d'énergie* d'un lissé en **kWh** (annuel par cadran + provision 
 **Aucun €** (prix fournisseur = ERP, ADR-0016/0027).
 
 Single-sourcés ici (ADR-0043) : le router FastAPI (`provision_service.serialiser_rapport`)
-émet ce même gabarit, pas de redéfinition.
+émet ce même gabarit, pas de redéfinition. Enforcé côté serveur par
+`RapportProvision.model_validate` dans le router, consommé aussi par le bot (#640).
 """
 
 from __future__ import annotations

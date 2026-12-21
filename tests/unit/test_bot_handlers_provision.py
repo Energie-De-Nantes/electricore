@@ -2,19 +2,24 @@
 
 Estimation de provision d'un lissé par PDL : texte (provision base/HP/HC + couverture +
 qualité + signal), pas d'export. Commande ERP-agnostique (pas de garde no-ERP).
+
+Contrat typé (#640, PRD #552 amendé) : le formateur prend le *contrat publié*
+`electricore_client.models.RapportProvision` — testé en direct, sans ASGI.
 """
 
 import asyncio
 
 import pytest
+from electricore_client.models import EstimationProvision, RapportProvision
 
 from electricore.api.config import settings
 from electricore.bot.handlers import provision as handlers_provision
 from tests.unit.telegram_fakes import FakeBot, contexte, update_commande
 
 
-def _estimation(**overrides) -> dict:
+def _estimation(**overrides) -> EstimationProvision:
     est = {
+        "pdl": "PDL1",
         "energie_base_kwh": 1200.0,
         "energie_hp_kwh": None,
         "energie_hc_kwh": None,
@@ -31,15 +36,19 @@ def _estimation(**overrides) -> dict:
         "signal_alertable": False,
     }
     est.update(overrides)
-    return est
+    return EstimationProvision.model_validate(est)
+
+
+def _rapport(pdl: str, estimation: EstimationProvision | None) -> RapportProvision:
+    return RapportProvision(pdl=pdl, as_of="2026-06-27", trouve=estimation is not None, estimation=estimation)
 
 
 class FakeClient:
-    def __init__(self, body: dict):
+    def __init__(self, body: RapportProvision | None):
         self.appels: list[str] = []
         self._body = body
 
-    async def get_provision_estimation(self, pdl: str) -> dict:
+    async def get_provision_estimation(self, pdl: str) -> RapportProvision:
         self.appels.append(pdl)
         return self._body
 
@@ -49,14 +58,14 @@ def _autorise(monkeypatch):
     monkeypatch.setattr(type(settings), "get_telegram_allowed_users", lambda self: {42})
 
 
-def _brancher(monkeypatch, body: dict) -> FakeClient:
+def _brancher(monkeypatch, body: RapportProvision | None) -> FakeClient:
     fake = FakeClient(body)
     monkeypatch.setattr(handlers_provision, "ElectriCoreClient", lambda: fake)
     return fake
 
 
 def test_provision_sans_argument_affiche_usage(monkeypatch):
-    client = _brancher(monkeypatch, {})
+    client = _brancher(monkeypatch, None)
     update = update_commande()
 
     asyncio.run(handlers_provision.cmd_provision(update, contexte()))
@@ -67,7 +76,7 @@ def test_provision_sans_argument_affiche_usage(monkeypatch):
 
 
 def test_provision_avec_pdl_affiche_provision_et_couverture(monkeypatch):
-    body = {"pdl": "PDL1", "trouve": True, "estimation": _estimation()}
+    body = _rapport("PDL1", _estimation())
     client = _brancher(monkeypatch, body)
     update = update_commande()
     bot = FakeBot()
@@ -85,13 +94,10 @@ def test_provision_avec_pdl_affiche_provision_et_couverture(monkeypatch):
 
 
 def test_provision_signal_alertable_remonte(monkeypatch):
-    body = {
-        "pdl": "PDL2",
-        "trouve": True,
-        "estimation": _estimation(
-            couverture_mois=6.0, couverture_suffisante=False, qualite="estimée", signal_alertable=True
-        ),
-    }
+    body = _rapport(
+        "PDL2",
+        _estimation(couverture_mois=6.0, couverture_suffisante=False, qualite="estimée", signal_alertable=True),
+    )
     _brancher(monkeypatch, body)
     update = update_commande()
     bot = FakeBot()
@@ -105,10 +111,9 @@ def test_provision_signal_alertable_remonte(monkeypatch):
 
 def test_provision_propage_la_profondeur_hp_hc(monkeypatch):
     """#488 : profondeur WIDE → le bot affiche HP/HC + la profondeur déclarée."""
-    body = {
-        "pdl": "P4",
-        "trouve": True,
-        "estimation": _estimation(
+    body = _rapport(
+        "P4",
+        _estimation(
             energie_base_kwh=600.0,
             energie_hp_kwh=360.0,
             energie_hc_kwh=240.0,
@@ -117,7 +122,7 @@ def test_provision_propage_la_profondeur_hp_hc(monkeypatch):
             energie_hc_mensuel_kwh=20.0,
             profondeur_cadran="4_cadrans",
         ),
-    }
+    )
     _brancher(monkeypatch, body)
     update = update_commande()
     bot = FakeBot()
@@ -131,7 +136,7 @@ def test_provision_propage_la_profondeur_hp_hc(monkeypatch):
 
 
 def test_provision_pdl_sans_r67(monkeypatch):
-    body = {"pdl": "PDLX", "trouve": False, "estimation": None}
+    body = _rapport("PDLX", None)
     _brancher(monkeypatch, body)
     update = update_commande()
     bot = FakeBot()
@@ -140,3 +145,41 @@ def test_provision_pdl_sans_r67(monkeypatch):
 
     _, _, texte, _ = bot.edits[-1]
     assert "Aucune mesure R67" in texte or "impossible" in texte
+
+
+# =============================================================================
+# Formateur en direct (#640) : modèle construit à la main → HTML, sans handler.
+# =============================================================================
+
+
+def test_formater_estimation_rend_le_rapport_complet():
+    texte = handlers_provision.formater_estimation(
+        _rapport("PDL1", _estimation(presence_regularisation=True, signal_alertable=True))
+    )
+
+    assert texte == (
+        "<b>Provision estimée</b> — <code>PDL1</code>\n"
+        "Provision mensuelle (/12 plate) :\n"
+        "  • Base : <b>100 kWh/mois</b> (1200 kWh/an)\n"
+        "Profondeur cadran : base\n"
+        "Couverture : ✅ 12.0 mois (2025-06-01 → 2026-06-01)\n"
+        "Qualité : réelle · régularisation présente\n"
+        "🔔 Signal : estimation à vérifier (couverture insuffisante ou qualité estimée)."
+    )
+
+
+def test_formater_estimation_sans_plage_de_couverture():
+    texte = handlers_provision.formater_estimation(
+        _rapport("PDL1", _estimation(couverture_debut=None, couverture_fin=None, couverture_suffisante=False))
+    )
+
+    assert "Couverture : ⚠️ 12.0 mois\n" in texte
+
+
+def test_formater_estimation_pdl_introuvable():
+    texte = handlers_provision.formater_estimation(_rapport("PDLX", None))
+
+    assert texte == (
+        "<b>Provision</b> — <code>PDLX</code>\n"
+        "Aucune mesure R67 dans la fenêtre de 12 mois : estimation impossible (repli manuel)."
+    )
