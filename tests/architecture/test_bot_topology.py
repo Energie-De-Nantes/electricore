@@ -3,7 +3,7 @@
 Le bot traduit des commandes Telegram en appels HTTP et formate les réponses
 ([bot/CONTEXT.md](../../electricore/bot/CONTEXT.md), ADR-0009/0010). Il n'importe
 ni la logique métier (`core/`, `integrations/`, `ingestion/`) ni l'intérieur de l'API
-(`api.services`, `api.routers`). Deux imports de `electricore.api` sont tolérés,
+(`api.services`, `api.routers`). Trois imports sont tolérés,
 délibérément (`TOLERATED_PREFIXES`) :
 
 - `api.config` — la config partagée (le bot tourne dans le processus de l'API, ADR-0025) ;
@@ -11,7 +11,12 @@ délibérément (`TOLERATED_PREFIXES`) :
   au travers des mêmes classes pydantic que le serveur enforce (`response_model`). C'est
   l'interface que le bot traverse, pas l'intérieur de l'API. Pas de promotion vers
   `electricore_client` (contrat publié de la facturiste) : le modèle vit là où vit son
-  consommateur le plus externe, et le bot est in-process (cf. `api/CONTEXT.md`).
+  consommateur le plus externe, et le bot est in-process (cf. `api/CONTEXT.md`) ;
+- `electricore_client.models` — le **contrat publié** (PRD #552 amendé, #640) : pour un
+  endpoint **bi-consommateur** déjà publié pour la facturiste (provision), le serveur enforce
+  le modèle `electricore_client` et le bot parse au travers du même. Hors de
+  `FORBIDDEN_PREFIXES` par nature, mais listé ici pour qu'un durcissement ne le casse pas
+  par surprise.
 
 Analyse statique via `ast` : couvre aussi les imports locaux aux fonctions
 (c'est précisément ainsi que la violation #150 s'était glissée).
@@ -33,6 +38,7 @@ FORBIDDEN_PREFIXES: tuple[str, ...] = (
 TOLERATED_PREFIXES: tuple[str, ...] = (
     "electricore.api.config",
     "electricore.api.models",
+    "electricore_client.models",
 )
 
 BOT_ROOT = Path(__file__).resolve().parents[2] / "electricore" / "bot"
@@ -70,6 +76,13 @@ def test_le_bot_consomme_le_contrat_de_wire_interne() -> None:
     documente un usage réel, pas une hypothèse."""
     imports = _collect_absolute_imports(BOT_ROOT / "client.py")
     assert "electricore.api.models" in imports
+
+
+def test_le_bot_consomme_le_contrat_publie() -> None:
+    """La méthode provision parse au travers de `electricore_client.models` (#640) : la
+    tolérance documente un usage réel, pas une hypothèse."""
+    imports = _collect_absolute_imports(BOT_ROOT / "client.py")
+    assert "electricore_client.models" in imports
 
 
 def test_bot_est_pur_client_http() -> None:

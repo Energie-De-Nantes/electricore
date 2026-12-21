@@ -205,3 +205,41 @@ def test_estimation_refuse_sans_api_key():
     """Endpoint sécurisé : 401 sans clé (pas d'override d'auth ici)."""
     response = TestClient(app).get("/provision/estimation", params={"pdl": "1"})
     assert response.status_code == 401
+
+
+# =============================================================================
+# Contrat publié enforcé côté serveur (#640, PRD #552 amendé) : le modèle
+# `electricore_client.models.RapportProvision` est LE contrat du wire provision.
+# =============================================================================
+
+
+def test_sortie_reelle_du_service_valide_contre_le_contrat_publie(client, monkeypatch):
+    """Build réel (`estimer` sur le golden R67) → endpoint → valide `RapportProvision`."""
+    from electricore_client.models import RapportProvision as ContratProvision
+
+    from electricore.core.builds.rapport_provision import estimer
+    from tests.unit.test_pipeline_provision import charger_golden_r67
+
+    monkeypatch.setattr(
+        "electricore.api.routers.provision._estimer",
+        lambda pdl: estimer(charger_golden_r67(), pdl, dt.date(2026, 6, 27)),
+    )
+    body = client.get("/provision/estimation", params={"pdl": "99054135750249"}).json()
+
+    rapport = ContratProvision.model_validate(body)
+    assert rapport.trouve is True
+    assert rapport.estimation is not None
+    assert rapport.estimation.pdl == "99054135750249"
+
+
+def test_derive_de_champ_serveur_casse_l_endpoint(client, monkeypatch):
+    """Une sortie serveur qui ne respecte plus le contrat publié (champ requis disparu)
+    est refusée par le serveur — pas servie au bot ni à la facturiste."""
+    rapport = _rapport("PDRIFT", trouve=True)
+    rapport = RapportProvision(pdl="PDRIFT", as_of=rapport.as_of, estimation=rapport.estimation.drop("qualite"))
+    monkeypatch.setattr("electricore.api.routers.provision._estimer", lambda pdl: rapport)
+
+    response = client.get("/provision/estimation", params={"pdl": "PDRIFT"})
+
+    assert response.status_code == 503
+    assert "qualite" in response.json()["detail"]
