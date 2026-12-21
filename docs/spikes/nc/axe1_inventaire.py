@@ -23,15 +23,12 @@ from pathlib import Path
 import duckdb
 import polars as pl
 
+from electricore.core.models.evenements_c15 import SORTIES_C15
 from electricore.core.pipelines.perimetre import presence_perimetre
 
 DB = "electricore/ingestion/flux_enedis_pipeline.duckdb"
 CSV_DETAIL = Path("sorties-locales/axe1_parc_nc.csv")
 RAPPORT_MD = Path("docs/spikes/nc/axe1-inventaire.md")
-
-# Miroir de SORTIES_C15 (core/loaders/duckdb/registry.py) — un pipeline/spike n'importe
-# pas le registre loader (même raisonnement que core/pipelines/perimetre.py).
-_SORTIES_C15 = ("RES", "CFNS")
 
 AUJOURDHUI = date.today()
 
@@ -283,7 +280,7 @@ rapport(
 rapport("", "## 5. Entrées / sorties du parc NC par année", "")
 
 statut = (
-    pl.when(pl.col("evenement_declencheur").is_in(_SORTIES_C15))
+    pl.when(pl.col("evenement_declencheur").is_in(SORTIES_C15))
     .then(pl.lit("sorti"))
     .when(pl.col("niveau_ouverture_services") == "0")
     .then(pl.lit("nc"))

@@ -13,14 +13,6 @@ from electricore.core.models.releve_index import RelevéIndex
 
 from .descriptor import FluxDescriptor
 
-# =============================================================================
-# CONSTANTES MÉTIER
-# =============================================================================
-
-# Codes événementiels C15 — cf. electricore/core/CONTEXT.md
-ENTREES_C15: tuple[str, ...] = ("PMES", "MES", "CFNE")
-SORTIES_C15: tuple[str, ...] = ("RES", "CFNS")
-
 
 class FluxInconnu(ValueError):
     """Flux demandé absent du registre `FLUX_DESCRIPTORS`.

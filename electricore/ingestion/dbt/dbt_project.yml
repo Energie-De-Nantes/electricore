@@ -31,3 +31,8 @@ models:
 # liste cesse d'être recopiée à la main dans chaque modèle de linéarisation.
 vars:
   cadrans_releve: [base, hp, hc, hph, hch, hpb, hcb, pointe]
+
+  # Codes C15 d'entrée et de sortie (#838) : SOURCE UNIQUE = core/models/evenements_c15.py.
+  # Parité (mêmes listes, même ordre) prouvée par tests/ingestion/test_codes_c15_source_unique.py.
+  entrees_c15: [PMES, MES, CFNE]
+  sorties_c15: [RES, CFNS]

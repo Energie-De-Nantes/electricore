@@ -11,11 +11,9 @@ from datetime import date
 
 import polars as pl
 
+from electricore.core.models.evenements_c15 import ENTREES_C15, SORTIES_C15
 from electricore.core.pipelines.energie import _expr_niveau_communicant
-from electricore.core.pipelines.perimetre import _SORTIES_C15, presence_perimetre
-
-# Miroir de `ENTREES_C15` du registre loader (un pipeline n'importe pas les loaders, ADR-0019).
-_ENTREES_C15 = ("PMES", "MES", "CFNE")
+from electricore.core.pipelines.perimetre import presence_perimetre
 
 _RSC = "ref_situation_contractuelle"
 
@@ -46,8 +44,8 @@ def _dernier_changement(c15: pl.DataFrame, colonne: str, alias: str) -> pl.DataF
 
 def _situations(c15: pl.DataFrame) -> pl.DataFrame:
     """Dernière situation connue de chaque RSC, avec son entrée et sa sortie."""
-    entree = pl.col("evenement_declencheur").is_in(_ENTREES_C15)
-    sortie = pl.col("evenement_declencheur").is_in(_SORTIES_C15)
+    entree = pl.col("evenement_declencheur").is_in(ENTREES_C15)
+    sortie = pl.col("evenement_declencheur").is_in(SORTIES_C15)
     return (
         c15.filter(pl.col(_RSC).is_not_null())
         .sort("date_evenement")

@@ -20,6 +20,9 @@ API publique :
 """
 
 # Imports internes
+# Codes C15 réexportés : leur propriétaire est `core/models/evenements_c15.py` (#838).
+from electricore.core.models.evenements_c15 import ENTREES_C15, SORTIES_C15
+
 from .config import DuckDBConfig, DuckDBLockError, duckdb_readonly_conn
 from .helpers import (
     # API fluide
@@ -44,7 +47,7 @@ from .helpers import (
     spine_contrat,
 )
 from .query import DuckDBQuery
-from .registry import ENTREES_C15, SORTIES_C15, FluxInconnu
+from .registry import FluxInconnu
 
 # =============================================================================
 # EXPORTS PUBLICS

@@ -15,7 +15,7 @@ with par_rsc as (
     select
         ref_situation_contractuelle,
         max(case when etat_contractuel = 'RESILIE' then 1 else 0 end)             as a_flag_resilie,
-        max(case when evenement_declencheur in ('RES', 'CFNS') then 1 else 0 end) as a_code_sortie
+        max(case when evenement_declencheur in ({{ liste_sql(var('sorties_c15')) }}) then 1 else 0 end) as a_code_sortie
     from {{ ref('flux_c15') }}
     where ref_situation_contractuelle is not null
     group by ref_situation_contractuelle

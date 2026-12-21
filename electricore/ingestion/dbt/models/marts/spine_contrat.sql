@@ -49,8 +49,8 @@ bornes as (
     select
         ref_situation_contractuelle,
         any_value(pdl) as pdl,
-        min(case when evenement_declencheur in ('CFNE', 'MES', 'PMES') then date_evenement end) as date_entree,
-        max(case when evenement_declencheur in ('RES', 'CFNS') then date_evenement end)         as date_resiliation
+        min(case when evenement_declencheur in ({{ liste_sql(var('entrees_c15')) }}) then date_evenement end) as date_entree,
+        max(case when evenement_declencheur in ({{ liste_sql(var('sorties_c15')) }}) then date_evenement end) as date_resiliation
     from evenements
     group by ref_situation_contractuelle
 ),

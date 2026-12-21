@@ -16,10 +16,7 @@ from datetime import date
 
 import polars as pl
 
-# Codes de sortie C15 inlinés : un pipeline n'importe pas les loaders (pureté ADR-0019,
-# comme historique.py inline ses événements structurants). Miroir de `SORTIES_C15` du
-# registre loader (`core/loaders/duckdb/registry.py`).
-_SORTIES_C15 = ("RES", "CFNS")
+from electricore.core.models.evenements_c15 import SORTIES_C15
 
 
 def presence_perimetre(c15: pl.LazyFrame | pl.DataFrame) -> pl.DataFrame:
@@ -42,7 +39,7 @@ def presence_perimetre(c15: pl.LazyFrame | pl.DataFrame) -> pl.DataFrame:
             pl.col("date_evenement").min().dt.date().alias("debut"),
             # fin = jour du code sortie (événement unique et net) ; null si pas de sortie.
             pl.col("date_evenement")
-            .filter(pl.col("evenement_declencheur").is_in(_SORTIES_C15))
+            .filter(pl.col("evenement_declencheur").is_in(SORTIES_C15))
             .min()
             .dt.date()
             .alias("fin"),

@@ -143,6 +143,13 @@ Trois étages, tous joués en CI (`--extra dbt` installé par le job test) :
 | **golden fixtures XSD** (`*_xsd.xml`, générées des schémas Enedis) | les optionnels et les enums que les échantillons réels n'exercent pas |
 | **data tests dbt + contrat de types** (`schema.yml`, `test_dbt_flux_golden`) | not_null sur les colonnes critiques, type DuckDB exact dicté par le XSD |
 
+Les listes fermées du cœur que dbt ne peut pas importer lui sont **injectées** par des vars de
+`dbt_project.yml` : `cadrans_releve` (depuis `CADRANS`), `entrees_c15` et `sorties_c15` (depuis
+`core/models/evenements_c15.py`, rendues dans un `in (...)` par la macro `liste_sql`). Un test de
+parité par var rougit dès qu'elle dérive de son propriétaire Python
+(`test_cadrans_source_unique`, `test_codes_c15_source_unique`) ; n'écris jamais ces codes en
+littéral dans une requête.
+
 Les golden sont générés **par le chemin de production lui-même** (`generer_golden.py` : landing →
 `dbt build` → capture) : tout changement de comportement = diff git des golden, revu en PR.
 

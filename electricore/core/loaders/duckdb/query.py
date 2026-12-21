@@ -15,6 +15,8 @@ from typing import Any
 
 import polars as pl
 
+from electricore.core.models.evenements_c15 import ENTREES_C15, SORTIES_C15
+
 from .config import DuckDBConfig, duckdb_readonly_conn
 from .descriptor import FluxDescriptor
 from .sql import build_base_query
@@ -96,8 +98,6 @@ class DuckDBQuery:
         Raises:
             ValueError: Si le builder n'est pas configuré pour le flux C15.
         """
-        from .registry import ENTREES_C15
-
         self._assert_c15(".entrees()")
         return self.filter({"evenement_declencheur": list(ENTREES_C15)})
 
@@ -107,8 +107,6 @@ class DuckDBQuery:
         Raises:
             ValueError: Si le builder n'est pas configuré pour le flux C15.
         """
-        from .registry import SORTIES_C15
-
         self._assert_c15(".sorties()")
         return self.filter({"evenement_declencheur": list(SORTIES_C15)})
 
