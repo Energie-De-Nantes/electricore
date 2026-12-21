@@ -54,6 +54,37 @@ def test_get_check_odoo_xlsx_obtient_le_detail_via_l_api(monkeypatch):
     assert xlsx_bytes[:4] == b"PK\x03\x04", "XLSX = container ZIP, doit commencer par PK\\x03\\x04"
 
 
+def test_check_facturation_odoo_retourne_un_resultat_type(monkeypatch):
+    """Le client parse `GET /facturation/check/odoo` au travers de `CheckOdooResult` (#642)."""
+    from electricore.api.models import CheckOdooResult
+
+    @contextmanager
+    def _fake_reader(config):
+        yield None
+
+    resultat = ResultatVerification(
+        rsc_manquante=pl.DataFrame({"sale_order_id": [1], "name": ["S00042"], "x_pdl": ["14000000000000"]}),
+        cfne_manquante=pl.DataFrame({"sale_order_id": [2], "name": ["S00043"], "x_pdl": ["14000000000001"]}),
+        invoicing_state_counts=pl.DataFrame({"state": ["up_to_date"], "n": [12]}),
+        factures_draft=pl.DataFrame({"account_move_id": [3], "name": ["S00044"], "name_account_move": ["F/0001"]}),
+        lisses_quantite_1=pl.DataFrame({"sale_order_id": [4], "name": ["S00045"], "categ_names": [["Base", "HP"]]}),
+        brouillons_hors_ancre=pl.DataFrame(
+            {"account_move_id": [5], "name": ["S00046"], "name_account_move": ["F/0002"], "invoice_date": [None]},
+            schema_overrides={"invoice_date": pl.Utf8},
+        ),
+    )
+    monkeypatch.setattr(type(settings), "get_odoo_config", lambda self: {"url": "https://odoo.example"})
+    monkeypatch.setattr("electricore.api.services.check_facturation_service.OdooReader", _fake_reader)
+    monkeypatch.setattr("electricore.api.services.check_facturation_service.verifier", lambda odoo: resultat)
+
+    check = _round_trip(lambda c: c.check_facturation_odoo())
+
+    assert isinstance(check, CheckOdooResult)
+    assert check.lisses_quantite_1[0].categ_names == ["Base", "HP"]
+    assert check.brouillons_hors_ancre[0].invoice_date is None
+    assert check.invoicing_state_counts == {"up_to_date": 12}
+
+
 def test_get_flux_connus_obtient_la_liste_via_l_api():
     """Le sous-menu bot dérive de GET /ingestion/flux (#535), y compris c12/affaires."""
     app.dependency_overrides[get_current_api_key] = lambda: "test-key"

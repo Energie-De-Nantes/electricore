@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from electricore.api.config import settings
 from electricore.api.decorators import ARROW_MEDIA_TYPE, XLSX_MEDIA_TYPE, binary_endpoint
+from electricore.api.models import CheckOdooResult
 from electricore.api.security import get_current_api_key
 from electricore.api.serializers import arrow_stream, xlsx_multi_sheet
 from electricore.api.services.check_facturation_service import check_odoo_xlsx, verifier_odoo
@@ -83,7 +84,7 @@ def export_facturation_detail_arrow(
     return arrow_stream(facturation_du_mois(odoo, mois))
 
 
-@router.get("/facturation/check/odoo", tags=["legacy"])
+@router.get("/facturation/check/odoo", tags=["legacy"], response_model=CheckOdooResult)
 async def check_facturation_odoo(api_key: str = Depends(get_current_api_key)):
     """
     Vérifications pré-facturation côté Odoo.
@@ -95,10 +96,13 @@ async def check_facturation_odoo(api_key: str = Depends(get_current_api_key)):
     - `cfne_manquante` : liste des sale.order sans `x_date_cfne`
     - `invoicing_state_counts` : répartition des `x_invoicing_state`
     - `factures_draft` : factures encore en draft (anomalie après campagne)
+    - `lisses_quantite_1` : contrats lissés avec une ligne Base/HP/HC à quantité 1
     - `brouillons_hors_ancre` : brouillons datés hors de l'ancre courante ou
       sans date (check pré-campagne, #564, ADR-0055)
 
     Chaque entrée contient un lien direct vers l'enregistrement Odoo (champ `url`).
+    Forme : `CheckOdooResult` (contrat de wire interne du bot, #642) — seules les
+    colonnes déclarées traversent le wire.
     """
     if not settings.is_odoo_configured:
         raise HTTPException(

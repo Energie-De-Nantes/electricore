@@ -15,7 +15,10 @@ from electricore.integrations.odoo import OdooReader, ResultatVerification, enri
 
 
 def verifier_odoo() -> dict:
-    """Vérifie l'état des données Odoo avant facturation et sérialise en dict JSON."""
+    """Vérifie l'état des données Odoo avant facturation et sérialise en dict JSON.
+
+    Forme validée par `CheckOdooResult` (`response_model` de la route, #642).
+    """
     odoo_cfg = settings.get_odoo_config()
     base_url = odoo_cfg["url"]
     with OdooReader(config=odoo_cfg) as odoo:

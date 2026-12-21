@@ -17,7 +17,13 @@ import httpx
 from electricore_client.models import RapportProvision
 from pydantic import TypeAdapter
 
-from electricore.api.models import AffaireOuverte, AffairesOuvertesResponse, IngestionJobResponse, MillesimeResponse
+from electricore.api.models import (
+    AffaireOuverte,
+    AffairesOuvertesResponse,
+    CheckOdooResult,
+    IngestionJobResponse,
+    MillesimeResponse,
+)
 from electricore.config import runtime
 
 _JOBS = TypeAdapter(list[IngestionJobResponse])
@@ -156,8 +162,8 @@ class ElectriCoreClient:
         params = {"mois": mois} if mois else None
         return await self._get_bytes("/facturation/documents.xlsx", params=params, timeout=TIMEOUT_LOURD)
 
-    async def check_facturation_odoo(self) -> dict:
-        return await self._get_json("/facturation/check/odoo", timeout=TIMEOUT_LOURD)
+    async def check_facturation_odoo(self) -> CheckOdooResult:
+        return CheckOdooResult.model_validate(await self._get_json("/facturation/check/odoo", timeout=TIMEOUT_LOURD))
 
     async def get_check_odoo_xlsx(self) -> bytes:
         """Détail complet du check Odoo en XLSX multi-onglets (issue #150)."""

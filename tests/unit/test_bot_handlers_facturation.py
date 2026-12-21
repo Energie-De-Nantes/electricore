@@ -10,6 +10,7 @@ from datetime import date
 import pytest
 
 from electricore.api.config import settings
+from electricore.api.models import CheckOdooResult
 from electricore.bot.handlers import facturation as handlers_facturation
 from tests.unit.telegram_fakes import (
     FakeBot,
@@ -25,6 +26,7 @@ _CHECK_VIDE = {
     "invoicing_state_counts": {"up_to_date": 7},
     "factures_draft": [],
     "lisses_quantite_1": [],
+    "brouillons_hors_ancre": [],
 }
 
 
@@ -38,8 +40,8 @@ class FakeClient:
         self.documents_appels.append(mois)
         return b"PK\x03\x04docs"
 
-    async def check_facturation_odoo(self) -> dict:
-        return self.check
+    async def check_facturation_odoo(self) -> CheckOdooResult:
+        return CheckOdooResult.model_validate(self.check)
 
     async def get_check_odoo_xlsx(self) -> bytes:
         self.check_xlsx_demande = True
@@ -144,9 +146,6 @@ def test_check_au_payload_inattendu_affiche_l_erreur_au_lieu_de_figer(monkeypatc
     message figé sur ⏳ — elle doit s'afficher dans Telegram."""
     fake = FakeClient(check={**_CHECK_VIDE, "factures_draft": [{"colonne": "inattendue"}]})
     monkeypatch.setattr(handlers_facturation, "ElectriCoreClient", lambda: fake)
-    monkeypatch.setattr(
-        handlers_facturation, "_format_check_odoo", lambda result: (_ for _ in ()).throw(KeyError("boom"))
-    )
     update = update_callback("facturation:check")
     bot = FakeBot()
 
