@@ -5,10 +5,13 @@ C15 — vocabulaire du glossaire core. Remplace /entrees et /sorties v1.
 """
 
 import asyncio
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from electricore.api.config import settings
+from electricore.api.models import AffaireOuverte
 from electricore.bot.handlers import perimetre as handlers_perimetre
 from tests.unit.telegram_fakes import (
     FakeBot,
@@ -17,6 +20,27 @@ from tests.unit.telegram_fakes import (
     update_callback,
     update_commande,
 )
+
+
+def _affaire(**champs) -> AffaireOuverte:
+    """`AffaireOuverte` construite à la main (contrat de wire interne, #641) : seuls les
+    champs du cas testé sont donnés, le reste prend une valeur neutre."""
+    jour = datetime(2024, 11, 20, 9, tzinfo=ZoneInfo("Europe/Paris"))
+    defauts = {
+        "affaire_id": "A1",
+        "origine": "initiee",
+        "prestation": "CFN",
+        "prestation_libelle": None,
+        "est_reclamation": False,
+        "pdl": "99000000000017",
+        "segment": "C5",
+        "dernier_etat": "DMTR",
+        "dernier_etat_libelle": None,
+        "dernier_jalon_date": jour,
+        "premier_jalon_date": jour,
+        "anciennete_jours": 0,
+    }
+    return AffaireOuverte(**{**defauts, **champs})
 
 
 class FakeClient:
@@ -36,17 +60,15 @@ class FakeClient:
         self.exports.append("pdls")
         return b"pdl\n99000000000017\n"
 
-    async def get_affaires_ouvertes(self) -> list[dict]:
+    async def get_affaires_ouvertes(self) -> list[AffaireOuverte]:
         self.affaires_appels += 1
         return [
-            {
-                "pdl": "99000000000017",
-                "prestation": "CFN",
-                "prestation_libelle": "Changement de fournisseur",
-                "dernier_etat": "INPL",
-                "dernier_etat_libelle": "Intervention planifiée",
-                "anciennete_jours": 5,
-            }
+            _affaire(
+                prestation_libelle="Changement de fournisseur",
+                dernier_etat="INPL",
+                dernier_etat_libelle="Intervention planifiée",
+                anciennete_jours=5,
+            )
         ]
 
 
@@ -144,34 +166,30 @@ def test_raccourci_inconnu_affiche_l_usage(client):
 def test_formater_affaires_liste_etat_et_anciennete():
     txt = handlers_perimetre._formater_affaires(
         [
-            {
-                "pdl": "99000000000017",
-                "prestation": "CFN",
-                "prestation_libelle": "Changement de fournisseur",
-                "dernier_etat": "INPL",
-                "dernier_etat_libelle": "Intervention planifiée",
-                "anciennete_jours": 5,
-            }
+            _affaire(
+                prestation_libelle="Changement de fournisseur",
+                dernier_etat="INPL",
+                dernier_etat_libelle="Intervention planifiée",
+                anciennete_jours=5,
+            )
         ]
     )
-    assert "Changement de fournisseur" in txt
-    assert "Intervention planifiée" in txt
-    assert "5" in txt
+    assert txt == (
+        "<b>Affaires en cours</b> (1) :\n"
+        "• <code>99000000000017</code> — Changement de fournisseur · Intervention planifiée · 5 j"
+    )
+
+
+def test_formater_affaires_sans_libelle_affiche_les_codes():
+    """Libellés absents (nullable au seam) → le code prestation / état s'affiche."""
+    txt = handlers_perimetre._formater_affaires([_affaire(prestation="MES", dernier_etat="ENCO")])
+    assert "— MES · ENCO · 0 j" in txt
 
 
 def test_formater_affaires_reclamation_nommee():
     """Une réclamation (sans prestation, #762) est nommée comme telle, pas « ? »."""
     txt = handlers_perimetre._formater_affaires(
-        [
-            {
-                "pdl": "99000000000062",
-                "prestation": None,
-                "prestation_libelle": None,
-                "est_reclamation": True,
-                "dernier_etat": "ENCO",
-                "anciennete_jours": 4,
-            }
-        ]
+        [_affaire(pdl="99000000000062", prestation=None, est_reclamation=True, dernier_etat="ENCO", anciennete_jours=4)]
     )
     assert "Réclamation" in txt
 
@@ -185,13 +203,13 @@ def test_formater_affaires_tronque_sous_la_limite_telegram():
     """Une liste qui dépasserait 4096 car. est raccourcie aux frontières de lignes —
     sinon edit_message_text échoue et le bot reste muet."""
     affaires = [
-        {
-            "pdl": f"{i:014d}",
-            "prestation": "CST",
-            "prestation_libelle": "Changement de structure tarifaire",
-            "dernier_etat_libelle": "Demande recevable",
-            "anciennete_jours": 500 - i,
-        }
+        _affaire(
+            pdl=f"{i:014d}",
+            prestation="CST",
+            prestation_libelle="Changement de structure tarifaire",
+            dernier_etat_libelle="Demande recevable",
+            anciennete_jours=500 - i,
+        )
         for i in range(80)
     ]
     txt = handlers_perimetre._formater_affaires(affaires)
