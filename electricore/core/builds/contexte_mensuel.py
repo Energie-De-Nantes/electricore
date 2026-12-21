@@ -31,6 +31,7 @@ from pandera.typing.polars import DataFrame
 from electricore.core.loaders import chronologie_releves, spine_contrat
 from electricore.core.loaders.duckdb import DuckDBQuery
 from electricore.core.models.cadrans import col_energie
+from electricore.core.models.evenements_c15 import SORTIES_C15
 from electricore.core.models.lignes_facture import LignesFacture
 from electricore.core.models.lignes_facture_rapprochees import LignesFactureRapprochees
 from electricore.core.pipelines.abonnements import pipeline_abonnements
@@ -391,7 +392,7 @@ def documents(
     f15_prestas = f15_df.filter(pl.col("unite") == "UNITE")
 
     c15_df = c15.filter(pl.col("date_evenement").dt.truncate("1mo").dt.date() == mois_date).collect()
-    c15_sorties = c15_df.filter(pl.col("evenement_declencheur").is_in(["RES", "CFNS"]))
+    c15_sorties = c15_df.filter(pl.col("evenement_declencheur").is_in(SORTIES_C15))
 
     return (
         {

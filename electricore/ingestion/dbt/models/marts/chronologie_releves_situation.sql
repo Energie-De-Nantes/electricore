@@ -39,7 +39,7 @@ evts_energie as (
         pdl,
         date_evenement,
         (
-            evenement_declencheur in ('CFNE', 'MES', 'PMES', 'CFNS', 'RES')
+            evenement_declencheur in ({{ liste_sql(var('entrees_c15') + var('sorties_c15')) }})
             or (
                 avant_id_calendrier_distributeur is not null
                 and apres_id_calendrier_distributeur is not null

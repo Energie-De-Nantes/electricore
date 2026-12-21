@@ -27,6 +27,7 @@ import pandera.polars as pa
 import polars as pl
 from pandera.typing.polars import LazyFrame
 
+from electricore.core.models.evenements_c15 import EVENEMENTS_STRUCTURANTS
 from electricore.core.models.historique import Historique
 
 _PARIS = ZoneInfo("Europe/Paris")
@@ -136,8 +137,7 @@ def expr_evenement_structurant() -> pl.Expr:
         ...     expr_evenement_structurant().alias("evenement_structurant")
         ... )
     """
-    evenements_structurants = ["CFNE", "MES", "PMES", "CFNS", "RES"]
-    return pl.col("evenement_declencheur").is_in(evenements_structurants)
+    return pl.col("evenement_declencheur").is_in(EVENEMENTS_STRUCTURANTS)
 
 
 def expr_impacte_abonnement(over: str = "ref_situation_contractuelle") -> pl.Expr:

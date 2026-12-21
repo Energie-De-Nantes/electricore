@@ -156,6 +156,9 @@ Unité de déclaration des taxes (Accise, CTA), notée `YYYY-TN` (ex : `2025-T1`
 
 Les *entrées* (le PDL devient actif chez nous) sont `PMES`, `MES`, `CFNE`. Les *sorties* (le PDL nous quitte) sont `RES`, `CFNS`. Les modifications en cours de vie utilisent `MCT`. Les flux C15 qui transportent ces événements sont décrits dans `electricore/ingestion/CONTEXT.md`.
 
+**Événement structurant** :
+Un *événement structurant* est une entrée ou une sortie : il ouvre ou ferme la présence d'un PDL chez nous, contrairement à une MCT. Les entrées, les sorties et leur union ont un seul propriétaire, `core/models/evenements_c15.py` ; dbt reçoit les mêmes listes par les vars `entrees_c15` et `sorties_c15`, vérifiées par un test de parité (#838).
+
 **PMES** (Première Mise En Service) :
 Variante de MES correspondant à une première activation du PDL. Distinction exacte avec MES à préciser (probablement liée à l'absence d'historique contractuel antérieur).
 
