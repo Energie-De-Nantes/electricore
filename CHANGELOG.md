@@ -9,6 +9,74 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [3.13.0] - 2026-12-21
+
+Les flux C12, F12, R15 ACC et affaires X12/X13 sont lus plus complètement ; le bot lit
+quatre réponses de plus au travers de contrats typés ; et les listes fermées du domaine
+(cadrans, codes C15) n'ont plus qu'un propriétaire, vérifié jusque dans le client et dbt.
+Client **0.8.1** publié en même temps (pointe dans le calculateur TURPE variable). Au
+déploiement : lancer un `rebuild` dbt (nouvelles colonnes et changement de grain de
+`flux_c12`).
+
+### ✨ Ajouté
+
+- **`flux_c12` : puissance souscrite de pointe** (#758) : nouvelle colonne
+  `puissance_souscrite_pointe_kva` (options BTSUPLU4, HTA « avec pointe »).
+- **`flux_r15_acc` : consommation des participants** (#754) : la classe de mesure 2 est
+  exposée par cadran de la grille distributeur (`energie_<cadran>_kwh`), à côté de
+  l'autoproduit et de l'alloproduit.
+- **`flux_affaires.est_reclamation`** (#762) : les réclamations (M009), sans bloc demande donc
+  sans prestation, sont typées ; le cockpit `/perimetre affaires` les affiche comme
+  « Réclamation ».
+- **`/flux/{table}/info` et `/releves/info` donnent la première date** (#763) : à côté de la
+  dernière, pour répondre « a-t-on N ans d'historique ? ».
+
+### 🔄 Modifié
+
+- **`flux_c12` lit tous les blocs d'événement et toutes les situations contractuelles**
+  (#758) : une ligne par (PRM, bloc, situation), au lieu du seul premier bloc. ⚠️ La colonne
+  `nature_evenement` (texte) devient `natures_evenement` (liste des natures cumulées) ; un PRM
+  peut avoir plusieurs lignes.
+- **`flux_r15_acc`** (#754) : les classes 5 et 6, inutilisées selon le guide Enedis, ne sont
+  plus extraites (les colonnes `ea_autoconsommee_*` / `ea_surplus_*` disparaissent).
+- **Contrat typé bot ↔ API** (#639-#642, PRD #552) : jobs d'ingestion, millésimes, péremption,
+  estimation de provision (`RapportProvision` du client, validé par le serveur), cockpit des
+  affaires (`AffaireOuverte`, tri et filtres dans un service dédié) et check Odoo
+  pré-facturation (`CheckOdooResult` ; les identifiants internes et `x_pdl` ne sont plus
+  envoyés). Les messages Telegram ne changent pas.
+- **Une liste fermée, un propriétaire** (#837, #838, PRD #836) : `CADRANS_PRINCIPAUX` (base,
+  hp, hc, pointe) et `CADRANS_PAR_FAMILLE` dans `core/models/cadrans.py`, d'où les schémas
+  Pandera et le contrat méta-périodes dérivent leurs champs (empreintes `source_hash`
+  inchangées) ; les codes C15 d'entrée et de sortie dans `core/models/evenements_c15.py`,
+  passés à dbt par des vars vérifiées. Les versions de contrat ne sont déclarées que dans le
+  client. Des tests d'architecture rougissent si un modèle du client oublie un cadran.
+
+### 🐛 Corrigé
+
+- **Calculateur TURPE variable : la pointe n'est plus ignorée** (#837, client 0.8.1) :
+  `LigneTurpeVariable` accepte `energie_pointe_kwh` (champ additif, contrat v1 inchangé) ;
+  acceptée, non tarifée.
+- **`flux_f12_detail` porte les prestations, options et frais divers** (#759) : quantité, prix
+  unitaire et montant HT (déjà signé : un crédit Z est négatif), plus `classe_ev`,
+  `date_effet`, `date_envoi`, `num_dossier` et `date_souscription`.
+- **Audit de séquences** : un numéro vu dans le nom d'un XML atterri compte comme reçu, ce qui
+  éteint les faux trous de re-livraison (#649) ; les archives X12/X13 au nommage v2.5.0 sont de
+  nouveau reconnues, sans faux trou à la bascule (#762).
+
+### 📚 Documentation
+
+- Doc remise en accord avec le code (#764) : tableau des flux de CLAUDE.md, docstring
+  `/flux/r151` (+1 jour, ADR-0042), clients Arrow, libellés bot R64/R15.
+
+### ⚠️ Au déploiement
+
+- Lancer un **`rebuild` dbt** : `flux_c12` change de grain et de colonnes, `flux_f12_detail`
+  et `flux_r15_acc` gagnent des colonnes.
+- Consommateurs de `/flux/c12` (Kiosque, notebooks, exports) : `nature_evenement` →
+  `natures_evenement`, plusieurs lignes possibles par PRM.
+- Après redéploiement, vérifier que `audit_sequences` ne montre plus de `nom_non_reconnu`
+  X12/X13 depuis le 07/05/2026.
+
 ## [3.12.0] - 2026-12-20
 
 Les mesures Enedis entrent par classe temporelle, en format long, avec un 8ᵉ cadran
