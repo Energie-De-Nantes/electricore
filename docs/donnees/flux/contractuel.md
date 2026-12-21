@@ -63,7 +63,7 @@ Ce que les flux contractuels décrivent du point et de son contrat, et ce qu'Ele
 | **Obtention** | récurrent SFTP, quotidien, un flux par contrat GRD-F (sans découpage par DIR) ; aucun flux un jour sans événement ; délai de publication non précisé par le guide |
 | **Prérequis** | contrat GRD-F : les seuls points du périmètre de facturation du fournisseur ; aucun consentement client |
 | **Format** | XML UTF-8 + XSD ; archive *ENEDIS_C12_<destinataire>_<num_contrat>_<num_seq>_<horodatage>.zip*, fichiers *…_<num_seq>_XXXXX_YYYYY.xml* de 100 Mo au plus (§4.1) ; *Mode_Generation* toujours DELTA (seuls les points ayant eu un événement) ; chiffré AES à la livraison SFTP (constat ElectriCore) |
-| **Dans ElectriCore** | ingéré → `flux_c12` (ADR-0051) ; n'alimente pas encore la chaîne de facturation ni `spine_contrat` |
+| **Dans ElectriCore** | ingéré → `flux_c12` (ADR-0051), une ligne par PRM, bloc *Type_Evenement* et *Situation_Contractuelle* (doublons exacts entre livraisons écartés, 1re publication) avec les quatre booléens de type ; n'alimente pas encore la chaîne de facturation ni `spine_contrat` |
 
 **Contenu.**
 
@@ -89,11 +89,14 @@ Ce que les flux contractuels décrivent du point et de son contrat, et ce qu'Ele
 - Un changement de l'interlocuteur client déclenche un C12 qui peut être identique au précédent (seule *Date_Evenement* change).
 - Pas de *Segment_Clientele* : le segment se déduit du domaine de tension et de l'option tarifaire.
 - *Numero_Sequence* est réservé et vide : seul le numéro de séquence du nom d'archive (continu par contrat) prouve la complétude.
+- Un même PRM peut donner plusieurs lignes dans `flux_c12` pour un seul fichier : une par bloc (`date_evenement`) et par situation. Pour la situation en vigueur, filtrer sur les dates de début et de fin, pas sur la seule `date_evenement` (à confirmer sur données réelles).
+- Les natures cumulées d'un événement sont dans la liste `natures_evenement`, dans l'ordre du document : tester l'appartenance, pas l'égalité.
+- Doublons entre livraisons (constat sur la prod, #758) : le dernier bloc d'un PRM peut revenir à l'identique comme premier bloc du même PRM dans le fichier du lendemain. `flux_c12` ne garde qu'une ligne par situation strictement identique (même PRM, même bloc *Type_Evenement* brut, booléens, date et champs non extraits compris, même situation brute) : la **première publication** fait foi, comme pour les renvois du C15. Un écart dans un champ non extrait (adresse d'une modification administrative) garde les deux lignes. Le brut `raw_c12` conserve tout.
+- Situations répétées : un bloc postérieur qui reprend la même situation (même FTA, mêmes puissances, sans *Evenement*) n'est pas un doublon, c'est une vraie modification d'une donnée non extraite. Les booléens `type_contractuel`, `type_comptage`, `type_reseau`, `type_administratif` disent laquelle : `type_administratif` seul vrai = modification administrative (adresse, interlocuteur…), sans effet sur la situation tarifaire. Pour suivre les seuls changements tarifaires, filtrer sur `type_contractuel`.
 
 **Non extrait aujourd'hui** (`flux_c12` sur origin/main) :
 
-- Seuls le premier *Type_Evenement* et la première *Nature_Evenement* sont lus : les cumuls (MES + CTF + CPS, CFN + RELSPE…) et les blocs aux dates ultérieures sont perdus, de même que les quatre booléens de type.
-- Puissance de la classe *Pointe* et des classes HTA (PM, demi-saison, JA) : non pivotées. D'après l'annexe 5.2, BTSUPLU4 (C4 longue utilisation) porte aussi une classe Pointe (à confirmer sur données réelles).
+- Puissance des classes HTA *PM*, *HPDemiSaison*, *HCDemiSaison* et *JA* : non pivotées, faute de cadran dans le seed `correspondance_classe_cadran` (ADR-0061). La classe *Pointe* l'est, par le seed (8ᵉ cadran `pointe`), dans `puissance_souscrite_pointe_kva` ; d'après l'annexe 5.2, elle concerne aussi le BTSUPLU4 (C4 longue utilisation) (à confirmer sur données réelles).
 - *Date_Der_Modif_PS*, *Date_Der_Modif_Tarif*, *Date_Der_Modif_CCF*, *Date_Der_Modif_CGPM* ; options contractuelles ; calendrier fournisseur souscrit (*Structure_Fournisseur_Souscrite*).
 - *Interlocuteur_Technique*, adresse du point, *Type* (hébergeur, autoconsommation collective), *Autoproducteur*.
 - Alimentation hors domaine de tension (tension de livraison, puissances de raccordement et limite, secours, complémentaire) ; tout le comptage (mode de traitement, plage de relève, compteur, transformateurs, pertes).

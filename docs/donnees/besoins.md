@@ -113,7 +113,8 @@ plutôt qu'un script refait à chaque fois).
 ### Situation contractuelle d'un PDL (FTA, puissance, calendrier, plages HC)
 
 - **Statut** : lu (C15, C12), calculé (situation propagée jour par jour).
-- **Où** : `flux_c15` (C5), `flux_c12` (C2-C4, quatre puissances), mart `spine_contrat`.
+- **Où** : `flux_c15` (C5), `flux_c12` (C2-C4, puissances par classe dont la Pointe,
+  une ligne par bloc d'événement et situation), mart `spine_contrat`.
   Plages heures creuses par saison : `flux_c15.{id,libelle}_plage_hc_saison_{haute,basse}`
   (identifiant de l'annexe §5.5.3 du guide C15 + libellé horaire, ex.
   `HC (1H00-6H00;12H30-15H30)`).

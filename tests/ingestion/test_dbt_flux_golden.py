@@ -59,7 +59,7 @@ class FluxSpec:
     """
 
     model: str  # nom du modèle dbt = nom de la table
-    fixture: str  # fichier XML source
+    fixture: str | tuple[str, ...]  # fichier(s) XML source ; tuple = livraisons successives (J, J+1…)
     source: str  # table source brute (raw_*)
     cas: str | None = None  # stem du golden ; None → model
     instant_cols: frozenset[str] = field(default_factory=frozenset)  # comparés sur l'instant
@@ -229,7 +229,28 @@ SPECS = [
             "puissance_souscrite_hch_kva": "BIGINT",
             "puissance_souscrite_hpb_kva": "BIGINT",
             "puissance_souscrite_hcb_kva": "BIGINT",
+            "puissance_souscrite_pointe_kva": "BIGINT",
+            "natures_evenement": "VARCHAR[]",
         },
+    ),
+    # Edge-case C12 forgé (#758) : plusieurs Type_Evenement par PRM, plusieurs
+    # Situation_Contractuelle par bloc, natures cumulées, classe Pointe (BTSUPLU4).
+    FluxSpec(
+        "flux_c12",
+        "c12_evenements.xml",
+        "raw_c12",
+        cas="flux_c12_evenements",
+        type_contract={"natures_evenement": "VARCHAR[]", "puissance_souscrite_pointe_kva": "BIGINT"},
+    ),
+    # Doublon C12 entre deux fichiers consécutifs (#758) : le bloc 2 de J est repris à
+    # l'identique comme bloc 1 de J+1 → une seule ligne (1re publication) ; la vraie
+    # modification de J+1 est gardée. Booléens de type de bloc exposés.
+    FluxSpec(
+        "flux_c12",
+        ("c12_doublon_j1.xml", "c12_doublon_j2.xml"),
+        "raw_c12",
+        cas="flux_c12_doublon",
+        type_contract={"type_contractuel": "BOOLEAN", "type_administratif": "BOOLEAN"},
     ),
     # R17 (index et consommations C2-C4, #647) : grain = une classe temporelle d'un type
     # de mesure d'un relevé ; index (xsd:decimal) et quantité (xsd:integer) appariés par
@@ -315,16 +336,24 @@ def test_flux_reproduit_le_golden(spec, tmp_path, monkeypatch):
     from electricore.ingestion.raw_landing import lander_documents_bruts
 
     db_path = tmp_path / "flux.duckdb"
-    document = xml_vers_dict((FIXTURES / spec.fixture).read_bytes())
+    fichiers = spec.fixture if isinstance(spec.fixture, tuple) else (spec.fixture,)
     pipeline = dlt.pipeline(
         pipeline_name=f"test_{spec.source}",
         destination=dlt.destinations.duckdb(str(db_path)),
         dataset_name="flux_raw",
     )
+    # Livraisons successives : un jour d'écart de publication par fichier, dans l'ordre.
     lander_documents_bruts(
         pipeline,
         spec.source,
-        [{"file_name": spec.fixture, "modification_date": "2026-01-01T00:00:00", "content": document}],
+        [
+            {
+                "file_name": nom,
+                "modification_date": f"2026-01-{i + 1:02d}T00:00:00",
+                "content": xml_vers_dict((FIXTURES / nom).read_bytes()),
+            }
+            for i, nom in enumerate(fichiers)
+        ],
     )
     monkeypatch.setenv("DBT_DUCKDB_PATH", str(db_path))
 

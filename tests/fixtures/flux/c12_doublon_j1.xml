@@ -1,0 +1,136 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!--
+  Edge-case C12 forgé (schéma-valide XSD 0130 v1.12.1, issue #758) — doublon entre
+  deux fichiers consécutifs, 1re livraison (J). Lu avec c12_doublon_j2.xml (J+1).
+
+    Bloc 1 : modification contractuelle (Contractuel=true, CFN) du 20/09.
+    Bloc 2 : modification administrative du 28/09 (Administratif=true, sans Evenement,
+             mêmes FTA et puissances) — repris À L'IDENTIQUE comme bloc 1 du fichier J+1.
+-->
+<C12>
+  <En_Tete_Flux>
+    <Identifiant_Flux>C12</Identifiant_Flux>
+    <Libelle_Flux>Description contractuelle des PRM du segment C2-C4</Libelle_Flux>
+    <Version_XSD>1.12.1</Version_XSD>
+    <Identifiant_Emetteur>Enedis</Identifiant_Emetteur>
+    <Identifiant_Destinataire>17XFICTIF000001X</Identifiant_Destinataire>
+    <Date_Creation>2024-10-01T00:01:00+02:00</Date_Creation>
+    <Mode_Generation>DELTA</Mode_Generation>
+  </En_Tete_Flux>
+  <Contrat>
+    <Identifiant>CTR0000001</Identifiant>
+    <Date_Debut>2024-01-01</Date_Debut>
+    <Responsable_Equilibre>
+      <Date_Debut>2024-01-01</Date_Debut>
+      <Code_EIC>17XFICTIF000002X</Code_EIC>
+      <Raison_Sociale>FOURNISSEUR EXEMPLE</Raison_Sociale>
+    </Responsable_Equilibre>
+    <Client_Contractant>
+      <Code_EIC>17XFICTIF000003X</Code_EIC>
+      <Raison_Sociale>FOURNISSEUR EXEMPLE</Raison_Sociale>
+    </Client_Contractant>
+    <PRM>
+      <Identifiant>99100000000005</Identifiant>
+      <Type_Evenement>
+        <Contractuel>true</Contractuel>
+        <Comptage>false</Comptage>
+        <Reseau>false</Reseau>
+        <Administratif>false</Administratif>
+        <Date_Evenement>2024-09-20</Date_Evenement>
+        <Adresse_Postale>
+          <Code_Postal>44000</Code_Postal>
+          <Commune Code_INSEE="44109"/>
+        </Adresse_Postale>
+        <CAD>
+          <Num_Depan_24>0000000000</Num_Depan_24>
+        </CAD>
+        <Situation_Contractuelle>
+          <Synthese_Contractuelle>
+            <Date_De_Premiere_Mise_En_Service>2018-03-01</Date_De_Premiere_Mise_En_Service>
+          </Synthese_Contractuelle>
+          <Date_Debut>2024-09-20</Date_Debut>
+          <Evenement>
+            <Nature_Evenement>CFN</Nature_Evenement>
+            <Numero_Affaire>AFF000010</Numero_Affaire>
+          </Evenement>
+          <Utilisateur_Reseau>
+            <Personne_Morale>
+              <Raison_Sociale>CLIENT EXEMPLE</Raison_Sociale>
+              <Code_APE>4711D</Code_APE>
+            </Personne_Morale>
+          </Utilisateur_Reseau>
+          <Option_Tarifaire_TURPE_Souscrite>
+            <Option_Tarifaire_TURPE>
+              <Libelle>BTSUPCU4</Libelle>
+            </Option_Tarifaire_TURPE>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPH</Libelle>
+              <Puissance_Souscrite>80</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCH</Libelle>
+              <Puissance_Souscrite>81</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPE</Libelle>
+              <Puissance_Souscrite>82</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCE</Libelle>
+              <Puissance_Souscrite>83</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+          </Option_Tarifaire_TURPE_Souscrite>
+          <Profil>ENT4</Profil>
+        </Situation_Contractuelle>
+      </Type_Evenement>
+      <Type_Evenement>
+        <Contractuel>false</Contractuel>
+        <Comptage>false</Comptage>
+        <Reseau>false</Reseau>
+        <Administratif>true</Administratif>
+        <Date_Evenement>2024-09-28</Date_Evenement>
+        <Adresse_Postale>
+          <Code_Postal>44000</Code_Postal>
+          <Commune Code_INSEE="44109"/>
+        </Adresse_Postale>
+        <CAD>
+          <Num_Depan_24>0000000000</Num_Depan_24>
+        </CAD>
+        <Situation_Contractuelle>
+          <Synthese_Contractuelle>
+            <Date_De_Premiere_Mise_En_Service>2018-03-01</Date_De_Premiere_Mise_En_Service>
+          </Synthese_Contractuelle>
+          <Date_Debut>2024-09-20</Date_Debut>
+          <Utilisateur_Reseau>
+            <Personne_Morale>
+              <Raison_Sociale>CLIENT EXEMPLE</Raison_Sociale>
+              <Code_APE>4711D</Code_APE>
+            </Personne_Morale>
+          </Utilisateur_Reseau>
+          <Option_Tarifaire_TURPE_Souscrite>
+            <Option_Tarifaire_TURPE>
+              <Libelle>BTSUPCU4</Libelle>
+            </Option_Tarifaire_TURPE>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPH</Libelle>
+              <Puissance_Souscrite>80</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCH</Libelle>
+              <Puissance_Souscrite>81</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HPE</Libelle>
+              <Puissance_Souscrite>82</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+            <Classe_Temporelle_TURPE_Souscrite>
+              <Libelle>HCE</Libelle>
+              <Puissance_Souscrite>83</Puissance_Souscrite>
+            </Classe_Temporelle_TURPE_Souscrite>
+          </Option_Tarifaire_TURPE_Souscrite>
+          <Profil>ENT4</Profil>
+        </Situation_Contractuelle>
+      </Type_Evenement>
+    </PRM>
+  </Contrat>
+</C12>

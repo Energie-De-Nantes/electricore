@@ -105,7 +105,8 @@ stg_c15 ──▶ int_c15__index_par_classe (vue longue : avant/après, 2 grille
 - **Pointe, 8ᵉ cadran** : `index_pointe_kwh` / `energie_pointe_kwh` se déplient partout où la
   liste des cadrans se déplie (var `cadrans_releve`, injectée depuis `CADRANS`). Hors synthèse
   hp ← hph + hpb, vide en C5. La classe `P` (R64 C1-C4) et `Pointe` (R67, R17, grille
-  distributeur C4) y tombent par le seed de correspondance.
+  distributeur C4) y tombent par le seed de correspondance, comme la puissance souscrite
+  `Pointe` du C12 (`puissance_souscrite_pointe_kva`).
 - **Signal** : le test `warn` `assert_mesures_par_classe_sans_cadran_distributeur` compte, côté
   distributeur, les valeurs sans cadran par (flux, calendrier, classe). Le côté fournisseur (liste
   ouverte par nature) et les relevés sans aucune valeur distributeur n'y entrent pas. Consulter :
@@ -205,6 +206,21 @@ l'énergie active** (`EA`, kWh entiers par floor) à la fin de période, sans aj
 `ANNULE` est écartée, le `RECTIFICATIF` fait foi, puis la livraison la plus récente. La table brute
 `raw_r17` étant optionnelle, le bloc R17 n'est unioné que si elle existe (même motif que R64, R15,
 C15 et R67) : le mart se construit sans R17.
+
+### Le flux C12 (description contractuelle C2-C4)
+
+`flux_c12` (ADR-0051, [#758](https://github.com/Energie-De-Nantes/electricore/issues/758)) :
+une ligne par (PRM, bloc *Type_Evenement*, *Situation_Contractuelle*), avec les quatre
+booléens de type de bloc (`type_contractuel`, `type_comptage`, `type_reseau`,
+`type_administratif`, guide C12 §3.2) et les puissances souscrites pivotées par le seed de
+correspondance (dont `puissance_souscrite_pointe_kva`). Règle du flux : Enedis reprend parfois
+le dernier bloc d'un PRM, à l'identique, comme premier bloc du fichier du lendemain. Une
+situation **strictement identique** (même PRM, même bloc brut, même situation brute) n'est
+gardée qu'une fois, **première publication** (comme les renvois du C15). La clé est le JSON brut
+et non les colonnes exposées : un écart dans un champ non extrait (adresse) garde les deux
+lignes, aucune vraie modification n'est perdue. Les blocs postérieurs qui répètent la même
+situation tarifaire (modification administrative, `type_administratif` seul vrai) sont gardés ;
+le consommateur filtre sur `type_contractuel` s'il ne veut que les changements tarifaires.
 
 ### Le flux JSON à la demande R67 (« mesures facturantes »)
 
