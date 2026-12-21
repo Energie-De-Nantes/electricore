@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict
 
 from .sante import Signalement
 
-# Version du contrat (cf. meta_periodes_service.CONTRAT_VERSION). Source unique.
+# Version du contrat, source unique : le serveur l'importe d'ici (ADR-0043).
 CONTRAT_VERSION_META_PERIODES = 3
 
 

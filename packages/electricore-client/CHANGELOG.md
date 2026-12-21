@@ -6,6 +6,14 @@ le versionnage suit [SemVer](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.8.1] — 2026-12-21
+
+### Corrigé
+- `LigneTurpeVariable.energie_pointe_kwh` (#837, ADR-0061) : la requête du calculateur TURPE
+  variable porte désormais les 8 cadrans. Champ additif et nullable, contrat v1 inchangé.
+  Avant, une énergie de pointe envoyée était ignorée sans erreur (`extra="ignore"`). Le
+  serveur l'accepte sans la tarifer : la pointe est hors des cadrans tarifés.
+
 ## [0.8.0] — 2026-12-19
 
 ### Ajouté

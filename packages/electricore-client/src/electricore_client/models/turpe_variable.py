@@ -3,7 +3,8 @@
 Calculateur **sans état** : l'appelant prête l'assiette (énergies par cadran +
 FTA + `debut`), electricore renvoie le **montant** € — ou un motif d'erreur, par
 `id`, jamais de silent-drop. L'`id` est **opaque** : ré-émis tel quel, jamais
-interprété. Les 7 cadrans sont nullables (null → 0).
+interprété. Les 8 cadrans sont nullables (null → 0) ; la pointe est acceptée mais
+non tarifée (hors cadrans tarifés TURPE).
 
 Single-sourcés ici (ADR-0043) : le router FastAPI les importe, ne les redéfinit pas.
 """
@@ -14,12 +15,12 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# Version du contrat (cf. turpe_variable_service.CONTRAT_VERSION). Source unique.
+# Version du contrat, source unique : le serveur l'importe d'ici (ADR-0043).
 CONTRAT_VERSION_TURPE_VARIABLE = 1
 
 
 class LigneTurpeVariable(BaseModel):
-    """Une ligne d'assiette à valoriser. Les 7 cadrans sont nullables (null → 0)."""
+    """Une ligne d'assiette à valoriser. Les 8 cadrans sont nullables (null → 0)."""
 
     model_config = ConfigDict(extra="ignore")
 
@@ -33,6 +34,8 @@ class LigneTurpeVariable(BaseModel):
     energie_hpb_kwh: float | None = None
     energie_hch_kwh: float | None = None
     energie_hcb_kwh: float | None = None
+    # Pointe (ADR-0061, #837) : champ additif, contrat v1 inchangé.
+    energie_pointe_kwh: float | None = None
 
 
 class TurpeVariableRequest(BaseModel):

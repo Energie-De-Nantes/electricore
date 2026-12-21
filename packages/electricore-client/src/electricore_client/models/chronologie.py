@@ -17,7 +17,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-# Version du contrat (cf. chronologie_service.CONTRAT_VERSION). Source unique.
+# Version du contrat, source unique : le serveur l'importe d'ici (ADR-0043).
 CONTRAT_VERSION_CHRONOLOGIE = 1
 
 

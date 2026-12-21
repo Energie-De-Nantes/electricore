@@ -64,6 +64,10 @@ Sites BT > 36 kVA. Tertiaire et industriel léger ; quatre puissances souscrites
 Plage tarifaire temporelle (heures × saison) qu'ElectriCore sait facturer : une liste **fermée** de 8 (base, hp, hc, hph, hch, hpb, hcb, et pointe, ajoutée par l'ADR-0061), avec la relation de synthèse hp ← hph+hpb, hc ← hch+hcb. Un cadran n'est pas un code Enedis : on y arrive depuis une *classe temporelle*, par correspondance.
 _Éviter_ : créneau, plage tarifaire, classe (pour un cadran).
 
+**Cadrans principaux** :
+Les cadrans qui ne sont le sous-cadran d'aucun autre : base, hp, hc et pointe. C'est le grain une fois la synthèse faite (hp ← hph + hpb, hc ← hch + hcb) : un consommateur qui ne veut pas le détail saisonnier lit les cadrans principaux. La pointe en fait partie parce qu'elle n'entre pas dans la synthèse.
+_Éviter_ : cadrans facturés (les 8 cadrans sont facturables), cadrans C5.
+
 **Classe temporelle** :
 Code de plage tel qu'Enedis le transmet dans un flux (HP, HCH, P, HPE, THN, HPSEM…), toujours rattaché au calendrier qui le définit, côté distributeur ou côté fournisseur. Liste **ouverte** : un code inconnu reste une classe temporelle, il ne correspond simplement à aucun cadran.
 _Éviter_ : cadran (pour un code Enedis), classe tarifaire.

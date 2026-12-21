@@ -14,11 +14,13 @@ from __future__ import annotations
 
 import datetime as dt
 
+from electricore_client.models import CONTRAT_VERSION_PROVISION
+
 from electricore.core.builds.rapport_provision import RapportProvision
 
 # Version du contrat exposée dans l'enveloppe (cf. rsc / méta-périodes). Bump sur rupture ;
 # l'ajout d'un champ optionnel reste additif et ne change pas la version.
-CONTRAT_VERSION = 1
+CONTRAT_VERSION = CONTRAT_VERSION_PROVISION  # source unique : le client (ADR-0043)
 
 
 def _serialiser_date(valeur: object) -> object:

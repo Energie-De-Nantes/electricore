@@ -16,7 +16,7 @@ from datetime import date
 
 from pydantic import BaseModel, ConfigDict
 
-# Version du contrat (cf. provision_service.CONTRAT_VERSION). Source unique.
+# Version du contrat, source unique : le serveur l'importe d'ici (ADR-0043).
 CONTRAT_VERSION_PROVISION = 1
 
 

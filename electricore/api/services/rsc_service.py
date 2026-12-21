@@ -18,10 +18,11 @@ ERP-agnostique ([ADR-0016](docs/adr/0016-core-erp-agnostique.md)) : aucun import
 from __future__ import annotations
 
 import polars as pl
+from electricore_client.models import CONTRAT_VERSION_RSC
 
 # Version du contrat exposée dans l'enveloppe (cf. méta-périodes / turpe-variable). Bump
 # sur rupture ; un ajout de champ optionnel reste additif et ne change pas la version.
-CONTRAT_VERSION = 1
+CONTRAT_VERSION = CONTRAT_VERSION_RSC  # source unique : le client (ADR-0043)
 
 
 def resoudre_rsc(ids: list[str], c15: pl.DataFrame, affaires: pl.DataFrame) -> list[dict]:

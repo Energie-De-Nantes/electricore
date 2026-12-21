@@ -62,3 +62,16 @@ def test_client_turpe_variable_erreur_par_id(client):
     assert par_id["ok"].error is None
     assert par_id["ko"].turpe_variable_eur is None
     assert par_id["ko"].error is not None
+
+
+def test_client_turpe_variable_pointe_acceptee_non_tarifee(client):
+    """`energie_pointe_kwh` est accepté sans changer le montant : la pointe n'est pas tarifée (#837)."""
+    resultats = client.turpe_variable(
+        [
+            _ligne("sans", "BTINFMUDT", energie_hp_kwh=312.4, energie_hc_kwh=145.2),
+            _ligne("avec", "BTINFMUDT", energie_hp_kwh=312.4, energie_hc_kwh=145.2, energie_pointe_kwh=50.0),
+        ]
+    )
+    par_id = {r.id: r for r in resultats}
+    assert par_id["avec"].error is None
+    assert par_id["avec"].turpe_variable_eur == par_id["sans"].turpe_variable_eur == 20.51

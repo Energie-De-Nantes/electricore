@@ -14,6 +14,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import polars as pl
+from electricore_client.models import CONTRAT_VERSION_TURPE_VARIABLE
 
 from electricore.core.models.cadrans import CADRANS, col_energie
 from electricore.core.pipelines.turpe import ajouter_turpe_variable_par_ligne
@@ -22,7 +23,7 @@ PARIS = ZoneInfo("Europe/Paris")
 
 # Version du contrat exposée dans l'enveloppe (cf. méta-périodes). Bump sur rupture ;
 # un ajout de champ optionnel reste additif et ne change pas la version.
-CONTRAT_VERSION = 1
+CONTRAT_VERSION = CONTRAT_VERSION_TURPE_VARIABLE  # source unique : le client (ADR-0043)
 
 # Colonnes d'énergie attendues dans la requête (les 8 cadrans de CADRANS, nullables → 0).
 # La pointe est acceptée mais n'a pas de prix (hors CADRANS_TARIFES, core/pipelines/turpe.py).

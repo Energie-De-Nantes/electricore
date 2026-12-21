@@ -2,6 +2,8 @@ import pandera.polars as pa
 import polars as pl
 from pandera.engines.polars_engine import DateTime
 
+from electricore.core.models.cadrans import CADRANS, col_energie
+
 
 class PeriodeEnergie(pa.DataFrameModel):
     """
@@ -40,16 +42,11 @@ class PeriodeEnergie(pa.DataFrameModel):
     # HP et HC séparés sur toute la période (#783) : faux si le compteur ne compte qu'en Base.
     ventilation_hp_hc_complete: pl.Boolean | None = pa.Field(nullable=True)
 
-    # Énergies consommées par cadran en kWh (optionnelles selon le type de compteur)
-    energie_base_kwh: pl.Float64 | None = pa.Field(nullable=True)
-    energie_hp_kwh: pl.Float64 | None = pa.Field(nullable=True)
-    energie_hc_kwh: pl.Float64 | None = pa.Field(nullable=True)
-    energie_hph_kwh: pl.Float64 | None = pa.Field(nullable=True)
-    energie_hpb_kwh: pl.Float64 | None = pa.Field(nullable=True)
-    energie_hch_kwh: pl.Float64 | None = pa.Field(nullable=True)
-    energie_hcb_kwh: pl.Float64 | None = pa.Field(nullable=True)
-    # Pointe (ADR-0061) : hors synthèse hp/hc, vide sans option pointe (C5).
-    energie_pointe_kwh: pl.Float64 | None = pa.Field(nullable=True)
+    # Énergies consommées par cadran en kWh (optionnelles selon le type de compteur), une
+    # par cadran, DÉRIVÉES de `CADRANS` (source unique, ADR-0035 §1, #837). La pointe
+    # (ADR-0061) est hors synthèse hp/hc, vide sans option pointe (C5).
+    vars().update({col_energie(cadran): pa.Field(nullable=True) for cadran in CADRANS})
+    __annotations__.update({col_energie(cadran): pl.Float64 | None for cadran in CADRANS})
 
     # Informations contractuelles pour calcul TURPE (colonnes optionnelles)
     formule_tarifaire_acheminement: pl.Utf8 | None = pa.Field(nullable=True)
