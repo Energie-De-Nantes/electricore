@@ -39,8 +39,12 @@ _Éviter_ : confondre avec les *mesures fines* (courbe de charge R63/R66, soumis
 **C12** :
 Flux de description contractuelle des PRM du segment C2-C4 (>36 kVA, SGE GUI 0129) ; même
 plomberie que C15 mais sans `Segment_Clientele` natif (segment inféré) ni attribut fiscal ;
-puissance par classe temporelle TURPE → pivot vers les 4 cadrans C4 + scalaire mono ;
-classes HTA non mappées (gardées) ; `Personne_Morale` (`Raison_Sociale`, `Code_APE`) = proxy
+une ligne par (PRM, bloc *Type_Evenement*, *Situation_Contractuelle*), natures
+d'événement cumulées en liste (`natures_evenement`), booléens de type de bloc
+(`type_contractuel`…) ; doublon exact d'un bloc repris dans la livraison suivante écarté,
+**la première publication fait foi** (comme le *renvoi* C15) ; puissance par classe temporelle
+TURPE → pivot par le seed de correspondance vers les 4 cadrans C4, la Pointe et le scalaire mono ; classes HTA
+restantes non mappées (gardées) ; `Personne_Morale` (`Raison_Sociale`, `Code_APE`) = proxy
 nature économique pour l'accise (#226). Voir [ADR-0051](../../docs/adr/0051-flux-c12-spine-c4.md).
 
 **R17** :
@@ -95,7 +99,7 @@ _Éviter_ : recopier la liste ailleurs (toute copie manuelle dérive en silence 
 ## Complétude des flux
 
 **Numéro de séquence** :
-Compteur sur 5 chiffres (00001 → 99999) porté par le **nom** de chaque archive Enedis, incrémenté de 1 à chaque flux produit — lisible sans déchiffrer. C'est le seul témoin qu'Enedis fournit pour prouver qu'aucune archive n'a été manquée.
+Compteur sur 5 chiffres (00001 → 99999) porté par le **nom** de chaque archive Enedis, incrémenté de 1 à chaque flux produit — lisible sans déchiffrer. Repris aussi dans le nom de chaque XML de l'archive (`…_<seq>_FA.xml`, `…_<seq>_XXXXX_YYYYY.xml`) : l'audit le tient pour reçu s'il est vu dans l'un **ou** l'autre (#649). C'est le seul témoin qu'Enedis fournit pour prouver qu'aucune archive n'a été manquée.
 _Éviter_ : confondre avec `Num_Sequence` du contenu C15/C12 (numéro de la situation contractuelle d'un PRM, sans rapport).
 
 **Clé de séquence** :

@@ -105,7 +105,8 @@ stg_c15 ──▶ int_c15__index_par_classe (vue longue : avant/après, 2 grille
 - **Pointe, 8ᵉ cadran** : `index_pointe_kwh` / `energie_pointe_kwh` se déplient partout où la
   liste des cadrans se déplie (var `cadrans_releve`, injectée depuis `CADRANS`). Hors synthèse
   hp ← hph + hpb, vide en C5. La classe `P` (R64 C1-C4) et `Pointe` (R67, R17, grille
-  distributeur C4) y tombent par le seed de correspondance.
+  distributeur C4) y tombent par le seed de correspondance, comme la puissance souscrite
+  `Pointe` du C12 (`puissance_souscrite_pointe_kva`).
 - **Signal** : le test `warn` `assert_mesures_par_classe_sans_cadran_distributeur` compte, côté
   distributeur, les valeurs sans cadran par (flux, calendrier, classe). Le côté fournisseur (liste
   ouverte par nature) et les relevés sans aucune valeur distributeur n'y entrent pas. Consulter :
@@ -206,6 +207,21 @@ l'énergie active** (`EA`, kWh entiers par floor) à la fin de période, sans aj
 `raw_r17` étant optionnelle, le bloc R17 n'est unioné que si elle existe (même motif que R64, R15,
 C15 et R67) : le mart se construit sans R17.
 
+### Le flux C12 (description contractuelle C2-C4)
+
+`flux_c12` (ADR-0051, [#758](https://github.com/Energie-De-Nantes/electricore/issues/758)) :
+une ligne par (PRM, bloc *Type_Evenement*, *Situation_Contractuelle*), avec les quatre
+booléens de type de bloc (`type_contractuel`, `type_comptage`, `type_reseau`,
+`type_administratif`, guide C12 §3.2) et les puissances souscrites pivotées par le seed de
+correspondance (dont `puissance_souscrite_pointe_kva`). Règle du flux : Enedis reprend parfois
+le dernier bloc d'un PRM, à l'identique, comme premier bloc du fichier du lendemain. Une
+situation **strictement identique** (même PRM, même bloc brut, même situation brute) n'est
+gardée qu'une fois, **première publication** (comme les renvois du C15). La clé est le JSON brut
+et non les colonnes exposées : un écart dans un champ non extrait (adresse) garde les deux
+lignes, aucune vraie modification n'est perdue. Les blocs postérieurs qui répètent la même
+situation tarifaire (modification administrative, `type_administratif` seul vrai) sont gardés ;
+le consommateur filtre sur `type_contractuel` s'il ne veut que les changements tarifaires.
+
 ### Le flux JSON à la demande R67 (« mesures facturantes »)
 
 Le **R67** n'est pas un flux du quotidien : Enedis le publie **à la demande** (prestation
@@ -298,9 +314,17 @@ sans PRM C2-C4 n'en reçoit jamais) : le mart ne l'unione que si elle existe
   continuité d'une demande à l'autre. Ne pas les
   chercher dans la vue, ne pas s'étonner de leur absence.
 - **`trou` = « à vérifier », pas certain.** Un trou signale qu'Enedis a annoncé un numéro
-  jamais atterri — mais une re-livraison sous un nom de zip *différent* pour le même
-  contenu (dédoublonnée par le merge dlt sur `file_name`) peut ponctuellement produire un
-  faux positif. Vérifier sur le SFTP / auprès d'Enedis avant d'escalader.
+  jamais atterri. Un numéro est **reçu** s'il est vu dans le nom d'un zip **ou** dans le
+  nom d'un XML atterri (`file_name` : `…_<seq>_FA.xml`, `…_<seq>_FL_XXXXX_YYYYY.xml`,
+  `…_<seq>_XXXXX_YYYYY.xml` — [#649](https://github.com/Energie-De-Nantes/electricore/issues/649)).
+  Le faux trou de **re-livraison** (même XML re-livré dans un zip au nom tronqué, le merge
+  dlt sur `file_name` garde ce dernier `_source_zip`) est donc **éteint pour les flux XML**
+  (C15, R15, C12, X12/X13, F12, F15) ; le zip tronqué reste un `nom_non_reconnu` (son juste
+  statut). Il ne subsiste qu'en théorie, pour un zip re-livré dont **aucun** XML ne porte
+  la séquence. Un témoin XML sans horodate (zip tronqué) hérite de celle du numéro voisin
+  de sa clé : il ne casse ni les segments ni la queue. Le relais (#646) appelle la macro
+  sans ce second témoin (il n'a que des noms de zips, pas de merge). Vérifier sur le SFTP
+  / auprès d'Enedis avant d'escalader.
 - **`queue_inverifiable` n'est jamais un feu vert — mais n'est pas une anomalie.** Le
   dernier numéro observé d'une clé n'est jamais requalifié en « sain » — un trou n'est
   constatable qu'*entre* deux numéros. La queue est l'état permanent de toute séquence

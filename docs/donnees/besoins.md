@@ -82,14 +82,19 @@ plutôt qu'un script refait à chaque fois).
 ### Volumes d'autoconsommation collective
 
 - **Statut** : lu (C5), à construire (C4).
-- **Où** : `flux_r15_acc` pour les C5 (énergies mensuelles par classe de mesure, pas des
-  index) ; `flux_f12_detail` pour les C4 ; `flux_r17` (index et consommations C2-C4,
-  dont types de mesure `EAAUTO`/`EAALLO`) est ingéré, sans consommateur aval.
+- **Où** : `flux_r15_acc` pour les C5 (énergies par période de relevé et par cadran de la
+  grille distributeur, pas des index) : consommation `energie_<cadran>_kwh` (classe de
+  mesure 2), autoproduit `ea_autoproduite_index_<cadran>_kwh` (classe 3), alloproduit
+  `ea_alloproduite_index_<cadran>_kwh` (classe 4) ; `flux_f12_detail` pour les C4 ;
+  `flux_r17` (index et consommations C2-C4, dont types de mesure `EAAUTO`/`EAALLO`) est
+  ingéré, sans consommateur aval.
 - **Accès** : `GET /flux/r15_acc` et exports `.xlsx` / `.arrow` · loader `r15_acc()`.
 - **Pièges** : le guide F15 prévoit des éléments d'autoconsommation collective
   distincts pour l'autoproduit et l'alloproduit, mais un fournisseur a constaté leur
   absence (à confirmer) ; le F12 les distingue ; les volumes suivent les périodes de
-  relevé, pas le mois civil.
+  relevé, pas le mois civil ; malgré le mot `index` dans leur nom, les colonnes `ea_*`
+  sont des énergies ; les classes 5 et 6 de la XSD ne sont pas utilisées par Enedis
+  (GUI.0292, annexe 6.9) et ne sont pas exposées.
 
 ## Contrat et périmètre
 
@@ -108,7 +113,8 @@ plutôt qu'un script refait à chaque fois).
 ### Situation contractuelle d'un PDL (FTA, puissance, calendrier, plages HC)
 
 - **Statut** : lu (C15, C12), calculé (situation propagée jour par jour).
-- **Où** : `flux_c15` (C5), `flux_c12` (C2-C4, quatre puissances), mart `spine_contrat`.
+- **Où** : `flux_c15` (C5), `flux_c12` (C2-C4, puissances par classe dont la Pointe,
+  une ligne par bloc d'événement et situation), mart `spine_contrat`.
   Plages heures creuses par saison : `flux_c15.{id,libelle}_plage_hc_saison_{haute,basse}`
   (identifiant de l'annexe §5.5.3 du guide C15 + libellé horaire, ex.
   `HC (1H00-6H00;12H30-15H30)`).
@@ -225,8 +231,12 @@ Un prix d'électricité se découpe en trois blocs, et chacun a son détenteur :
 
 - **Statut** : lu.
 - **Où** : `flux_f15_detail` (C5, une ligne par élément valorisé), `flux_f12_detail`
-  (C4).
+  (C4, une ligne par élément valorisé : acheminement, prestation, option ou frais divers,
+  colonne `classe_ev`).
 - **Pièges** : F15 arrive en retard et daté dans le passé ; il est au moisniversaire.
+  Dans le F12, `montant_ht` est déjà signé (crédit Z négatif), ne pas réappliquer
+  `code_debit_credit` ; une prestation n'a pas de période mais une `date_effet` et un
+  `num_dossier` (affaire SGE).
 
 ### Une archive Enedis manque-t-elle ?
 

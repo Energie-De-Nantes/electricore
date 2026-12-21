@@ -50,10 +50,18 @@ def test_get_table_info_expose_la_derniere_date_metier(base_flux):
     assert info["count"] == 2
 
 
+def test_get_table_info_expose_la_premiere_date_metier(base_flux):
+    """#763 : le min de la même colonne de date métier — « a-t-on N ans de données ? »."""
+    info = duckdb_service.get_table_info("c15")
+
+    assert info["premiere_date"] == "2026-05-15"
+
+
 def test_table_sans_colonne_date_connue_reste_servie(base_flux):
     info = duckdb_service.get_table_info("inconnue")
 
     assert info["derniere_date"] is None
+    assert info["premiere_date"] is None
     assert info["count"] == 0
 
 
@@ -101,4 +109,5 @@ def test_get_table_info_pour_mart_sans_prefixe_flux(base_flux):
     assert info["table"] == "releves"
     assert info["count"] == 2
     assert info["derniere_date"] == "2026-02-01"
+    assert info["premiere_date"] == "2026-01-15"
     assert {"name": "date_releve", "type": "TIMESTAMP"} in info["columns"]

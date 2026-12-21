@@ -121,8 +121,10 @@ models:
 
   - name: flux_r15_acc
     description: >
-      Relevés R15 autoconsommation : une ligne par RELEVÉ, énergies ea_* par cadran
-      (Classe_Mesure 3-6). Parité golden (cas réel vide, edge-case forgé peuplé).
+      Relevés R15 énergies : une ligne par RELEVÉ, énergies de la grille distributeur
+      par cadran — consommation energie_<cadran>_kwh (Classe_Mesure 2), autoproduite
+      et alloproduite ea_*_index_<cadran>_kwh (3, 4 ; énergies malgré le nom). Classes
+      5 et 6 non utilisées (GUI.0292, annexe 6.9), non exposées. Parité golden.
     columns:
       - name: pdl
         description: Point de livraison (14 chiffres).
@@ -156,8 +158,9 @@ models:
 
   - name: flux_f12_detail
     description: >
-      Détail valorisé F12 (facturation distributeur) : une ligne par Element_Valorise.
-      Parité golden.
+      Détail valorisé F12 (facturation distributeur) : une ligne par Element_Valorise,
+      quelle que soit sa classe (acheminement, prestation, option, frais divers). Parité
+      golden.
     columns:
       - name: pdl
         description: Point de livraison (14 chiffres).
@@ -165,6 +168,17 @@ models:
       - name: id_ev
         description: Identifiant de l'élément de valorisation.
         data_tests: [not_null]
+      - name: classe_ev
+        description: >
+          Classe de l'élément (choice XSD, une seule par élément) : Acheminement,
+          Prestations, Option, Frais_Divers. Quantité, prix et montant sont lus dans
+          la classe présente.
+        data_tests: [not_null]
+      - name: montant_ht
+        description: >
+          Montant HT déjà signé par Enedis : un crédit (code_debit_credit Z) arrive
+          négatif ; la somme des montants d'un sous-lot égale son Sous_Total. Ne pas
+          réappliquer le code débit/crédit.
 
   - name: flux_f15_detail
     description: >
@@ -254,10 +268,14 @@ models:
 
   - name: flux_c12
     description: >
-      Description contractuelle C12 : une ligne par PRM, segment C2-C4 (>36 kVA).
-      Puissances souscrites par cadran TURPE pivotées en colonnes (HPE→hpb, HCE→hcb) ;
-      classes HTA (Pointe, HPDemiSaison, HCDemiSaison, JA, PM) ignorées → NULL.
-      Pas de Segment_Clientele natif : inféré en aval (ADR-0051, #344).
+      Description contractuelle C12, segment C2-C4 (>36 kVA). Grain : une ligne par
+      (PRM, bloc Type_Evenement, Situation_Contractuelle) — tous les blocs et toutes les
+      situations d'un PRM sont lus (#758). Doublon exact entre livraisons (même PRM, même
+      bloc et même situation bruts) écarté : la première publication fait foi. Puissances
+      souscrites par cadran TURPE pivotées en colonnes via le seed
+      correspondance_classe_cadran (HPE→hpb, HCE→hcb, Pointe→pointe) ; classes HTA
+      HPDemiSaison, HCDemiSaison, JA, PM non pivotées. Pas de Segment_Clientele
+      natif : inféré en aval (ADR-0051, #344).
       Parité golden vérifiée (tests/ingestion/test_dbt_flux_golden.py).
     columns:
       - name: pdl
@@ -266,9 +284,33 @@ models:
       - name: date_debut
         description: Date de début de la situation contractuelle (DATE).
         data_tests: [not_null]
+      - name: date_evenement
+        description: Date_Evenement du bloc Type_Evenement porteur de la situation (DATE).
+        data_tests: [not_null]
+      - name: type_contractuel
+        description: Booléen Contractuel du bloc (guide C12 §3.2) — une donnée contractuelle a été modifiée.
+      - name: type_comptage
+        description: Booléen Comptage du bloc — une donnée de comptage a été modifiée.
+      - name: type_reseau
+        description: Booléen Reseau du bloc — une donnée réseau a été modifiée.
+      - name: type_administratif
+        description: >
+          Booléen Administratif du bloc — une donnée administrative (adresse, interlocuteur…,
+          non extraites) a été modifiée. Seul vrai : situation tarifaire inchangée.
+      - name: natures_evenement
+        description: >
+          Natures d'événement contractuel de la situation, cumulables (MES + CTF + CPS,
+          CFN + RELSPE…), dans l'ordre du document. NULL si la situation ne porte pas
+          d'Evenement.
       - name: option_tarifaire_turpe
         description: >
           Option tarifaire TURPE souscrite (Libelle XSD). Valeurs XSD : BTSUPLU, BTSUPMU,
           HTA5, HTA8, HTASansDiff, BTINFCUST, BTINFMUDT, BTINFLU, BTINFMUST, HTALU5,
           HTACU5, HTALUPM5, HTACUPM5, BTSUPLU4, BTSUPCU4, BTSUPCUACC, BTSUPLUACC, HTAST5.
+      - name: puissance_souscrite_pointe_kva
+        description: >
+          Puissance souscrite de la classe Pointe (kVA, BIGINT), cadran `pointe` par le seed
+          correspondance_classe_cadran (ADR-0061) ; options C4 et HTA avec pointe (BTSUPLU4…).
+          Colonnes sœurs générées depuis la var cadrans_releve : puissance_souscrite_kva (base),
+          puissance_souscrite_{hp,hc,hph,hch,hpb,hcb}_kva.
 

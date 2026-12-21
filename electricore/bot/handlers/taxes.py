@@ -15,6 +15,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 from electricore.api.config import settings
+from electricore.api.models import MillesimeResponse
 from electricore.bot.auth import require_allowed
 from electricore.bot.client import ElectriCoreClient
 from electricore.bot.format import escape
@@ -57,17 +58,15 @@ async def _refuser_accise_sans_erp(update: Update, taxe: str) -> bool:
     return False
 
 
-def formater_millesimes(millesimes: list[dict]) -> str:
+def formater_millesimes(millesimes: list[MillesimeResponse]) -> str:
     """Texte HTML des millésimes — ce que cette instance « sait » de la réglementation (ADR-0024)."""
     lignes = ["<b>Millésimes des taux régulés</b>"]
     for m in millesimes:
-        if m["valeur"] is not None:
-            entete = (
-                f"• <b>{escape(m['taxe'])}</b> — {m['valeur']:g} {escape(m['unite'])} depuis le {m['date_vigueur']}"
-            )
+        if m.valeur is not None:
+            entete = f"• <b>{escape(m.taxe)}</b> — {m.valeur:g} {escape(m.unite)} depuis le {m.date_vigueur}"
         else:
-            entete = f"• <b>{escape(m['taxe'])}</b> — grille du {m['date_vigueur']}"
-        lignes.append(f"{entete}\n  réf. {escape(m['reference'])}")
+            entete = f"• <b>{escape(m.taxe)}</b> — grille du {m.date_vigueur}"
+        lignes.append(f"{entete}\n  réf. {escape(m.reference)}")
     return "\n".join(lignes)
 
 

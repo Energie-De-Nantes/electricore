@@ -39,7 +39,7 @@ API__TROUSSEAU__bot__KEY=une-autre-cle-pour-le-bot
 
 ### Endpoints Sécurisés (authentification requise, aperçu par domaine)
 
-- `GET /flux/{table_name}` · `/info` - Flux Enedis bruts (métadonnées : lignes, fraîcheur `derniere_date`)
+- `GET /flux/{table_name}` · `/info` - Flux Enedis bruts (métadonnées : lignes, profondeur `premiere_date`, fraîcheur `derniere_date`)
 - `GET /releves` · `/info` - Mart canonique des relevés (ADR-0029)
 - `POST /ingestion/run` · `GET /ingestion/jobs` · `/jobs/{id}` - Jobs d'ingestion (modes `test`/`all`/`rebuild`/`resync`)
 - `GET /taxes/cta/declaration.{arrow,xlsx}` - Déclaration CTA parc entier, avec empreintes — *sans Odoo* (ADR-0058)

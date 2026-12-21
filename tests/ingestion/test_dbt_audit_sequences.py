@@ -362,6 +362,142 @@ def test_base_saine_aucune_anomalie_actionnable(tmp_path):
     assert {ligne["type_anomalie"] for ligne in lignes} == {"queue_inverifiable"}
 
 
+# --- #649 : témoin XML (le numéro de séquence est aussi dans le nom des XML atterris) ---
+
+_F15_0327 = "17X100A100A0001A_F15_17X000001117366M_GRD-F139_0327_C_B_1_P"
+
+
+def test_relivraison_zip_tronque_pas_de_faux_trou(tmp_path):
+    """Scénario de terrain (EDN, 21/07) : la facture 00030 a été re-livrée dans un zip au
+    nom TRONQUÉ (sans séquence ni horodate) ; le merge dlt sur `file_name` a gardé ce
+    `_source_zip`-là. Le XML `…_00030_FA.xml` porte le numéro → AUCUN trou 00030. Le zip
+    tronqué reste un `nom_non_reconnu` (son juste statut)."""
+    docs = [
+        _doc("raw_f15", f"{_F15_0327}_00029_FA.xml", f"{_F15_0327}_00029_20250109052003.zip"),
+        _doc("raw_f15", f"{_F15_0327}_00030_FA.xml", f"{_F15_0327}.zip"),
+        _doc("raw_f15", f"{_F15_0327}_00031_FA.xml", f"{_F15_0327}_00031_20250111052003.zip"),
+    ]
+    lignes = _construire_audit(tmp_path, {"raw_f15": docs})
+    f15 = [ligne for ligne in lignes if ligne["flux"] == "F15"]
+    assert [ligne for ligne in f15 if ligne["type_anomalie"] == "trou"] == []
+    assert [ligne["seq_ou_plage"] for ligne in f15 if ligne["type_anomalie"] == "nom_non_reconnu"] == [
+        f"{_F15_0327}.zip"
+    ]
+    queues = [ligne["seq_ou_plage"] for ligne in f15 if ligne["type_anomalie"] == "queue_inverifiable"]
+    assert queues == ["00031"]
+
+
+def test_temoin_xml_detail_fl_suffit(tmp_path):
+    """Le témoin vaut aussi pour un fichier de détail `_FL_XXXXX_YYYYY` (F15)."""
+    docs = [
+        _doc("raw_f15", f"{_F15_0327}_00029_FA.xml", f"{_F15_0327}_00029_20250109052003.zip"),
+        _doc("raw_f15", f"{_F15_0327}_00030_FL_00001_00001.xml", f"{_F15_0327}.zip"),
+        _doc("raw_f15", f"{_F15_0327}_00031_FA.xml", f"{_F15_0327}_00031_20250111052003.zip"),
+    ]
+    lignes = _construire_audit(tmp_path, {"raw_f15": docs})
+    assert not any(ligne["flux"] == "F15" and ligne["type_anomalie"] == "trou" for ligne in lignes)
+
+
+# (raw, flux, zip daté {seq}/{j}, zip tronqué, XML {seq}) — une forme de nom XML par
+# flux porteur d'une règle `xml` dans la macro (F15 couvert plus haut).
+_TEMOINS_XML = [
+    (
+        "raw_c15",
+        "C15",  # guide SGE C15 §4.1.2 : `…_<seq>_XXXXX_YYYYY.xml`
+        "17X100A100A0001A_C15_17X000001117366M_GRD-F139_0327_{seq}_2024010{j}000000.zip",
+        "17X100A100A0001A_C15_17X000001117366M_GRD-F139_0327.zip",
+        "17X100A100A0001A_C15_17X000001117366M_GRD-F139_0327_{seq}_00001_00001.xml",
+    ),
+    (
+        "raw_r15",
+        "R15",
+        "17X100A100A0001A_R15_17X000001117366M_GRD-F139_0321_{seq}_2014092{j}034411.zip",
+        "17X100A100A0001A_R15_17X000001117366M_GRD-F139_0321.zip",
+        "17X100A100A0001A_R15_17X000001117366M_GRD-F139_0321_{seq}_00001_00001.xml",
+    ),
+    (
+        "raw_c12",
+        "C12",
+        "ENEDIS_C12_17X000001117366M_GRD-F139_{seq}_2024040{j}091056.zip",
+        "ENEDIS_C12_17X000001117366M_GRD-F139.zip",
+        "ENEDIS_C12_17X000001117366M_GRD-F139_{seq}_00001_00001.xml",
+    ),
+    (
+        "raw_f12",
+        "F12",  # facture hors numérotation `…_<seq>_FA.xml`
+        "ENEDIS_F12_17X000001117366M_GRD-F139_0322_{seq}_D_30_2024060{j}183412.zip",
+        "ENEDIS_F12_17X000001117366M_GRD-F139_0322.zip",
+        "ENEDIS_F12_17X000001117366M_GRD-F139_0322_{seq}_FA.xml",
+    ),
+    (
+        "raw_affaires",
+        "X12",  # `<num_contrat>` avant la séquence dans le XML, absent du zip
+        "ENEDIS_X12_17X000001117366M_{seq}_2024093{j}000000.zip",
+        "ENEDIS_X12_17X000001117366M.zip",
+        "ENEDIS_X12_17X000001117366M_GRD-F139_{seq}_00001_00001.xml",
+    ),
+    (
+        "raw_affaires",
+        "X13",
+        "ENEDIS_X13_17X000001117366M_{seq}_2024093{j}000000.zip",
+        "ENEDIS_X13_17X000001117366M.zip",
+        "ENEDIS_X13_17X000001117366M_GRD-F139_{seq}_00001_00001.xml",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("raw", "flux", "zip_date", "zip_tronque", "xml"), _TEMOINS_XML, ids=[t[1] for t in _TEMOINS_XML]
+)
+def test_temoin_xml_par_flux_zip_tronque(tmp_path, raw, flux, zip_date, zip_tronque, xml):
+    """Le XML du numéro du milieu, atterri sous un zip TRONQUÉ, suffit à éteindre le trou
+    — prouve que la regexp `xml` de chaque flux reconnaît un nom de XML réel."""
+    docs = [
+        _doc(raw, xml.format(seq="00001"), zip_date.format(seq="00001", j=1)),
+        _doc(raw, xml.format(seq="00002"), zip_tronque),
+        _doc(raw, xml.format(seq="00003"), zip_date.format(seq="00003", j=3)),
+    ]
+    lignes = _construire_audit(tmp_path, {raw: docs})
+    assert [ligne for ligne in lignes if ligne["flux"] == flux and ligne["type_anomalie"] == "trou"] == []
+    queues = [
+        ligne["seq_ou_plage"]
+        for ligne in lignes
+        if ligne["flux"] == flux and ligne["type_anomalie"] == "queue_inverifiable"
+    ]
+    assert queues == ["00003"]
+
+
+def test_vrai_trou_x12_survit_au_temoin_xml(tmp_path):
+    """Un vrai trou (numéro absent des zips ET des XML) reste détecté — les trous X12/X13
+    réels (perte de réception) ne sont pas éteints par le second témoin."""
+    zips = "ENEDIS_X12_17X000001117366M_{seq}_2024093{j}000000.zip"
+    xmls = "ENEDIS_X12_17X000001117366M_GRD-F139_{seq}_00001_00001.xml"
+    docs = [
+        _doc("raw_affaires", xmls.format(seq="00180"), zips.format(seq="00180", j=0)),
+        # 00181 : ni zip ni XML
+        _doc("raw_affaires", xmls.format(seq="00182"), zips.format(seq="00182", j=1)),
+    ]
+    lignes = _construire_audit(tmp_path, {"raw_affaires": docs})
+    trous = [ligne for ligne in lignes if ligne["flux"] == "X12" and ligne["type_anomalie"] == "trou"]
+    assert [t["seq_ou_plage"] for t in trous] == ["00181"]
+
+
+def test_temoin_xml_sans_horodate_ne_casse_pas_le_redemarrage(tmp_path):
+    """Un témoin XML sans horodate (zip tronqué) ne casse ni le découpage en segments
+    (redémarrage F15/Ginko v2) ni la queue chronologique."""
+    base = "17X100A100A0001A_F15_17X000001117366M_GRD-F139_0321_C_M_1_P"
+    docs = [
+        _doc("raw_f15", f"{base}_99998_FA.xml", f"{base}_99998_20240101000000.zip"),
+        _doc("raw_f15", f"{base}_99999_FA.xml", f"{base}.zip"),
+        _doc("raw_f15", f"{base}_00001_FA.xml", f"{base}_00001_20240201000000.zip"),
+        _doc("raw_f15", f"{base}_00002_FA.xml", f"{base}_00002_20240301000000.zip"),
+    ]
+    lignes = _construire_audit(tmp_path, {"raw_f15": docs})
+    f15 = [ligne for ligne in lignes if ligne["flux"] == "F15"]
+    assert [ligne for ligne in f15 if ligne["type_anomalie"] == "trou"] == []
+    assert [ligne["seq_ou_plage"] for ligne in f15 if ligne["type_anomalie"] == "queue_inverifiable"] == ["00002"]
+
+
 _ZIP_R17 = "ENEDIS_R17_17X000001117366M_GRD-F139_{seq}_2024010{j}000000.zip"
 
 

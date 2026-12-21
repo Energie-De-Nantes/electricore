@@ -69,8 +69,9 @@ lancer. Deux réflexes le matin :
   par heure, en un seul récapitulatif ; le détail est dans `/sante`. Pas d'alerte = rien
   de cassé.
 - **Vérifier la fraîcheur** d'une table : `/flux` puis 📊 sur la table → vous voyez le
-  nombre de lignes et **la dernière date de donnée métier**. Pratique avant de
-  facturer un mois : la donnée du mois est-elle bien arrivée ?
+  nombre de lignes, **la première et la dernière date de donnée métier** (profondeur
+  d'historique et fraîcheur). Pratique avant de facturer un mois : la donnée du mois
+  est-elle bien arrivée ?
 
 Si quelque chose a cassé, `/ingestion` → **📊 Statut** liste les derniers jobs avec
 leur état, ou **▶️ All** / **📡 Flux…** relance l'ingestion (un flux ciblé ou tout).

@@ -2,8 +2,15 @@
   {
     "pdl": "99100000000001",
     "date_evenement": "2024-06-15",
+    "type_contractuel": false,
+    "type_comptage": false,
+    "type_reseau": false,
+    "type_administratif": false,
     "date_debut": "2024-01-01",
     "date_premiere_mise_en_service": "2020-01-01",
+    "natures_evenement": [
+      "MES"
+    ],
     "numero_affaire": "AFF000001",
     "option_tarifaire_turpe": "BTSUPLU4",
     "profil": "ENT4",
@@ -19,6 +26,10 @@
   {
     "pdl": "99100000000002",
     "date_evenement": "2024-06-15",
+    "type_contractuel": false,
+    "type_comptage": false,
+    "type_reseau": false,
+    "type_administratif": false,
     "date_debut": "2024-03-01",
     "date_fin": "2024-12-31",
     "date_premiere_mise_en_service": "2019-06-01",

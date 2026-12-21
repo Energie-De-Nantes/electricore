@@ -3,8 +3,15 @@
 Le bot traduit des commandes Telegram en appels HTTP et formate les réponses
 ([bot/CONTEXT.md](../../electricore/bot/CONTEXT.md), ADR-0009/0010). Il n'importe
 ni la logique métier (`core/`, `integrations/`, `ingestion/`) ni l'intérieur de l'API
-(`api.services`, `api.routers`) — seule la config partagée (`api.config`) est
-tolérée.
+(`api.services`, `api.routers`). Deux imports de `electricore.api` sont tolérés,
+délibérément (`TOLERATED_PREFIXES`) :
+
+- `api.config` — la config partagée (le bot tourne dans le processus de l'API, ADR-0025) ;
+- `api.models` — le **contrat de wire interne** (PRD #552, #639) : le bot parse les réponses
+  au travers des mêmes classes pydantic que le serveur enforce (`response_model`). C'est
+  l'interface que le bot traverse, pas l'intérieur de l'API. Pas de promotion vers
+  `electricore_client` (contrat publié de la facturiste) : le modèle vit là où vit son
+  consommateur le plus externe, et le bot est in-process (cf. `api/CONTEXT.md`).
 
 Analyse statique via `ast` : couvre aussi les imports locaux aux fonctions
 (c'est précisément ainsi que la violation #150 s'était glissée).
@@ -19,6 +26,13 @@ FORBIDDEN_PREFIXES: tuple[str, ...] = (
     "electricore.core",
     "electricore.integrations",
     "electricore.ingestion",
+)
+
+# Tolérés délibérément (cf. docstring) : un durcissement de FORBIDDEN_PREFIXES vers
+# `electricore.api` entier ne doit pas les casser par surprise.
+TOLERATED_PREFIXES: tuple[str, ...] = (
+    "electricore.api.config",
+    "electricore.api.models",
 )
 
 BOT_ROOT = Path(__file__).resolve().parents[2] / "electricore" / "bot"
@@ -38,8 +52,24 @@ def _collect_absolute_imports(path: Path) -> set[str]:
     return modules
 
 
+def _sous(module: str, prefixes: tuple[str, ...]) -> bool:
+    return any(module == p or module.startswith(p + ".") for p in prefixes)
+
+
 def _is_forbidden(module: str) -> bool:
-    return any(module == p or module.startswith(p + ".") for p in FORBIDDEN_PREFIXES)
+    return _sous(module, FORBIDDEN_PREFIXES) and not _sous(module, TOLERATED_PREFIXES)
+
+
+def test_interieur_d_api_reste_interdit() -> None:
+    """La tolérance `api.models`/`api.config` n'ouvre pas l'intérieur de l'API au bot."""
+    assert _is_forbidden("electricore.api.services.ingestion_service")
+
+
+def test_le_bot_consomme_le_contrat_de_wire_interne() -> None:
+    """Les handlers jobs/millésimes parsent au travers de `api.models` (#639) : la tolérance
+    documente un usage réel, pas une hypothèse."""
+    imports = _collect_absolute_imports(BOT_ROOT / "client.py")
+    assert "electricore.api.models" in imports
 
 
 def test_bot_est_pur_client_http() -> None:

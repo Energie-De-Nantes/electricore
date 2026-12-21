@@ -59,12 +59,15 @@ class FluxSpec:
     """
 
     model: str  # nom du modèle dbt = nom de la table
-    fixture: str  # fichier XML source
+    fixture: str | tuple[str, ...]  # fichier(s) XML source ; tuple = livraisons successives (J, J+1…)
     source: str  # table source brute (raw_*)
     cas: str | None = None  # stem du golden ; None → model
     instant_cols: frozenset[str] = field(default_factory=frozenset)  # comparés sur l'instant
     numeric_cols: frozenset[str] = field(default_factory=frozenset)  # comparés par valeur
     type_contract: dict[str, str] = field(default_factory=dict)  # colonne → type DuckDB attendu (XSD)
+    # Colonnes exactes : la ligne obtenue ne porte aucun champ non nul absent du golden
+    # (le golden omet les nulls). Verrouille les colonnes PIVOT dynamiques (r15_acc).
+    colonnes_exactes: bool = False
 
     @property
     def golden_stem(self) -> str:
@@ -99,8 +102,10 @@ SPECS = [
         "raw_r15",
         instant_cols=frozenset({"date_releve"}),
         type_contract={"date_releve": TZ},
+        colonnes_exactes=True,
     ),
-    # Edge-case forgé (schéma-valide R15) : ACC peuplé, classes 3-6, autoconsommée 2 cadrans.
+    # Edge-case forgé (schéma-valide R15) : ACC peuplé, classes 2 à 6 (5 et 6, inutilisées
+    # selon le guide, ne sont pas exposées), autoconsommée sur 2 cadrans.
     FluxSpec(
         "flux_r15_acc",
         "r15_acc.xml",
@@ -108,6 +113,7 @@ SPECS = [
         cas="flux_r15_acc_peuple",
         instant_cols=frozenset({"date_releve"}),
         type_contract={"date_releve": TZ},
+        colonnes_exactes=True,
     ),
     # R151 : date_releve est l'INSTANT minuit Paris J+1 (TIMESTAMPTZ), le +1j natif au
     # boundary flux_r151 (ADR-0042, #395) — plus une date nue. Comparé sur l'instant.
@@ -131,6 +137,25 @@ SPECS = [
             "date_debut": DATE,
             "date_fin": DATE,
             "date_facture": DATE,
+        },
+    ),
+    # Edge-case forgé (schéma-valide F12 XSD 1.20.3, #759) : un élément valorisé par
+    # classe (Acheminement, Prestations, Option, Frais_Divers) ; crédit Z déjà négatif.
+    FluxSpec(
+        "flux_f12_detail",
+        "f12_classes.xml",
+        "raw_f12",
+        cas="flux_f12_detail_classes",
+        numeric_cols=frozenset({"puissance_ponderee_kva", "quantite", "prix_unitaire", "montant_ht"}),
+        type_contract={
+            "quantite": DOUBLE,
+            "prix_unitaire": DOUBLE,
+            "montant_ht": DOUBLE,
+            "date_debut": DATE,
+            "date_fin": DATE,
+            "date_effet": DATE,
+            "date_envoi": DATE,
+            "date_souscription": DATE,
         },
     ),
     FluxSpec(
@@ -164,6 +189,7 @@ SPECS = [
         "raw_r15",
         cas="flux_r15_acc_xsd",
         instant_cols=frozenset({"date_releve"}),
+        colonnes_exactes=True,
     ),
     FluxSpec(
         "flux_r151",
@@ -203,7 +229,28 @@ SPECS = [
             "puissance_souscrite_hch_kva": "BIGINT",
             "puissance_souscrite_hpb_kva": "BIGINT",
             "puissance_souscrite_hcb_kva": "BIGINT",
+            "puissance_souscrite_pointe_kva": "BIGINT",
+            "natures_evenement": "VARCHAR[]",
         },
+    ),
+    # Edge-case C12 forgé (#758) : plusieurs Type_Evenement par PRM, plusieurs
+    # Situation_Contractuelle par bloc, natures cumulées, classe Pointe (BTSUPLU4).
+    FluxSpec(
+        "flux_c12",
+        "c12_evenements.xml",
+        "raw_c12",
+        cas="flux_c12_evenements",
+        type_contract={"natures_evenement": "VARCHAR[]", "puissance_souscrite_pointe_kva": "BIGINT"},
+    ),
+    # Doublon C12 entre deux fichiers consécutifs (#758) : le bloc 2 de J est repris à
+    # l'identique comme bloc 1 de J+1 → une seule ligne (1re publication) ; la vraie
+    # modification de J+1 est gardée. Booléens de type de bloc exposés.
+    FluxSpec(
+        "flux_c12",
+        ("c12_doublon_j1.xml", "c12_doublon_j2.xml"),
+        "raw_c12",
+        cas="flux_c12_doublon",
+        type_contract={"type_contractuel": "BOOLEAN", "type_administratif": "BOOLEAN"},
     ),
     # R17 (index et consommations C2-C4, #647) : grain = une classe temporelle d'un type
     # de mesure d'un relevé ; index (xsd:decimal) et quantité (xsd:integer) appariés par
@@ -261,6 +308,10 @@ def _instant(valeur) -> datetime:
 
 def _correspond(attendu: dict, obtenu: dict, spec: FluxSpec) -> bool:
     """Vrai si tous les champs golden (hors traçabilité) matchent la ligne obtenue."""
+    if spec.colonnes_exactes:
+        non_nuls = {k for k, v in obtenu.items() if v is not None} - TRACABILITE
+        if non_nuls != set(attendu) - TRACABILITE:
+            return False
     for k, v in attendu.items():
         if k in TRACABILITE:
             continue
@@ -285,16 +336,24 @@ def test_flux_reproduit_le_golden(spec, tmp_path, monkeypatch):
     from electricore.ingestion.raw_landing import lander_documents_bruts
 
     db_path = tmp_path / "flux.duckdb"
-    document = xml_vers_dict((FIXTURES / spec.fixture).read_bytes())
+    fichiers = spec.fixture if isinstance(spec.fixture, tuple) else (spec.fixture,)
     pipeline = dlt.pipeline(
         pipeline_name=f"test_{spec.source}",
         destination=dlt.destinations.duckdb(str(db_path)),
         dataset_name="flux_raw",
     )
+    # Livraisons successives : un jour d'écart de publication par fichier, dans l'ordre.
     lander_documents_bruts(
         pipeline,
         spec.source,
-        [{"file_name": spec.fixture, "modification_date": "2026-01-01T00:00:00", "content": document}],
+        [
+            {
+                "file_name": nom,
+                "modification_date": f"2026-01-{i + 1:02d}T00:00:00",
+                "content": xml_vers_dict((FIXTURES / nom).read_bytes()),
+            }
+            for i, nom in enumerate(fichiers)
+        ],
     )
     monkeypatch.setenv("DBT_DUCKDB_PATH", str(db_path))
 
