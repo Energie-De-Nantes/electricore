@@ -8,6 +8,7 @@ main (~7 fois) ; toute dérive entre les deux côtés rougit.
 """
 
 import csv
+import re
 from pathlib import Path
 
 import yaml
@@ -114,3 +115,17 @@ def test_colonnes_du_contrat_meta_periodes_derivent_des_cadrans_principaux():
     energies = [c for c in COLONNES_CONTRAT if c in _energies(COLONNES_CONTRAT)]
 
     assert energies == [col_energie(c) for c in CADRANS_PRINCIPAUX]
+
+
+def test_ete_saison_basse_n_est_ecrite_que_dans_le_seed():
+    """L'équivalence « été = saison basse » (HPE → hpb, HCE → hcb) n'existe que dans le
+    seed (ADR-0061, #839) : aucun modèle ni macro dbt n'écrit HPE ou HCE en littéral SQL
+    (un `case … when 'HPE' then 'hpb'` recopié à la main). Commentaires ignorés."""
+
+    fautifs = []
+    for sql in sorted([*(PROJET_DBT / "models").rglob("*.sql"), *(PROJET_DBT / "macros").rglob("*.sql")]):
+        code = re.sub(r"--[^\n]*|\{#.*?#\}", "", sql.read_text(encoding="utf-8"), flags=re.S)
+        if re.search(r"'(HPE|HCE)'", code, flags=re.I):
+            fautifs.append(sql.relative_to(PROJET_DBT).as_posix())
+
+    assert not fautifs, f"correspondance de classe écrite à la main (passer par le seed) : {fautifs}"
