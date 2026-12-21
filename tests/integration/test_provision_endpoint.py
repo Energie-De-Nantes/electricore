@@ -234,12 +234,13 @@ def test_sortie_reelle_du_service_valide_contre_le_contrat_publie(client, monkey
 
 def test_derive_de_champ_serveur_casse_l_endpoint(client, monkeypatch):
     """Une sortie serveur qui ne respecte plus le contrat publié (champ requis disparu)
-    est refusée par le serveur — pas servie au bot ni à la facturiste."""
+    est refusée par le serveur — pas servie au bot ni à la facturiste. C'est un bug
+    permanent du producteur, pas une indisponibilité : 500, pas 503 (« réessaie »)."""
     rapport = _rapport("PDRIFT", trouve=True)
     rapport = RapportProvision(pdl="PDRIFT", as_of=rapport.as_of, estimation=rapport.estimation.drop("qualite"))
     monkeypatch.setattr("electricore.api.routers.provision._estimer", lambda pdl: rapport)
 
     response = client.get("/provision/estimation", params={"pdl": "PDRIFT"})
 
-    assert response.status_code == 503
+    assert response.status_code == 500
     assert "qualite" in response.json()["detail"]
