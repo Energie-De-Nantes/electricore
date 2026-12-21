@@ -18,6 +18,7 @@ import logging
 import duckdb
 from electricore_client.models import RapportProvision as ContratProvision
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import ValidationError
 
 from electricore.api.security import get_current_api_key
 from electricore.api.services.provision_service import CONTRAT_VERSION, serialiser_rapport
@@ -65,6 +66,11 @@ async def get_estimation_provision(
     except (HTTPException, DuckDBLockError):
         # DuckDBLockError → handler d'app (503 « ingestion en cours », main.py).
         raise
+    except ValidationError as e:
+        # Dérive du contrat publié : bug permanent du producteur, pas une indisponibilité.
+        # 500 (et non 503, « réessaie plus tard ») ; le détail nomme le champ fautif.
+        logger.error("provision/estimation: sortie hors contrat publié — %s", e)
+        raise HTTPException(500, f"Sortie hors contrat publié : {e}") from e
     except duckdb.CatalogException as e:
         # flux_r67 pas (encore) matérialisé : aucune mesure facturante M023 (R67) ingérée.
         # État opérationnel attendu, pas un bug → 503 actionnable plutôt qu'un 500 brut.
