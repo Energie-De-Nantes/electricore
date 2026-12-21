@@ -10,6 +10,8 @@ import pandera.polars as pa
 import polars as pl
 from pandera.engines.polars_engine import DateTime
 
+from electricore.core.models.cadrans import CADRANS_PRINCIPAUX, col_energie
+
 
 class AbonnementMensuel(pa.DataFrameModel):
     """
@@ -66,11 +68,10 @@ class EnergieMensuel(pa.DataFrameModel):
     fin: DateTime = pa.Field(nullable=False, dtype_kwargs={"time_unit": "us", "time_zone": "Europe/Paris"})
 
     # Énergies consommées par cadran en kWh (sommes mensuelles)
-    energie_base_kwh: pl.Float64 | None = pa.Field(nullable=True, ge=0.0)
-    energie_hp_kwh: pl.Float64 | None = pa.Field(nullable=True, ge=0.0)
-    energie_hc_kwh: pl.Float64 | None = pa.Field(nullable=True, ge=0.0)
-    # Pointe (ADR-0061) : vide sans option pointe (C5), jamais remplie à 0.
-    energie_pointe_kwh: pl.Float64 | None = pa.Field(nullable=True, ge=0.0)
+    # Une par cadran principal, DÉRIVÉES de `CADRANS_PRINCIPAUX` (ADR-0035 §1, #837). La
+    # pointe (ADR-0061) reste vide sans option pointe (C5), jamais remplie à 0.
+    vars().update({col_energie(cadran): pa.Field(nullable=True, ge=0.0) for cadran in CADRANS_PRINCIPAUX})
+    __annotations__.update({col_energie(cadran): pl.Float64 | None for cadran in CADRANS_PRINCIPAUX})
 
     # Montants TURPE variable en euros
     turpe_variable_eur: pl.Float64 | None = pa.Field(nullable=True, ge=0.0)

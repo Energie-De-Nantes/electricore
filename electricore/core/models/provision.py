@@ -21,7 +21,7 @@ Voir `core/CONTEXT.md` (entrées *Estimation de provision*, *Provision d'énergi
 import pandera.polars as pa
 import polars as pl
 
-from electricore.core.models.cadrans import col_energie
+from electricore.core.models.cadrans import CADRANS, CADRANS_PAR_FAMILLE, col_energie
 
 # =============================================================================
 # FRONTIÈRE D'ENTRÉE — R67 énergie-par-période (ADR-0047 §9, ADR-0048 décision 6)
@@ -73,18 +73,14 @@ class EnergieParPeriodeR67(pa.DataFrameModel):
 # COHÉRENTE MAXIMALE — `base` toujours ; `hp_hc` si toute la fenêtre porte hp/hc ;
 # `4_cadrans` si toute la fenêtre porte les 4. Le « cadran facturé » (collapse vers la
 # formule tarifaire fournisseur) reste hors cœur — Odoo collapse.
-PROFONDEURS: tuple[str, ...] = ("base", "hp_hc", "4_cadrans")
+PROFONDEURS: tuple[str, ...] = tuple(CADRANS_PAR_FAMILLE)
 
 # Qualités dérivées du mix de natures R/E/C (décision 4, #489).
 QUALITES: tuple[str, ...] = ("réelle", "estimée")
 
 
-def _champ_kwh_annuel(cadran: str, nullable: bool) -> pa.Field:
-    return pa.Field(nullable=nullable, alias=col_energie(cadran))
-
-
-def _champ_kwh_mensuel(cadran: str, nullable: bool) -> pa.Field:
-    return pa.Field(nullable=nullable, alias=_col_mensuel(cadran))
+def _type_kwh(cadran: str) -> type:
+    return pl.Float64 | None if cadran == "pointe" else pl.Float64
 
 
 def _col_mensuel(cadran: str) -> str:
@@ -105,25 +101,14 @@ class EstimationProvision(pa.DataFrameModel):
 
     pdl: pl.Utf8 = pa.Field(nullable=False)
 
-    # --- Estimation annuelle (kWh) — WIDE, base = total ---
-    energie_base_kwh: pl.Float64 = _champ_kwh_annuel("base", nullable=False)
-    energie_hp_kwh: pl.Float64 = _champ_kwh_annuel("hp", nullable=True)
-    energie_hc_kwh: pl.Float64 = _champ_kwh_annuel("hc", nullable=True)
-    energie_hph_kwh: pl.Float64 = _champ_kwh_annuel("hph", nullable=True)
-    energie_hpb_kwh: pl.Float64 = _champ_kwh_annuel("hpb", nullable=True)
-    energie_hch_kwh: pl.Float64 = _champ_kwh_annuel("hch", nullable=True)
-    energie_hcb_kwh: pl.Float64 = _champ_kwh_annuel("hcb", nullable=True)
-    energie_pointe_kwh: pl.Float64 | None = _champ_kwh_annuel("pointe", nullable=True)
-
-    # --- Provision mensuelle (kWh) — `/12` plate ---
-    energie_base_mensuel_kwh: pl.Float64 = _champ_kwh_mensuel("base", nullable=False)
-    energie_hp_mensuel_kwh: pl.Float64 = _champ_kwh_mensuel("hp", nullable=True)
-    energie_hc_mensuel_kwh: pl.Float64 = _champ_kwh_mensuel("hc", nullable=True)
-    energie_hph_mensuel_kwh: pl.Float64 = _champ_kwh_mensuel("hph", nullable=True)
-    energie_hpb_mensuel_kwh: pl.Float64 = _champ_kwh_mensuel("hpb", nullable=True)
-    energie_hch_mensuel_kwh: pl.Float64 = _champ_kwh_mensuel("hch", nullable=True)
-    energie_hcb_mensuel_kwh: pl.Float64 = _champ_kwh_mensuel("hcb", nullable=True)
-    energie_pointe_mensuel_kwh: pl.Float64 | None = _champ_kwh_mensuel("pointe", nullable=True)
+    # --- Estimation annuelle (kWh) et provision mensuelle `/12` plate — WIDE, base = total ---
+    # Une colonne par cadran et par grain, DÉRIVÉES de `CADRANS` (ADR-0035 §1, #837). `base`
+    # est requise non nulle ; les cadrans fins sont requis, nullables ; la pointe (ADR-0061)
+    # reste optionnelle (absente d'une base bâtie avant son ajout).
+    vars().update({col_energie(c): pa.Field(nullable=c != "base") for c in CADRANS})
+    __annotations__.update({col_energie(c): _type_kwh(c) for c in CADRANS})
+    vars().update({_col_mensuel(c): pa.Field(nullable=c != "base") for c in CADRANS})
+    __annotations__.update({_col_mensuel(c): _type_kwh(c) for c in CADRANS})
 
     # --- Métadonnées de couverture (décision 3, #487/#489) ---
     couverture_debut: pl.Date = pa.Field(nullable=True)  # borne de la fenêtre retenue

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# Version du contrat (cf. rsc_service.CONTRAT_VERSION). Source unique.
+# Version du contrat, source unique : le serveur l'importe d'ici (ADR-0043).
 CONTRAT_VERSION_RSC = 1
 
 

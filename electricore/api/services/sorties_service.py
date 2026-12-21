@@ -15,10 +15,11 @@ indistinguables dans les flux — l'autorité du « à nous » est la souscripti
 from __future__ import annotations
 
 import polars as pl
+from electricore_client.models import CONTRAT_VERSION_SORTIES
 
 # Version du contrat exposée dans l'enveloppe (cf. rsc_service / turpe-variable). Bump
 # sur rupture ; un ajout de champ optionnel reste additif et ne change pas la version.
-CONTRAT_VERSION = 1
+CONTRAT_VERSION = CONTRAT_VERSION_SORTIES  # source unique : le client (ADR-0043)
 
 
 def lister_sorties(c15_sorties: pl.DataFrame) -> list[dict]:

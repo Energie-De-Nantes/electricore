@@ -201,7 +201,10 @@ def agreger_energies_mensuel(periodes: LazyFrame[PeriodeEnergie]) -> LazyFrame[E
         periodes.group_by(["ref_situation_contractuelle", "pdl", "mois_annee"])
         .agg(
             [
-                # Énergies par cadran (sommes simples)
+                # Énergies des cadrans principaux. EXCEPTION ASSUMÉE à la dérivation depuis
+                # CADRANS_PRINCIPAUX (#837) : c'est une règle de calcul, pas une projection.
+                # base/hp/hc sont des sommes simples, la pointe reste vide (pas 0) sans
+                # sous-période qui en porte. Le schéma de sortie, lui, dérive (EnergieMensuel).
                 pl.col("energie_base_kwh").sum(),
                 pl.col("energie_hp_kwh").sum(),
                 pl.col("energie_hc_kwh").sum(),
@@ -309,7 +312,8 @@ def joindre_meta_periodes(
                 # Gestion des flags de changement
                 pl.col("has_changement_abo").fill_null(False),
                 pl.col("has_changement_energie").fill_null(False),
-                # Gestion des énergies
+                # Gestion des énergies. Même exception que l'agrégation (#837) : la pointe
+                # reste vide (pas 0), donc pas de dérivation depuis CADRANS_PRINCIPAUX.
                 pl.col("energie_base_kwh").fill_null(0.0),
                 pl.col("energie_hp_kwh").fill_null(0.0),
                 pl.col("energie_hc_kwh").fill_null(0.0),

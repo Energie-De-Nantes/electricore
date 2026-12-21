@@ -28,7 +28,7 @@ import pandera.polars as pa
 import polars as pl
 from pandera.typing.polars import LazyFrame
 
-from electricore.core.models.cadrans import CADRANS, SOUS_CADRANS, col_energie
+from electricore.core.models.cadrans import CADRANS, CADRANS_PAR_FAMILLE, SOUS_CADRANS, col_energie
 from electricore.core.models.provision import EnergieParPeriodeR67, EstimationProvision
 
 _PARIS = ZoneInfo("Europe/Paris")
@@ -104,8 +104,8 @@ def profil_cadran_depuis_r67(r67: pl.LazyFrame) -> LazyFrame[EnergieParPeriodeR6
 # =============================================================================
 
 
-_CADRANS_4 = ("hph", "hpb", "hch", "hcb")
-_CADRANS_HP_HC = ("hp", "hc")
+_CADRANS_4 = CADRANS_PAR_FAMILLE["4_cadrans"]
+_CADRANS_HP_HC = CADRANS_PAR_FAMILLE["hp_hc"]
 
 
 def _total_periode_expr() -> pl.Expr:

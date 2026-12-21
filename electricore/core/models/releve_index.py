@@ -2,7 +2,7 @@ import pandera.polars as pa
 import polars as pl
 from pandera.engines.polars_engine import DateTime
 
-from electricore.core.models.cadrans import CADRANS, col_index
+from electricore.core.models.cadrans import CADRANS, CADRANS_PAR_FAMILLE, FAMILLES_CADRANS, col_index
 
 
 class RelevéIndex(pa.DataFrameModel):
@@ -76,48 +76,20 @@ class RelevéIndex(pa.DataFrameModel):
         """
         df_lazy = data.lazyframe
 
-        # Créer des conditions pour chaque type de calendrier
-        conditions = []
-
-        # DI000001: index_base_kwh doit être non-null
-        cond_d1 = (
-            pl.when(pl.col("id_calendrier_distributeur") == "DI000001")
-            .then(pl.col("index_base_kwh").is_not_null())
+        # Index requis selon le calendrier distributeur : ceux de sa famille de cadrans
+        # (FAMILLES_CADRANS → CADRANS_PAR_FAMILLE, source unique, #837).
+        index_requis = pl.all_horizontal(
+            pl.when(pl.col("id_calendrier_distributeur") == di)
+            .then(pl.all_horizontal(pl.col(col_index(c)).is_not_null() for c in CADRANS_PAR_FAMILLE[famille]))
             .otherwise(pl.lit(True))
+            for di, famille in FAMILLES_CADRANS.items()
         )
-        conditions.append(cond_d1)
-
-        # DI000002: index_hp_kwh et index_hc_kwh doivent être non-null
-        cond_d2 = (
-            pl.when(pl.col("id_calendrier_distributeur") == "DI000002")
-            .then(pl.col("index_hp_kwh").is_not_null() & pl.col("index_hc_kwh").is_not_null())
-            .otherwise(pl.lit(True))
-        )
-        conditions.append(cond_d2)
-
-        # DI000003: index_hph_kwh, index_hch_kwh, index_hpb_kwh, index_hcb_kwh doivent être non-null
-        cond_d3 = (
-            pl.when(pl.col("id_calendrier_distributeur") == "DI000003")
-            .then(
-                pl.col("index_hph_kwh").is_not_null()
-                & pl.col("index_hch_kwh").is_not_null()
-                & pl.col("index_hpb_kwh").is_not_null()
-                & pl.col("index_hcb_kwh").is_not_null()
-            )
-            .otherwise(pl.lit(True))
-        )
-        conditions.append(cond_d3)
-
-        # Combiner toutes les conditions
-        combined_condition = conditions[0]
-        for cond in conditions[1:]:
-            combined_condition = combined_condition & cond
 
         # Un relevé sans AUCUN index (rectification R15 au forfait : consommation seule,
         # guide GUI.0292 §3.2, #753) n'a pas de mesure attendue par cadran.
         sans_index = pl.all_horizontal(pl.col(col_index(cadran)).is_null() for cadran in CADRANS)
 
-        return df_lazy.select((sans_index | combined_condition).alias("mesures_valides"))
+        return df_lazy.select((sans_index | index_requis).alias("mesures_valides"))
 
     class Config:
         """Configuration du modèle."""

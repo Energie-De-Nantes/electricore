@@ -17,13 +17,14 @@ strictement identiques d'une même facture fusionnent en une seule prestation
 """
 
 import polars as pl
+from electricore_client.models import CONTRAT_VERSION_PRESTATIONS
 
 from electricore.api.serializers import empreinte_contenu
 from electricore.core.loaders import f15_detail
 
 # Version du contrat exposée dans les en-têtes. Bump sur rupture (une évolution
 # additive est tolérée par les clients, `extra="ignore"`).
-CONTRAT_VERSION = 1
+CONTRAT_VERSION = CONTRAT_VERSION_PRESTATIONS  # source unique : le client (ADR-0043)
 
 # Colonnes projetées du flux F15 — la `reference` s'y ajoute, calculée ici.
 COLONNES_CONTRAT: tuple[str, ...] = (

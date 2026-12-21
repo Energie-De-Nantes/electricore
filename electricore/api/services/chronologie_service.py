@@ -25,12 +25,13 @@ ERP-agnostique : aucun import `integrations/odoo` (ADR-0016).
 import datetime as dt
 
 import polars as pl
+from electricore_client.models import CONTRAT_VERSION_CHRONOLOGIE
 
 from electricore.core.builds.contexte_mensuel import ContexteMensuel, contexte_du_mois_filtre
 from electricore.core.models.cadrans import CADRANS, col_index
 
 # Version du contrat exposée dans l'enveloppe. Bump sur rupture (cf. /meta-periodes).
-CONTRAT_VERSION = 1
+CONTRAT_VERSION = CONTRAT_VERSION_CHRONOLOGIE  # source unique : le client (ADR-0043)
 
 # Registres réels d'index exposés sur une ligne de relevé (cf. /meta-periodes, ADR-0038) :
 # seuls les non-nuls ressortent (jamais de cadran synthétisé).

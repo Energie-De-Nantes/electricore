@@ -15,12 +15,13 @@ import dataclasses
 import logging
 
 import polars as pl
+from electricore_client.models import CONTRAT_VERSION_META_PERIODES
 
 from electricore.api.serializers import empreinte_contenu
 from electricore.api.services import sante_service
 from electricore.core.builds.contexte_mensuel import contexte_du_mois
 from electricore.core.loaders import c15
-from electricore.core.models.cadrans import CADRANS, col_index, famille_cadrans
+from electricore.core.models.cadrans import CADRANS, CADRANS_PRINCIPAUX, col_energie, col_index, famille_cadrans
 from electricore.core.pipelines.accise import load_accise_rules
 from electricore.core.pipelines.cta import ajouter_cta
 from electricore.core.pipelines.etat_enedis import ajouter_formule_du_mois
@@ -34,7 +35,7 @@ logger = logging.getLogger(__name__)
 # `coverage_energie`, remplacés par les verdicts jumeaux `qualite` + `statut_communication`.
 # v3 (#360, ADR-0038) : ajout (additif) du tableau imbriqué `releves_utilises` par
 # méta-période + extension de `source_hash` à ce tableau. Bump car le contrat gagne un bloc.
-CONTRAT_VERSION = 3
+CONTRAT_VERSION = CONTRAT_VERSION_META_PERIODES  # source unique : le client (ADR-0043)
 
 # Colonnes du contrat v2 — sous-ensemble de `PeriodeMeta` + bloc réglementaire (#228).
 COLONNES_CONTRAT: tuple[str, ...] = (
@@ -50,12 +51,10 @@ COLONNES_CONTRAT: tuple[str, ...] = (
     "formule_tarifaire_fournisseur",
     "date_changement_formule_fournisseur",
     "nouvelle_formule_tarifaire_fournisseur",
-    "energie_base_kwh",
-    "energie_hp_kwh",
-    "energie_hc_kwh",
-    # Pointe (ADR-0061, #819) : vide hors option pointe. Ajout additif (contrat v3 gardé),
-    # mais il change une fois toutes les empreintes `source_hash` (colonne nulle comprise).
-    "energie_pointe_kwh",
+    # Énergies des cadrans principaux (base, hp, hc, pointe), dérivées de cadrans.py (#837) :
+    # l'ordre entre dans les empreintes `source_hash`. Pointe (ADR-0061, #819) : vide hors
+    # option pointe ; son ajout additif (contrat v3 gardé) a changé une fois les empreintes.
+    *(col_energie(cadran) for cadran in CADRANS_PRINCIPAUX),
     "ventilation_hp_hc_complete",
     "turpe_fixe_eur",
     "turpe_variable_eur",

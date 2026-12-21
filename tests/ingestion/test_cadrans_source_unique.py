@@ -12,7 +12,19 @@ from pathlib import Path
 
 import yaml
 
-from electricore.core.models.cadrans import CADRANS, col_index
+from electricore.api.services.meta_periodes_service import COLONNES_CONTRAT
+from electricore.core.models.aggregates import EnergieMensuel
+from electricore.core.models.cadrans import (
+    CADRANS,
+    CADRANS_PAR_FAMILLE,
+    CADRANS_PRINCIPAUX,
+    FAMILLES_CADRANS,
+    col_energie,
+    col_index,
+)
+from electricore.core.models.periode_energie import PeriodeEnergie
+from electricore.core.models.periode_meta import PeriodeMeta
+from electricore.core.models.provision import PROFONDEURS, EstimationProvision
 from electricore.core.models.releve_index import RelevéIndex
 
 RACINE = Path(__file__).parents[2]
@@ -62,3 +74,42 @@ def test_correspondance_p_et_pointe_vont_sur_le_cadran_pointe():
 
     assert correspondance["P"] == "pointe"
     assert correspondance["POINTE"] == "pointe"
+
+
+# --- Cadrans principaux, familles de cadrans, schémas dérivés (#837) ---------------------
+
+
+def test_cadrans_principaux_sont_les_cadrans_moins_les_sous_cadrans():
+    """Le grain après synthèse (hp ← hph + hpb, hc ← hch + hcb) ; la pointe n'y entre pas."""
+    assert CADRANS_PRINCIPAUX == ("base", "hp", "hc", "pointe")
+
+
+def test_cadrans_par_famille_couvre_les_familles_du_calendrier():
+    """Une entrée par *famille de cadrans* (table DI → famille) ; pointe hors calendrier."""
+    assert tuple(CADRANS_PAR_FAMILLE) == tuple(dict.fromkeys(FAMILLES_CADRANS.values()))
+    assert CADRANS_PAR_FAMILLE == {"base": ("base",), "hp_hc": ("hp", "hc"), "4_cadrans": ("hph", "hch", "hpb", "hcb")}
+    assert PROFONDEURS == tuple(CADRANS_PAR_FAMILLE)
+
+
+def _energies(colonnes) -> set[str]:
+    return {c for c in colonnes if c.startswith("energie_") and c.endswith("_kwh")}
+
+
+def test_schemas_pandera_derivent_leurs_energies_des_cadrans():
+    """Chaque schéma porte exactement les énergies de son vocabulaire, ni plus ni moins."""
+    attendus = {
+        PeriodeEnergie: {col_energie(c) for c in CADRANS},
+        EnergieMensuel: {col_energie(c) for c in CADRANS_PRINCIPAUX},
+        PeriodeMeta: {col_energie(c) for c in CADRANS_PRINCIPAUX},
+        EstimationProvision: {col_energie(c) for c in CADRANS}
+        | {col_energie(c).replace("_kwh", "_mensuel_kwh") for c in CADRANS},
+    }
+    for schema, energies in attendus.items():
+        assert _energies(schema.to_schema().columns) == energies, schema.__name__
+
+
+def test_colonnes_du_contrat_meta_periodes_derivent_des_cadrans_principaux():
+    """Même liste, même ordre : l'ordre entre dans les empreintes `source_hash`."""
+    energies = [c for c in COLONNES_CONTRAT if c in _energies(COLONNES_CONTRAT)]
+
+    assert energies == [col_energie(c) for c in CADRANS_PRINCIPAUX]

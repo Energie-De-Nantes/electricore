@@ -44,7 +44,8 @@ Corps = un **lot** de lignes (le cas mono-période est `n = 1`) :
       "energie_hph_kwh": null,
       "energie_hpb_kwh": null,
       "energie_hch_kwh": null,
-      "energie_hcb_kwh": null
+      "energie_hcb_kwh": null,
+      "energie_pointe_kwh": null
     }
   ]
 }
@@ -64,6 +65,7 @@ Corps = un **lot** de lignes (le cas mono-période est `n = 1`) :
 | `energie_hpb_kwh` | `float` | kWh | **oui** | Cadran HPB. `null` → `0`. |
 | `energie_hch_kwh` | `float` | kWh | **oui** | Cadran HCH. `null` → `0`. |
 | `energie_hcb_kwh` | `float` | kWh | **oui** | Cadran HCB. `null` → `0`. |
+| `energie_pointe_kwh` | `float` | kWh | **oui** | Cadran Pointe (C4/HTA « avec pointe », ADR-0061). Accepté mais **non tarifé** : hors des cadrans tarifés TURPE, il ne pèse pas dans le montant. Champ additif (client 0.8.1, #837), contrat v1 inchangé. |
 
 **Auth :** header `X-API-Key` (obligatoire ; `401` sinon).
 
@@ -107,9 +109,9 @@ implémentation de la formule** (electricore : conversion c€→€, sélection
 sommation des cadrans) et (2) la **symétrie avec le GET**, qui renvoie aussi un montant.
 Le calcul : `turpe_variable_eur = Σ energie_cadran × c_cadran(FTA, debut) / 100`.
 
-## Invariant FTA — « envoyer les 7 cadrans, les zéros arbitrent »
+## Invariant FTA — « envoyer tous les cadrans, les zéros arbitrent »
 
-**Toujours envoyer les 7 cadrans** (les non-applicables à `null`). electricore **n'opère
+**Toujours envoyer tous les cadrans** (les non-applicables à `null` ; la pointe, non tarifée, ne pèse pas). electricore **n'opère
 aucun roll-up** : c'est la règle FTA qui arbitre la granularité, via ses **coefficients à
 zéro**. Une FTA C5 communicante (`BTINF*` à 4 cadrans) tarife `hph/hpb/hch/hcb` ; ses
 `c_base/c_hp/c_hc` sont nuls, donc une énergie envoyée sur `base`/`hp`/`hc` est multipliée
@@ -117,7 +119,7 @@ par 0 → **pas de double comptage**.
 
 Cette correction **repose sur un invariant load-bearing** : *chaque FTA a des coefficients
 `c_*` non-nuls à **exactement une** granularité* (`base`, `hp_hc`, ou `4_cadrans`). Si une
-règle en portait deux, envoyer les 7 énergies **double-compterait en silence**. L'invariant
+règle en portait deux, envoyer toutes les énergies **double-compterait en silence**. L'invariant
 est **figé sous test** : [`tests/unit/test_turpe_rules_granularite.py`](https://github.com/Energie-De-Nantes/electricore/blob/main/tests/unit/test_turpe_rules_granularite.py)
 (#252) casse, en nommant la FTA fautive, si une future ligne de `turpe_rules.csv` le viole.
 

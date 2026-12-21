@@ -13,6 +13,11 @@ schémas Pandera des relevés (`RelevéIndex`/`ChronologieReleves` en dérivent 
 colonnes `index_*_kwh`) et **injecté** côté dbt via la var `cadrans_releve`
 (dbt_project.yml → macro `pivot_cadrans`). La cohérence des deux côtés est prouvée
 par `tests/ingestion/test_cadrans_source_unique.py` — la liste cesse d'être recopiée.
+
+Deux listes en dérivent ou s'y adossent (#837) : `CADRANS_PRINCIPAUX` (grain après synthèse,
+lu par les schémas mensuels et le contrat méta-périodes) et `CADRANS_PAR_FAMILLE` (lu par
+l'estimation de provision et la validation des relevés). Le paquet client, qui ne peut pas
+importer ce module, est vérifié par `tests/architecture/test_client_cadrans.py`.
 """
 
 # Les 8 cadrans canoniques : Base (tarif unique), HP/HC (heures pleines /
@@ -27,6 +32,11 @@ SOUS_CADRANS: dict[str, tuple[str, str]] = {
     "hp": ("hph", "hpb"),
     "hc": ("hch", "hcb"),
 }
+
+# Cadrans principaux (cf. CONTEXT.md) : ceux qui ne sont le sous-cadran d'aucun autre
+# (base, hp, hc, pointe), dans l'ordre de CADRANS. Le grain une fois la synthèse faite ;
+# la pointe en fait partie parce qu'elle n'entre pas dans la synthèse.
+CADRANS_PRINCIPAUX: tuple[str, ...] = tuple(c for c in CADRANS if not any(c in sous for sous in SOUS_CADRANS.values()))
 
 
 def _verifier(cadran: str) -> str:
@@ -53,6 +63,15 @@ FAMILLES_CADRANS: dict[str, str] = {
     "DI000001": "base",
     "DI000002": "hp_hc",
     "DI000003": "4_cadrans",
+}
+
+# Cadrans portés par chaque famille de cadrans (#837) : ce que le compteur mesure sous ce
+# calendrier. Lu par l'estimation de provision (profondeurs) et la validation des relevés
+# (index requis par DI). La pointe n'appartient à aucune famille de calendrier.
+CADRANS_PAR_FAMILLE: dict[str, tuple[str, ...]] = {
+    "base": ("base",),
+    "hp_hc": ("hp", "hc"),
+    "4_cadrans": ("hph", "hch", "hpb", "hcb"),
 }
 
 
