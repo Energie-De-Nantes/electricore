@@ -202,3 +202,60 @@ def test_dbt_affaires_respecte_le_contrat_pandera(tmp_path, monkeypatch):
 
     ecarts = ecarts_de_typage(schema_sql, AffaireJalon)
     assert not ecarts, f"divergences de typage dbt↔AffaireJalon (dbt, pandera) : {ecarts}"
+
+
+def test_reclamation_sans_demande_typee(tmp_path, monkeypatch):
+    """Une réclamation (M009) passe dans X12/X13 sans bloc <demande> (GUI.0322 §4.2,
+    note 1) : `prestation` est vide. `flux_affaires` la type explicitement
+    (`est_reclamation`) au lieu de la laisser passer pour une prestation inconnue (#762)."""
+    import dlt
+
+    from electricore.ingestion.raw_landing import lander_documents_bruts
+
+    db_path = tmp_path / "flux.duckdb"
+    pipeline = dlt.pipeline(
+        pipeline_name="test_affaires_reclamation",
+        destination=dlt.destinations.duckdb(str(db_path)),
+        dataset_name="flux_raw",
+    )
+    fixture = Path(__file__).parents[1] / "fixtures" / "flux" / "affaires_X12.xml"
+    lander_documents_bruts(
+        pipeline,
+        "raw_affaires",
+        [
+            {
+                "file_name": "ENEDIS_X12_reclamation.xml",
+                "modification_date": "2024-11-22T09:30:00",
+                "content": xml_vers_dict(fixture.read_bytes()),
+            },
+        ],
+    )
+    monkeypatch.setenv("DBT_DUCKDB_PATH", str(db_path))
+    resultat = dbtRunner().invoke(
+        [
+            "build",
+            "--select",
+            "+flux_affaires",
+            "--project-dir",
+            str(PROJET_DBT),
+            "--profiles-dir",
+            str(PROJET_DBT),
+            "--target-path",
+            str(tmp_path / "target"),
+        ]
+    )
+    assert resultat.success, f"dbt build a échoué : {resultat.exception}"
+
+    con = duckdb.connect(str(db_path))
+    rows = con.execute(
+        "select distinct affaire_id, prestation, est_reclamation from flux_enedis.flux_affaires order by affaire_id"
+    ).fetchall()
+    con.close()
+
+    assert rows == [
+        ("AFF0000001", "CFN", False),
+        ("AFF0000002", "AME", False),
+        ("AFF0000003", "MES", False),
+        ("AFF0000004", "CFN", False),
+        ("AFF0000005", None, True),
+    ]

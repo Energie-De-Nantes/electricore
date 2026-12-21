@@ -207,6 +207,11 @@ models:
       - name: origine
         description: initiee (X12, on initie) / recue (X13, autre acteur).
         data_tests: [not_null]
+      - name: est_reclamation
+        description: >
+          Vrai pour une réclamation (M009) : elle passe dans X12/X13 sans bloc
+          <demande> (GUI.0322 §4.2, note 1), donc `prestation` est vide (#762).
+        data_tests: [not_null]
       - name: statut
         description: >
           Cycle de vie grossier COURS / TERMN / ANNUL. NULLABLE (#296) : Enedis envoie
