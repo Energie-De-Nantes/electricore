@@ -46,17 +46,12 @@ class EnergieParPeriodeR67(pa.DataFrameModel):
     fin: pl.Date = pa.Field(nullable=False)
     # R réel / E estimé / C corrigé-régul (ADR-0047) — alimente le flag qualité (#489).
     code_nature: pl.Utf8 = pa.Field(nullable=False, isin=["R", "E", "C"])
-    # Total de la période : toujours présent.
-    energie_base_kwh: pl.Int64 = pa.Field(nullable=False)
-    # Cadrans fins : nullables (peuplés ssi la période les porte, profondeur cohérente).
-    energie_hp_kwh: pl.Int64 = pa.Field(nullable=True)
-    energie_hc_kwh: pl.Int64 = pa.Field(nullable=True)
-    energie_hph_kwh: pl.Int64 = pa.Field(nullable=True)
-    energie_hpb_kwh: pl.Int64 = pa.Field(nullable=True)
-    energie_hch_kwh: pl.Int64 = pa.Field(nullable=True)
-    energie_hcb_kwh: pl.Int64 = pa.Field(nullable=True)
-    # Pointe (ADR-0061) : colonne optionnelle, absente d'une base bâtie avant l'ajout.
-    energie_pointe_kwh: pl.Int64 | None = pa.Field(nullable=True)
+    # Énergies par cadran, DÉRIVÉES de `CADRANS` (ADR-0035 §1, #837). `base` = total de la
+    # période, requise non nulle ; les cadrans fins sont requis, nullables (peuplés ssi la
+    # période les porte) ; la pointe (ADR-0061) reste optionnelle (absente d'une base bâtie
+    # avant son ajout).
+    vars().update({col_energie(c): pa.Field(nullable=c != "base") for c in CADRANS})
+    __annotations__.update({col_energie(c): pl.Int64 | None if c == "pointe" else pl.Int64 for c in CADRANS})
 
     class Config:
         # `strict = False` : R67 porte d'autres colonnes (code_grille, periode_*, motif…)

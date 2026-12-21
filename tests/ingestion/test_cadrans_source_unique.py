@@ -24,7 +24,7 @@ from electricore.core.models.cadrans import (
 )
 from electricore.core.models.periode_energie import PeriodeEnergie
 from electricore.core.models.periode_meta import PeriodeMeta
-from electricore.core.models.provision import PROFONDEURS, EstimationProvision
+from electricore.core.models.provision import PROFONDEURS, EnergieParPeriodeR67, EstimationProvision
 from electricore.core.models.releve_index import RelevéIndex
 
 RACINE = Path(__file__).parents[2]
@@ -103,6 +103,7 @@ def test_schemas_pandera_derivent_leurs_energies_des_cadrans():
         PeriodeMeta: {col_energie(c) for c in CADRANS_PRINCIPAUX},
         EstimationProvision: {col_energie(c) for c in CADRANS}
         | {col_energie(c).replace("_kwh", "_mensuel_kwh") for c in CADRANS},
+        EnergieParPeriodeR67: {col_energie(c) for c in CADRANS},
     }
     for schema, energies in attendus.items():
         assert _energies(schema.to_schema().columns) == energies, schema.__name__
