@@ -53,6 +53,32 @@ class PeremptionResponse(BaseModel):
     message: str = Field(..., description="Message prêt à afficher")
 
 
+# Modèles périmètre — affaires SGE (#641)
+
+
+class AffaireOuverte(BaseModel):
+    """Affaire SGE non soldée (X12/X13) du cockpit read-only (#276) : dernier état + ancienneté."""
+
+    affaire_id: str = Field(..., description="Identifiant de l'affaire SGE")
+    origine: str = Field(..., description="initiee (X12) | recue (X13)")
+    prestation: str | None = Field(None, description="Code prestation (absent pour une réclamation, #762)")
+    prestation_libelle: str | None = Field(None, description="Libellé de la prestation")
+    est_reclamation: bool = Field(..., description="Réclamation (M009) sans bloc demande")
+    pdl: str | None = Field(None, description="Point de livraison")
+    segment: str | None = Field(None, description="Segment clientèle (C5, C4…)")
+    dernier_etat: str = Field(..., description="Code d'état du dernier jalon")
+    dernier_etat_libelle: str | None = Field(None, description="Libellé d'état du dernier jalon")
+    dernier_jalon_date: datetime = Field(..., description="Horodatage du dernier jalon")
+    premier_jalon_date: datetime = Field(..., description="Horodatage du premier jalon (dépôt)")
+    anciennete_jours: int = Field(..., description="Jours écoulés depuis le premier jalon")
+
+
+class AffairesOuvertesResponse(BaseModel):
+    """Réponse de `GET /perimetre/affaires` : affaires triées par ancienneté décroissante."""
+
+    affaires: list[AffaireOuverte]
+
+
 # Modèles check Odoo pré-facturation (#642, PRD #552) — contrat de wire interne, bot-only.
 # Seules les colonnes déclarées traversent le wire (pydantic ignore le reste du DataFrame).
 

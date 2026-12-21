@@ -48,7 +48,7 @@ Modèle pydantic de [models.py](models.py) (`IngestionJobResponse`, `MillesimeRe
 _Éviter_ : promouvoir ces modèles vers `electricore_client` « pour une source unique » (aucun consommateur externe ne justifie de publier un contrat opérationnel sur PyPI).
 
 **Contrat publié** :
-Modèle pydantic du paquet `electricore_client` (`PrestationF15`, `RapportProvision`…) : le contrat **externe** d'un endpoint consommé hors du dépôt (la facturiste, ses notebooks), versionné et publié sur PyPI ([ADR-0043](../../docs/adr/0043-electricore-client-paquet-separe.md)). Pour un endpoint **bi-consommateur** (provision : bot et facturiste), la cible (tranche B du PRD #552) est que le serveur enforce ce modèle-là et que le bot parse au travers du même.
+Modèle pydantic du paquet `electricore_client` (`PrestationF15`, `RapportProvision`…) : le contrat **externe** d'un endpoint consommé hors du dépôt (la facturiste, ses notebooks), versionné et publié sur PyPI ([ADR-0043](../../docs/adr/0043-electricore-client-paquet-separe.md)). Pour un endpoint **bi-consommateur** (provision : bot et facturiste), le serveur enforce ce modèle-là (`RapportProvision.model_validate` dans le router, [#640](https://github.com/Energie-De-Nantes/electricore/issues/640)) et le bot parse au travers du même (`client.get_provision_estimation() -> RapportProvision`) ; `electricore_client.models` est le second contrat toléré (aux côtés d'`api.models`) par le garde-fou `tests/architecture/test_bot_topology.py`.
 
 **Règle de frontière (contrats)** :
 *Le modèle vit là où vit son consommateur le plus externe.* Endpoint bot-only → *contrat de wire interne* (`api.models`) ; endpoint déjà consommé hors du dépôt → *contrat publié* (`electricore_client`). Jamais trois déclarations du même wire.

@@ -8,13 +8,22 @@ publiques ne déclarent que le chemin et le budget de timeout.
 
 Contrat typé (PRD #552, #639) : là où le serveur enforce un modèle de `api.models`
 (`response_model`), la méthode client valide le JSON au travers de la **même classe**
-et la retourne — contrat de wire interne, partagé in-process.
+et la retourne — contrat de wire interne, partagé in-process. Pour un endpoint
+bi-consommateur déjà publié pour la facturiste (provision, #640), le contrat est le
+modèle `electricore_client` que le serveur enforce : le bot parse au travers du même.
 """
 
 import httpx
+from electricore_client.models import RapportProvision
 from pydantic import TypeAdapter
 
-from electricore.api.models import CheckOdooResult, IngestionJobResponse, MillesimeResponse
+from electricore.api.models import (
+    AffaireOuverte,
+    AffairesOuvertesResponse,
+    CheckOdooResult,
+    IngestionJobResponse,
+    MillesimeResponse,
+)
 from electricore.config import runtime
 
 _JOBS = TypeAdapter(list[IngestionJobResponse])
@@ -116,11 +125,11 @@ class ElectriCoreClient:
     async def get_perimetre_pdls_csv(self) -> bytes:
         return await self._get_bytes("/perimetre/pdls.csv")
 
-    async def get_affaires_ouvertes(self, *, inclure_ame: bool = False) -> list[dict]:
+    async def get_affaires_ouvertes(self, *, inclure_ame: bool = False) -> list[AffaireOuverte]:
         """Affaires SGE non soldées (X12/X13) — cockpit read-only, #276."""
         params = {"inclure_ame": "true"} if inclure_ame else None
         data = await self._get_json("/perimetre/affaires", params=params)
-        return data["affaires"]
+        return AffairesOuvertesResponse.model_validate(data).affaires
 
     async def get_xlsx(self, table: str) -> bytes:
         return await self._get_bytes(f"/flux/{table}.xlsx")
@@ -144,9 +153,9 @@ class ElectriCoreClient:
         params = {"sujet": sujet} if sujet else None
         return await self._get_json("/sante", params=params, timeout=TIMEOUT_LOURD)
 
-    async def get_provision_estimation(self, pdl: str) -> dict:
+    async def get_provision_estimation(self, pdl: str) -> RapportProvision:
         """Estimation de provision d'un lissé (cold-start R67, en kWh) — #487, ADR-0048."""
-        return await self._get_json("/provision/estimation", params={"pdl": pdl})
+        return RapportProvision.model_validate(await self._get_json("/provision/estimation", params={"pdl": pdl}))
 
     async def get_facturation_documents_xlsx(self, mois: str | None = None) -> bytes:
         """Livrable XLSX multi-onglets des documents de campagne facturation (cf. #78)."""

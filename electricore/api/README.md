@@ -47,7 +47,7 @@ API__TROUSSEAU__bot__KEY=une-autre-cle-pour-le-bot
 - `GET /facturation/meta-periodes` · `/chronologie` - Flux JSONL typés (méta-périodes, frise facturiste)
 - `POST /facturation/turpe-variable` - Calculateur TURPE variable (RPC typé)
 - `GET /facturation/rapport.xlsx` · `/documents.xlsx` · `/check/odoo` - Rapports & contrôles pré-facturation — *requiert Odoo*
-- `GET /perimetre/affaires` - Cockpit des affaires SGE ouvertes (X12/X13)
+- `GET /perimetre/affaires` - Cockpit des affaires SGE ouvertes (X12/X13) — contrat de wire interne `AffairesOuvertesResponse` (`api.models`, #641)
 - `POST /perimetre/sorties` - Sorties du périmètre par lot de RSC (RPC typé, ADR-0052)
 - `POST /perimetre/etat-enedis` - État Enedis des contrats d'un ERP, points sans contrat, état du mois (RPC typé, ADR-0059)
 - `GET /sante` - Signalements du mois : faits sans gravité ni mémoire, filtres `sujet`/`code`/`mois` (ADR-0060)

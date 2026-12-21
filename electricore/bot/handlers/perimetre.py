@@ -9,6 +9,7 @@ import io
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
+from electricore.api.models import AffaireOuverte
 from electricore.bot.auth import require_allowed
 from electricore.bot.client import ElectriCoreClient
 from electricore.bot.format import escape, lignes_sous_limite
@@ -36,20 +37,18 @@ def clavier_principal() -> InlineKeyboardMarkup:
     )
 
 
-def _formater_affaires(affaires: list[dict]) -> str:
+def _formater_affaires(affaires: list[AffaireOuverte]) -> str:
     """Rend la vue cockpit des affaires non soldées (texte HTML Telegram)."""
     if not affaires:
         return "✅ Aucune affaire en cours."
     entete = f"<b>Affaires en cours</b> ({len(affaires)}) :"
     toutes = []
     for a in affaires:
-        prestation = (
-            a.get("prestation_libelle") or a.get("prestation") or ("Réclamation" if a.get("est_reclamation") else "?")
-        )
-        etat = a.get("dernier_etat_libelle") or a.get("dernier_etat") or "?"
+        # Libellé si Enedis l'a fourni, sinon le code (libellés nullable au seam).
+        prestation = a.prestation_libelle or a.prestation or ("Réclamation" if a.est_reclamation else "?")
+        etat = a.dernier_etat_libelle or a.dernier_etat
         toutes.append(
-            f"• <code>{escape(a.get('pdl'))}</code> — {escape(prestation)} · "
-            f"{escape(etat)} · {a.get('anciennete_jours')} j"
+            f"• <code>{escape(a.pdl)}</code> — {escape(prestation)} · {escape(etat)} · {a.anciennete_jours} j"
         )
     # La liste arrive triée par ancienneté décroissante : on garde les plus anciennes
     # (= les plus actionnables) et on tronque la queue au-delà de la limite Telegram.

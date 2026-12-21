@@ -98,6 +98,42 @@ def test_get_flux_connus_obtient_la_liste_via_l_api():
     assert "affaires" in flux
 
 
+def test_get_affaires_ouvertes_parse_le_contrat_de_wire(monkeypatch):
+    """Le client bot rend des `AffaireOuverte` typées, parsées au travers du modèle que la
+    route enforce (#641, PRD #552)."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from electricore.api.models import AffaireOuverte
+
+    jalons = pl.DataFrame(
+        {
+            "affaire_id": ["CFN1"],
+            "origine": ["initiee"],
+            "prestation": ["CFN"],
+            "prestation_libelle": ["Changement de fournisseur"],
+            "statut": ["COURS"],
+            "pdl": ["99000000000017"],
+            "segment": ["C5"],
+            "jalon_num": [1],
+            "jalon_date_heure": [datetime(2024, 11, 20, 9, tzinfo=ZoneInfo("Europe/Paris"))],
+            "affaire_etat": ["INPL"],
+            "affaire_etat_libelle": ["Intervention planifiée"],
+            "est_reclamation": [False],
+        }
+    )
+    monkeypatch.setattr("electricore.api.routers.affaires._load_affaires_df", lambda **kw: jalons)
+    app.dependency_overrides[get_current_api_key] = lambda: "test-key"
+    bot_client = ElectriCoreClient(transport=httpx.ASGITransport(app=app))
+    try:
+        affaires = asyncio.run(bot_client.get_affaires_ouvertes())
+    finally:
+        app.dependency_overrides.clear()
+
+    assert [type(a) for a in affaires] == [AffaireOuverte]
+    assert affaires[0].dernier_etat_libelle == "Intervention planifiée"
+
+
 def test_erreur_http_expose_le_detail_api():
     """En cas d'erreur HTTP, l'opérateur lit le `detail` renvoyé par l'API —
     pas la ligne de statut httpx brute (incident du 503 cryptique, #171)."""
@@ -262,3 +298,27 @@ def test_get_millesimes_retourne_des_millesimes_types():
 
     assert millesimes and all(isinstance(m, MillesimeResponse) for m in millesimes)
     assert {m.taxe for m in millesimes} >= {"TURPE", "Accise", "CTA"}
+
+
+# Contrat typé, tranche provision (#640) : endpoint bi-consommateur → le bot parse
+# au travers du *contrat publié* `electricore_client` (amendement PRD #552).
+
+
+def test_get_provision_estimation_retourne_le_contrat_publie(monkeypatch):
+    import datetime as dt
+
+    from electricore_client.models import RapportProvision
+
+    from electricore.core.builds.rapport_provision import estimer
+    from tests.unit.test_pipeline_provision import charger_golden_r67
+
+    monkeypatch.setattr(
+        "electricore.api.routers.provision._estimer",
+        lambda pdl: estimer(charger_golden_r67(), pdl, dt.date(2026, 6, 27)),
+    )
+
+    rapport = _round_trip(lambda c: c.get_provision_estimation("99054135750249"))
+
+    assert isinstance(rapport, RapportProvision)
+    assert rapport.trouve is True
+    assert rapport.estimation.energie_base_mensuel_kwh is not None

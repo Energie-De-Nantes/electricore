@@ -6,11 +6,17 @@ lissé en **kWh** (annuel par cadran + provision mensuelle `/12` plate) + métad
 couverture / profondeur / qualité / signal alertable. **Aucun €** (prix fournisseur = ERP,
 ADR-0016/0027). Réponse JSON enveloppée avec `contract_version`, auth `X-API-Key` — mêmes
 conventions que `POST /facturation/rsc`.
+
+Contrat publié (PRD #552 amendé, #640) : l'endpoint est bi-consommateur (bot + facturiste),
+son contrat est le modèle `electricore_client.models.RapportProvision` (ADR-0043). Le router
+valide sa sortie au travers (`model_validate`, patron des routers JSONL) : une dérive de
+champ serveur casse ici, pas chez la facturiste ni dans le chat.
 """
 
 import logging
 
 import duckdb
+from electricore_client.models import RapportProvision as ContratProvision
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from electricore.api.security import get_current_api_key
@@ -52,7 +58,10 @@ async def get_estimation_provision(
     """
     response.headers["X-Contract-Version"] = str(CONTRAT_VERSION)
     try:
-        rapport = _estimer(pdl)
+        corps = serialiser_rapport(_estimer(pdl))
+        # Enforcement du contrat publié ; on rend l'enveloppe (avec `contract_version`, que
+        # le modèle client ne déclare pas : il le lit dans l'en-tête).
+        ContratProvision.model_validate(corps)
     except (HTTPException, DuckDBLockError):
         # DuckDBLockError → handler d'app (503 « ingestion en cours », main.py).
         raise
@@ -76,4 +85,4 @@ async def get_estimation_provision(
     except Exception as e:
         logger.exception("provision/estimation: erreur inattendue")
         raise HTTPException(503, f"Erreur lors de l'estimation : {e}") from e
-    return serialiser_rapport(rapport)
+    return corps
