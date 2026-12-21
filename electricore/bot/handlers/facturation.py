@@ -7,11 +7,14 @@ les anomalies dépassent la limite d'affichage. Absorbe /facturation et /check v
 
 import io
 import logging
+from collections.abc import Sequence
 from datetime import date
 
+from pydantic import BaseModel
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
+from electricore.api.models import CheckOdooResult
 from electricore.bot.auth import require_allowed, require_odoo
 from electricore.bot.client import ElectriCoreClient
 from electricore.bot.format import TELEGRAM_MSG_MAX, escape, lignes_sous_limite
@@ -59,12 +62,12 @@ def clavier_mois() -> InlineKeyboardMarkup:
 _CHECK_LIMIT = 20  # Au-delà : renvoi en XLSX joint
 
 
-def _format_check_odoo(result: dict) -> tuple[str, bool]:
+def _format_check_odoo(result: CheckOdooResult) -> tuple[str, bool]:
     """Formatte le résultat en HTML Telegram. Retourne (msg, xlsx_needed)."""
     lines = ["🔍 <b>Vérification Odoo</b>", ""]
     xlsx_needed = False
 
-    def _bloc(titre: str, items: list[dict], label_fn, ok_msg: str) -> None:
+    def _bloc(titre: str, items: Sequence[BaseModel], label_fn, ok_msg: str) -> None:
         nonlocal xlsx_needed
         n = len(items)
         if n == 0:
@@ -72,27 +75,27 @@ def _format_check_odoo(result: dict) -> tuple[str, bool]:
             return
         lines.append(f"❌ <b>{n}</b> {titre}")
         for r in items[:_CHECK_LIMIT]:
-            lines.append(f'  • <a href="{escape(r["url"])}">{escape(label_fn(r))}</a>')
+            lines.append(f'  • <a href="{escape(r.url)}">{escape(label_fn(r))}</a>')
         if n > _CHECK_LIMIT:
             lines.append(f"  <i>… et {n - _CHECK_LIMIT} autres → voir XLSX joint</i>")
             xlsx_needed = True
 
     _bloc(
         "sale.order sans <code>x_ref_situation_contractuelle</code>",
-        result["rsc_manquante"],
-        lambda r: r["name"],
+        result.rsc_manquante,
+        lambda r: r.name,
         "Tous les sale.order ont une RSC",
     )
     lines.append("")
     _bloc(
         "sale.order sans <code>x_date_cfne</code>",
-        result["cfne_manquante"],
-        lambda r: r["name"],
+        result.cfne_manquante,
+        lambda r: r.name,
         "Tous les sale.order ont une date CFNE",
     )
     lines.append("")
 
-    counts = result["invoicing_state_counts"]
+    counts = result.invoicing_state_counts
     lines.append("📊 <b>Répartition x_invoicing_state</b>")
     if counts:
         for state, n in counts.items():
@@ -103,34 +106,34 @@ def _format_check_odoo(result: dict) -> tuple[str, bool]:
 
     _bloc(
         "factures encore en draft",
-        result["factures_draft"],
-        lambda r: f"{r['name']} — {r['name_account_move']}",
+        result.factures_draft,
+        lambda r: f"{r.name} — {r.name_account_move}",
         "Aucune facture en draft",
     )
     lines.append("")
 
     _bloc(
         "contrats lissés avec ligne énergie à qty=1",
-        result.get("lisses_quantite_1", []),
-        lambda r: f"{r['name']} ({', '.join(r['categ_names'])})",
+        result.lisses_quantite_1,
+        lambda r: f"{r.name} ({', '.join(r.categ_names)})",
         "Aucun contrat lissé avec qty=1 sur Base/HP/HC",
     )
     lines.append("")
 
     _bloc(
         "brouillons énergie hors date-ancre courante (#564)",
-        result.get("brouillons_hors_ancre", []),
-        lambda r: f"{r['name']} — {r['name_account_move']} (date : {r['invoice_date'] or 'absente'})",
+        result.brouillons_hors_ancre,
+        lambda r: f"{r.name} — {r.name_account_move} (date : {r.invoice_date or 'absente'})",
         "Aucun brouillon énergie hors date-ancre",
     )
 
     all_ok = not any(
         [
-            result["rsc_manquante"],
-            result["cfne_manquante"],
-            result["factures_draft"],
-            result.get("lisses_quantite_1", []),
-            result.get("brouillons_hors_ancre", []),
+            result.rsc_manquante,
+            result.cfne_manquante,
+            result.factures_draft,
+            result.lisses_quantite_1,
+            result.brouillons_hors_ancre,
         ]
     )
     if all_ok:

@@ -51,3 +51,50 @@ class PeremptionResponse(BaseModel):
     dernier_start: date = Field(..., description="Dernière entrée en vigueur connue")
     consigne: str = Field(..., description="Quoi vérifier (délibération CRE, loi de finances)")
     message: str = Field(..., description="Message prêt à afficher")
+
+
+# Modèles check Odoo pré-facturation (#642, PRD #552) — contrat de wire interne, bot-only.
+# Seules les colonnes déclarées traversent le wire (pydantic ignore le reste du DataFrame).
+
+
+class CheckOdooCommande(BaseModel):
+    """sale.order énergie à qui il manque un champ (RSC ou date CFNE)."""
+
+    name: str = Field(..., description="Référence de la commande (sale.order)")
+    url: str = Field(..., description="Lien direct vers l'enregistrement Odoo")
+
+
+class CheckOdooFacture(BaseModel):
+    """Facture encore en draft d'une commande énergie."""
+
+    name: str = Field(..., description="Référence de la commande (sale.order)")
+    name_account_move: str = Field(..., description="Référence de la facture (account.move)")
+    url: str = Field(..., description="Lien direct vers la facture Odoo")
+
+
+class CheckOdooBrouillon(BaseModel):
+    """Brouillon énergie hors date-ancre courante ou sans date (#564, ADR-0055)."""
+
+    name: str = Field(..., description="Référence de la commande (sale.order)")
+    name_account_move: str = Field(..., description="Référence du brouillon (account.move)")
+    url: str = Field(..., description="Lien direct vers le brouillon Odoo")
+    invoice_date: str | None = Field(..., description="Date de facture fautive (None = absente)")
+
+
+class CheckOdooLisse(BaseModel):
+    """Contrat lissé avec une ligne énergie (Base/HP/HC) à quantité 1."""
+
+    name: str = Field(..., description="Référence de la commande (sale.order)")
+    categ_names: list[str] = Field(..., description="Catégories de produit concernées (Base, HP, HC)")
+    url: str = Field(..., description="Lien direct vers l'enregistrement Odoo")
+
+
+class CheckOdooResult(BaseModel):
+    """Résultat de `GET /facturation/check/odoo` : anomalies Odoo avant campagne."""
+
+    rsc_manquante: list[CheckOdooCommande]
+    cfne_manquante: list[CheckOdooCommande]
+    invoicing_state_counts: dict[str, int] = Field(..., description="Répartition des x_invoicing_state")
+    factures_draft: list[CheckOdooFacture]
+    lisses_quantite_1: list[CheckOdooLisse]
+    brouillons_hors_ancre: list[CheckOdooBrouillon]

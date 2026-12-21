@@ -314,3 +314,74 @@ def test_check_odoo_xlsx_retourne_le_detail_en_xlsx(_mock_check_service):
 def test_check_odoo_xlsx_refuse_sans_api_key():
     response = TestClient(app).get("/facturation/check/odoo.xlsx")
     assert response.status_code == 401
+
+
+# =============================================================================
+# /facturation/check/odoo — contrat de wire interne CheckOdooResult (#642, PRD #552)
+# =============================================================================
+
+
+@pytest.fixture
+def resultat_check_tous_blocs() -> ResultatVerification:
+    """Une anomalie par bloc, aux colonnes réelles de `verifier` (#642)."""
+    return ResultatVerification(
+        rsc_manquante=pl.DataFrame({"sale_order_id": [1], "name": ["S00001"], "x_pdl": ["00000000000001"]}),
+        cfne_manquante=pl.DataFrame({"sale_order_id": [2], "name": ["S00002"], "x_pdl": ["00000000000002"]}),
+        invoicing_state_counts=pl.DataFrame(
+            {"state": ["(non défini)", "up_to_date"], "n": [1, 3]}, schema_overrides={"n": pl.UInt32}
+        ),
+        factures_draft=pl.DataFrame(
+            {"sale_order_id": [3], "name": ["S00003"], "account_move_id": [30], "name_account_move": ["INV/0003"]}
+        ),
+        lisses_quantite_1=pl.DataFrame(
+            {"sale_order_id": [4], "name": ["S00004"], "categ_names": [["HC", "HP"]]},
+            schema_overrides={"categ_names": pl.List(pl.Utf8)},
+        ),
+        brouillons_hors_ancre=pl.DataFrame(
+            {
+                "sale_order_id": [5],
+                "name": ["S00005"],
+                "account_move_id": [50],
+                "name_account_move": ["INV/0005"],
+                "invoice_date": [None],
+            },
+            schema_overrides={"invoice_date": pl.Utf8},
+        ),
+    )
+
+
+def test_check_odoo_la_sortie_reelle_du_service_valide_contre_le_modele(monkeypatch, resultat_check_tous_blocs):
+    """La sortie réelle de `verifier_odoo` valide contre `CheckOdooResult`, enforcé
+    par `response_model` sur la route : les colonnes du wire sont épinglées."""
+    from electricore.api.models import CheckOdooResult
+    from electricore.api.services.check_facturation_service import verifier_odoo
+
+    @contextmanager
+    def _fake_reader(config):
+        yield None
+
+    monkeypatch.setattr(type(settings), "get_odoo_config", lambda self: {"url": "https://odoo.example"})
+    monkeypatch.setattr(type(settings), "is_odoo_configured", property(lambda self: True))
+    monkeypatch.setattr("electricore.api.services.check_facturation_service.OdooReader", _fake_reader)
+    monkeypatch.setattr(
+        "electricore.api.services.check_facturation_service.verifier", lambda odoo: resultat_check_tous_blocs
+    )
+
+    resultat = CheckOdooResult.model_validate(verifier_odoo())
+    assert resultat.lisses_quantite_1[0].categ_names == ["HC", "HP"]
+    assert resultat.brouillons_hors_ancre[0].invoice_date is None
+    assert resultat.invoicing_state_counts == {"(non défini)": 1, "up_to_date": 3}
+
+    route = next(r for r in app.routes if getattr(r, "path", None) == "/facturation/check/odoo")
+    assert route.response_model is CheckOdooResult
+
+    app.dependency_overrides[get_current_api_key] = lambda: "test-key"
+    try:
+        response = TestClient(app).get("/facturation/check/odoo")
+    finally:
+        app.dependency_overrides.clear()
+    assert response.status_code == 200
+    assert CheckOdooResult.model_validate(response.json()) == resultat
+    assert set(response.json()["factures_draft"][0]) == {"name", "name_account_move", "url"}, (
+        "seules les colonnes épinglées traversent le wire"
+    )
