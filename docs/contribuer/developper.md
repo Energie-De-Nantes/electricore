@@ -205,8 +205,7 @@ croisent, ils ne s'imbriquent pas.
   l'effet et la cause, deux axes jumeaux remplaçant les anciens `data_complete`/`coverage`.
 
 Détails : [docs/contrat-meta-periodes.md](../contrat-meta-periodes.md),
-[docs/conventions-dates-enedis.md](../conventions-dates-enedis.md),
-[docs/qualite-donnees-r151.md](../qualite-donnees-r151.md), et le glossaire
+[docs/conventions-dates-enedis.md](../conventions-dates-enedis.md), et le glossaire
 [`electricore/core/CONTEXT.md`](https://github.com/Energie-De-Nantes/electricore/blob/main/electricore/core/CONTEXT.md).
 
 ## API REST
