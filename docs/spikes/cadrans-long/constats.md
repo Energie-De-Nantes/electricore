@@ -181,7 +181,7 @@ Avec la variante A, tout ce qui est en aval des `flux_*` reste intact (0 écart 
 
 ```bash
 # 0. récupérer les scripts retirés du dépôt
-git checkout 5f1de2e -- docs/spikes/cadrans-long
+git checkout 5f1de2e -- 'docs/spikes/cadrans-long/*.py' 'docs/spikes/cadrans-long/*.sql'
 # 1. flux_* reconstruits avec le code de main (base de copie !)
 DBT_DUCKDB_PATH=<copie.duckdb> .venv/bin/dbt run --select flux_r151 flux_r64 flux_r15 flux_c15 flux_r67 \
   --project-dir electricore/ingestion/dbt --profiles-dir electricore/ingestion/dbt

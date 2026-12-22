@@ -412,7 +412,7 @@ def _():
 
 @app.cell
 def _(fact_mois, taux_verification):
-    import numpy as np
+    import random
 
     # fact_mois porte déjà sale_order_id / x_lisse / qualite / ref_situation_contractuelle
     # (passe-plat de `rapprocher`) → 1 ligne par order après déduplication. L'ancienne
@@ -429,7 +429,7 @@ def _(fact_mois, taux_verification):
             pl.col("qualite").is_not_null()
             & ((pl.col("qualite") != "incalculable") | pl.col("x_lisse").fill_null(False))
         ).alias("a_jour")
-    ).with_columns(pl.Series("rand", np.random.rand(len(_orders))))
+    ).with_columns(pl.Series("rand", [random.random() for _ in range(len(_orders))], dtype=pl.Float64))
 
     orders_records = (
         _df.with_columns(

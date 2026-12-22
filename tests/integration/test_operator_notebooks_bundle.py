@@ -7,6 +7,8 @@ tandis que les sources restent dans `notebooks/` (aucun déplacement).
 Test lent : construit réellement le wheel via `uv build` en sous-process.
 """
 
+import ast
+import importlib.util
 import shutil
 import subprocess
 import zipfile
@@ -39,6 +41,16 @@ def test_sources_restent_dans_notebooks():
     """Les notebooks ne sont PAS déplacés : ils restent dans notebooks/."""
     for nom in _NOTEBOOKS:
         assert (_RACINE / "notebooks" / nom).is_file()
+
+
+@pytest.mark.parametrize("nom", _NOTEBOOKS)
+def test_imports_des_notebooks_couverts_par_nos_dependances(nom):
+    """Un notebook n'importe que des modules installés : numpy n'arrivait que par plotly."""
+    arbre = ast.parse((_RACINE / "notebooks" / nom).read_text(encoding="utf-8"))
+    modules = {alias.name for n in ast.walk(arbre) if isinstance(n, ast.Import) for alias in n.names}
+    modules |= {n.module for n in ast.walk(arbre) if isinstance(n, ast.ImportFrom) and n.module}
+    racines = {m.split(".")[0] for m in modules} - {"marimo"}  # extra `notebooks`, absent de la CI
+    assert not [m for m in sorted(racines) if importlib.util.find_spec(m) is None]
 
 
 @pytest.mark.parametrize("nom", _NOTEBOOKS_GARDES)

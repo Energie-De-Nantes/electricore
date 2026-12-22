@@ -169,3 +169,9 @@ Termes **ops/infra**, pas du vocabulaire métier electricore → définis ici, p
   autorités de l'admin, isolées **par type de credential**.
 - **Clé escrow** — clé age admin **hors-ligne**, destinataire **permanent** de chaque règle, réservée à la
   **reprise sur sinistre** (jamais utilisée en exploitation).
+
+## Addendum (22 décembre 2026) — attribution non branchée
+
+Le helper `consommateur_pour(cle)` (§4, Conséquences) n'a jamais eu d'appelant : aucun log ne
+porte le label du consommateur. Il est retiré. La révocation ciblée, elle, tient toujours. Si
+l'attribution devient utile, elle se branchera dans `get_current_api_key`.

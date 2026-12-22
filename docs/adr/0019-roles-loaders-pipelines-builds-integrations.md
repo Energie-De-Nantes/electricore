@@ -176,6 +176,6 @@ qui lit ce qu'elle déclare puis joue la liste.
 
 ## Addendum (22 décembre 2026) — retrait de `core/writers/`
 
-Le rôle *writer* n'a jamais eu de module : le package est resté vide depuis la sortie de
+Le rôle *writer* n'a plus aucun module : le package est vide depuis la sortie de
 l'adaptateur Odoo ([ADR-0016](0016-core-erp-agnostique.md)). Il est supprimé. Les autres rôles ne
 changent pas ; un futur sink interne recréera `core/writers/` aux conditions du tableau ci-dessus.

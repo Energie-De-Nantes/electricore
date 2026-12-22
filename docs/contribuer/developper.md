@@ -245,7 +245,7 @@ Les notebooks [Marimo](https://github.com/Energie-De-Nantes/electricore/tree/mai
 (réactifs, Polars, [ADR-0002](../adr/0002-polars-uniquement.md)) s'éditent en dev :
 
 ```bash
-uv run marimo edit notebooks/   # édition complète (pipelines, validations TURPE, exploration Odoo)
+uv run --extra notebooks marimo edit notebooks/   # édition complète des notebooks opérateur
 ```
 
 Le runbook de l'**opérateur non-dev** (lanceur `electricore-notebooks`, notebooks lecture seule

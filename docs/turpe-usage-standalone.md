@@ -595,6 +595,6 @@ result = ajouter_turpe_fixe(periodes_df.lazy()).collect()
 
 ## Support
 
-Pour toute question ou cas d'usage spécifique, consultez les tests unitaires qui couvrent 40 scénarios différents avec des exemples concrets et validés.
+Pour toute question ou cas d'usage spécifique, consultez les tests unitaires qui couvrent de nombreux scénarios avec des exemples concrets et validés.
 
 Les fonctions `ajouter_turpe_fixe()` et `ajouter_turpe_variable()` sont conçues pour être **directement réutilisables** sans modification. Si vous avez besoin d'une personnalisation, ouvrez une issue pour discussion.

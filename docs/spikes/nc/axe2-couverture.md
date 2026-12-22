@@ -5,7 +5,7 @@ F15 / C15 / R67** : un premier lot de la campagne M023
 [#543](https://github.com/Energie-De-Nantes/electricore/issues/543) a été landé (22/25 NC),
 ce qui permet le **verdict V2 définitif** (section 7).
 
-Script rejouable (retiré du dépôt, `git checkout 5f1de2e -- docs/spikes/nc` pour le reprendre) : [`axe2_couverture.py`](https://github.com/Energie-De-Nantes/electricore/blob/5f1de2e/docs/spikes/nc/axe2_couverture.py) (`uv run python
+Script rejouable (retiré du dépôt, `git checkout 5f1de2e -- 'docs/spikes/nc/*.py'` pour le reprendre) : [`axe2_couverture.py`](https://github.com/Energie-De-Nantes/electricore/blob/5f1de2e/docs/spikes/nc/axe2_couverture.py) (`uv run python
 docs/spikes/nc/axe2_couverture.py`), lecture seule DuckDB, invariants inline. Il s'adapte à
 la présence du R67 : verdict définitif si `flux_r67` est landé, provisoire sinon. Le landing
 d'un ZIP M023 se fait via [`lander_r67_m023.py`](https://github.com/Energie-De-Nantes/electricore/blob/5f1de2e/docs/spikes/nc/lander_r67_m023.py) puis `uv run python -m
