@@ -1,6 +1,6 @@
 # Axe 4 — bench de ventilation calendaire par oracle
 
-> Généré par `docs/spikes/nc/axe4_bench_ventilation.py` — issue [#547](https://github.com/Energie-De-Nantes/electricore/issues/547), PRD [#542](https://github.com/Energie-De-Nantes/electricore/issues/542).
+> Généré par [`axe4_bench_ventilation.py`](https://github.com/Energie-De-Nantes/electricore/blob/5f1de2e/docs/spikes/nc/axe4_bench_ventilation.py) (retiré du dépôt, lien vers l'historique git) — issue [#547](https://github.com/Energie-De-Nantes/electricore/issues/547), PRD [#542](https://github.com/Energie-De-Nantes/electricore/issues/542).
 >
 > Uniquement des agrégats anonymes — aucun PDL, RSC ni num_compteur. Le détail par PDL est une sortie locale non committée (`sorties-locales/axe4_bench_detail_mois.csv`).
 

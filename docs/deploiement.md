@@ -126,7 +126,7 @@ La colonne **Bloc** ci-dessous indique dans quel fichier chaque variable vit.
 
 | Variable | Notes |
 |---|---|
-| `API__TROUSSEAU__<consommateur>__KEY` | Trousseau de clés API (ADR-0046 §4) : **une clé par consommateur** (`librewatt`, `bot`, `scheduler`…), label dynamique choisi par l'opérateur → **révocation ciblée** + attribution dans les logs. ≥ 32 chars chacune. Générer : `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Les bare `API_KEY`/`API_KEYS` sont **retirés**. |
+| `API__TROUSSEAU__<consommateur>__KEY` | Trousseau de clés API (ADR-0046 §4) : **une clé par consommateur** (`librewatt`, `bot`, `scheduler`…), label dynamique choisi par l'opérateur → **révocation ciblée**. ≥ 32 chars chacune. Générer : `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Les bare `API_KEY`/`API_KEYS` sont **retirés**. |
 
 **SFTP Enedis** — `secrets.env` (chiffré)
 

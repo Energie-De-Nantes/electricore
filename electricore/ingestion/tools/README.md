@@ -20,14 +20,10 @@ Répond à « Enedis a-t-il déposé des R64 cette semaine ? ».
 uv run python -m electricore.ingestion.tools.diagnostic_flux
 ```
 
-### `reset_incremental_state.py`
-Réinitialise les curseurs incrémentaux DLT (état pipeline local **et** tables
-`_dlt_*` dans DuckDB). Préférer le mode `resync` du runner, qui enchaîne reset +
-re-téléchargement.
-
 ## Usage typique
 
 1. **Que livre Enedis en ce moment ?** → `diagnostic_flux.py`
 2. **Qu'est-ce qui a déjà été landé (curseurs) ?** → `check_incremental_state.py`
 3. **Test rapide d'un flux** → `uv run python -m electricore.ingestion <flux> --max-files 1`
-4. **Resync complet** → `uv run python -m electricore.ingestion resync` (confirmation requise côté bot)
+4. **Rejouer un flux dont le curseur est bloqué** → `uv run python -m electricore.ingestion <flux> --resync`
+5. **Resync complet** → `uv run python -m electricore.ingestion resync` (confirmation requise côté bot)

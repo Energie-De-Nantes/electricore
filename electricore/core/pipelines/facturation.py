@@ -170,21 +170,7 @@ def agreger_energies_mensuel(periodes: LazyFrame[PeriodeEnergie]) -> LazyFrame[E
     Returns:
         LazyFrame agrégé par mois avec énergies sommées
     """
-    # Vérifier si nb_jours existe dans le schema
     schema_cols = periodes.collect_schema().names()
-
-    # Calculer nb_jours si pas présent
-    if "nb_jours" not in schema_cols:
-        periodes = periodes.with_columns([expr_nb_jours().alias("nb_jours")])
-    else:
-        periodes = periodes.with_columns(
-            [
-                pl.when(pl.col("nb_jours").is_null())
-                .then(expr_nb_jours())
-                .otherwise(pl.col("nb_jours"))
-                .alias("nb_jours")
-            ]
-        )
 
     # Axes de statut jumeaux portés par les sous-périodes (ADR-0033 qualité / ADR-0036
     # communication) : complétés en null typé s'ils manquent (chronologie synthétique) →

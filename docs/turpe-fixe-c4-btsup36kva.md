@@ -208,7 +208,7 @@ puissance_souscrite_hcb_kva: float  # P₄ - Heures Creuses Été
 La **détection C4 vs C5** se fait sur la présence des 4 coefficients `b_hph`/`b_hch`/`b_hpb`/`b_hcb`
 dans la règle jointe (non-NULL) — pas sur une colonne dédiée côté périodes.
 
-**Validation** : Vérifier la contrainte `P₁ ≤ P₂ ≤ P₃ ≤ P₄`
+**Validation** : contrainte `P₁ ≤ P₂ ≤ P₃ ≤ P₄` à vérifier par l'appelant (le moteur ne le fait pas)
 
 ### Structure turpe_rules.csv
 
@@ -264,23 +264,9 @@ def expr_calculer_turpe_fixe_annuel() -> pl.Expr:
 
 ### Validation de la contrainte
 
-```python
-def expr_valider_puissances_croissantes_c4() -> pl.Expr:
-    """
-    Vérifie que les puissances souscrites respectent P₁ ≤ P₂ ≤ P₃ ≤ P₄.
-
-    Returns:
-        Expression booléenne : True si contrainte respectée, False sinon
-    """
-    return (
-        (pl.col("puissance_souscrite_hph_kva") <= pl.col("puissance_souscrite_hch_kva"))
-        & (pl.col("puissance_souscrite_hch_kva") <= pl.col("puissance_souscrite_hpb_kva"))
-        & (pl.col("puissance_souscrite_hpb_kva") <= pl.col("puissance_souscrite_hcb_kva"))
-    )
-```
-
-Cette expression est disponible mais **pas appliquée automatiquement** par `ajouter_turpe_fixe()` —
-à l'appelant de filtrer/valider les périodes C4 en amont si la contrainte doit être imposée.
+Le moteur ne vérifie **pas** que P₁ ≤ P₂ ≤ P₃ ≤ P₄ : à l'appelant de valider les périodes C4
+en amont si la contrainte doit être imposée (exemple dans
+[turpe-usage-standalone.md](turpe-usage-standalone.md)).
 
 ---
 
@@ -295,7 +281,7 @@ Cette expression est disponible mais **pas appliquée automatiquement** par `ajo
 
 ## État de l'implémentation
 
-Le TURPE fixe C4 (4 puissances, détection automatique, validation `P₁≤P₂≤P₃≤P₄`) et la
+Le TURPE fixe C4 (4 puissances, détection automatique) et la
 composante CMDPS de dépassement sont **implémentés et testés** — voir
 [tests/unit/test_turpe.py](https://github.com/Energie-De-Nantes/electricore/blob/main/tests/unit/test_turpe.py)
-(40 scénarios, C4 et C5). Rien de ce document ne décrit une fonctionnalité future.
+(C4 et C5). Rien de ce document ne décrit une fonctionnalité future.

@@ -36,7 +36,7 @@ a été retiré (#141) — les clés vivent en variables d'environnement uniquem
 
 | variable | rôle | défaut |
 |---|---|---|
-| `DUCKDB__PATH` | la base DuckDB de production — résolue par le domaine `duckdb` du registre (`runtime.duckdb().chemin`, issue #146), consommé par les loaders core, l'API, le runner d'ingestion et les tools (`reset_incremental_state`). En Docker : `/data/flux_enedis_pipeline.duckdb` (volume) | `electricore/ingestion/flux_enedis_pipeline.duckdb` (absolu, ancré sur le dépôt — indépendant du CWD) |
+| `DUCKDB__PATH` | la base DuckDB de production — résolue par le domaine `duckdb` du registre (`runtime.duckdb().chemin`, issue #146), consommé par les loaders core, l'API, le runner d'ingestion et les tools (`check_incremental_state`). En Docker : `/data/flux_enedis_pipeline.duckdb` (volume) | `electricore/ingestion/flux_enedis_pipeline.duckdb` (absolu, ancré sur le dépôt — indépendant du CWD) |
 | `DBT_DUCKDB_PATH` | chemin vu par dbt (`ingestion/dbt/profiles.yml`) — **seul pont `os.environ`** (ADR-0025), positionné par le runner autour de l'invocation dbt (scopé `try/finally`) ; ne se règle pas à la main | suit `runtime.duckdb().chemin` via le runner |
 
 Schémas dans la base : `flux_raw` (brut JSON), `flux_enedis` (tables typées, lues par
@@ -49,7 +49,7 @@ qu'une façade de compatibilité (`settings`) déléguant au registre.
 
 | variable | rôle | défaut |
 |---|---|---|
-| `API__TROUSSEAU__<consommateur>__KEY` | trousseau de clés d'authentification (`X-API-Key`), une par consommateur — révocation ciblée + attribution (ADR-0046 §4) | — |
+| `API__TROUSSEAU__<consommateur>__KEY` | trousseau de clés d'authentification (`X-API-Key`), une par consommateur — révocation ciblée (ADR-0046 §4) | — |
 | `API__TITLE` / `API__DESCRIPTION` / `API__VERSION` | métadonnées OpenAPI | version du paquet |
 | `INSTANCE_SLUG` | identifiant d'instance (multi-déploiements) | `""` |
 
@@ -137,7 +137,7 @@ procédure : [docs/deploiement.md](deploiement.md).
 
 | fichier | rôle |
 |---|---|
-| `pyproject.toml` | dépendances + extras (`ingestion`, `dbt`, `viz`), ruff, mypy (périmètre strict), pytest (markers), coverage |
+| `pyproject.toml` | dépendances + extras (`ingestion`, `dbt`, `notebooks`), ruff, mypy (périmètre strict), pytest (markers), coverage |
 | `.pre-commit-config.yaml` | ruff check/format + détection de secrets (et pytest en pre-push) |
 | `.github/workflows/ci.yml` | lint, typecheck, tests py3.12/3.13 avec extras `ingestion`+`dbt` |
 

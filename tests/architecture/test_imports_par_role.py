@@ -14,15 +14,15 @@ Six règles enforced par analyse statique (`ast`) :
 
 4. `integrations/<erp>/**` : whitelist — n'importe de `electricore.core` que
    `core.models` et `core.loaders` (calque exact de la table ADR-0019, pendant
-   inverse de `test_core_purity`). Un import `core.builds` / `core.pipelines` /
-   `core.writers` depuis une intégration échoue ici (#144).
+   inverse de `test_core_purity`). Un import `core.builds` / `core.pipelines`
+   depuis une intégration échoue ici (#144).
 
 5. `core/pipelines/abonnements.py` ↔ `core/pipelines/energie.py` : aucun import
    dans aucun sens (ADR-0023, #178). Les périodisations sont indépendantes ;
    les formules partagées vivent dans `core/pipelines/periodes.py`.
 
 6. `core/sante/**` (ADR-0060, #786, amendé #833) : ne lit rien — n'importe ni `core.loaders`,
-   ni `duckdb`, ni `core.writers`, ni ERP, ni `api`. Aucun autre rôle du cœur n'importe `core.sante`.
+   ni `duckdb`, ni ERP, ni `api`. Aucun autre rôle du cœur n'importe `core.sante`.
 
 Pour chaque violation : fichier, ligne, import/annotation fautif + message ADR.
 
@@ -246,7 +246,7 @@ def test_integrations_core_imports_whitelist() -> None:
     `core.models` et `core.loaders`.
 
     Pendant inverse de `test_core_purity` : les sources/sinks ERP ne composent
-    ni pipelines, ni builds, ni writers — l'assemblage vit en `core/builds/`,
+    ni pipelines, ni builds — l'assemblage vit en `core/builds/`,
     le wire-up en `api/services/`.
     """
     violations: list[str] = []
@@ -277,7 +277,6 @@ SANTE_ROOT = ELECTRICORE / "core" / "sante"
 SANTE_FORBIDDEN = (
     "duckdb",
     "electricore.core.loaders",
-    "electricore.core.writers",
     "electricore.integrations",
     "electricore.api",
 )

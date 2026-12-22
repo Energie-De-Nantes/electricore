@@ -29,7 +29,7 @@ expect: exit 0, aucun fichier reformaté restant ni erreur lint (miroir du pre-c
 ## typecheck
 
 mode: afk
-when: changement sous electricore/core/loaders, core/writers ou core/builds (scope mypy strict)
+when: changement sous electricore/core/loaders ou core/builds (scope mypy strict)
 do: uv run --group typecheck mypy
 look: sortie mypy
 expect: Success, no issues found (le scope est pinné dans pyproject [tool.mypy])

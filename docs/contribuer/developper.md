@@ -74,8 +74,8 @@ cd electricore
 
 uv sync                                   # runtime : core + API + bot
 uv sync --extra ingestion --extra dbt     # + ingestion SFTP (dlt + dbt)
-uv sync --extra viz                        # + libs notebooks (marimo, altair, plotly)
-uv sync --extra ingestion --extra dbt --extra viz   # dev local complet
+uv sync --extra notebooks                  # + notebooks opérateur (marimo)
+uv sync --extra ingestion --extra dbt --extra notebooks   # dev local complet
 ```
 
 ### 1. Ingérer les flux Enedis → DuckDB
@@ -231,7 +231,6 @@ que le writer DuckDB relâche le verrou.
 | **`GET /facturation/chronologie`** | Frise facturiste d'un `pdl` ou `rsc` (faits + verdicts, **sans montant**) |
 | **`POST /facturation/turpe-variable`** | Calculateur TURPE variable (RPC typé, l'appelant fournit l'assiette) |
 | `GET /facturation/rapport.xlsx` · `documents.xlsx` · `check/odoo` | Rapports & contrôles pré-facturation — *requiert Odoo* |
-| `GET /admin/api-keys` | Configuration des clés API |
 
 Les routes **JSONL** (`meta-periodes`, `chronologie`) répondent une ligne JSON par objet, **sans
 enveloppe ni pagination** ; les métadonnées (version de contrat, mois, grain) voyagent en en-têtes
@@ -245,7 +244,7 @@ Les notebooks [Marimo](https://github.com/Energie-De-Nantes/electricore/tree/mai
 (réactifs, Polars, [ADR-0002](../adr/0002-polars-uniquement.md)) s'éditent en dev :
 
 ```bash
-uv run marimo edit notebooks/   # édition complète (pipelines, validations TURPE, exploration Odoo)
+uv run --extra notebooks marimo edit notebooks/   # édition complète des notebooks opérateur
 ```
 
 Le runbook de l'**opérateur non-dev** (lanceur `electricore-notebooks`, notebooks lecture seule

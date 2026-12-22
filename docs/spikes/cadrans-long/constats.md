@@ -1,6 +1,6 @@
 # Spike — cadrans en format long à l'entrée
 
-> Spike du 2026-12-19, sur une copie de la base de production EDN reconstituée depuis la sauvegarde du 19/12/2026 07:00. Script : `docs/spikes/cadrans-long/spike_cadrans_long.py` ; SQL de la table longue : `docs/spikes/cadrans-long/releves_cadrans_long.sql`.
+> Spike du 2026-12-19, sur une copie de la base de production EDN reconstituée depuis la sauvegarde du 19/12/2026 07:00. Script : [`spike_cadrans_long.py`](https://github.com/Energie-De-Nantes/electricore/blob/5f1de2e/docs/spikes/cadrans-long/spike_cadrans_long.py) ; SQL de la table longue : [`releves_cadrans_long.sql`](https://github.com/Energie-De-Nantes/electricore/blob/5f1de2e/docs/spikes/cadrans-long/releves_cadrans_long.sql) (retirés du dépôt, liens vers l'historique git).
 >
 > Uniquement des agrégats : comptes, codes de calendrier et de classe, dates. Aucun PDL, RSC ni numéro d'affaire.
 >
@@ -180,6 +180,8 @@ Avec la variante A, tout ce qui est en aval des `flux_*` reste intact (0 écart 
 ## Repro
 
 ```bash
+# 0. récupérer les scripts retirés du dépôt
+git checkout 5f1de2e -- 'docs/spikes/cadrans-long/*.py' 'docs/spikes/cadrans-long/*.sql'
 # 1. flux_* reconstruits avec le code de main (base de copie !)
 DBT_DUCKDB_PATH=<copie.duckdb> .venv/bin/dbt run --select flux_r151 flux_r64 flux_r15 flux_c15 flux_r67 \
   --project-dir electricore/ingestion/dbt --profiles-dir electricore/ingestion/dbt

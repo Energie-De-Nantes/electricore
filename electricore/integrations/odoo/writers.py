@@ -1,7 +1,7 @@
 """
 Connecteur Odoo avec capacités d'écriture.
 
-Ce module fournit OdooWriter pour créer et modifier des données dans Odoo ERP.
+Ce module fournit OdooWriter pour modifier des données dans Odoo ERP.
 """
 
 import copy
@@ -46,19 +46,8 @@ class OdooWriter(OdooReader):
     Hérite de OdooReader et étend les méthodes autorisées pour inclure les écritures.
     """
 
-    # Étendre les méthodes autorisées avec les opérations d'écriture
-    _ALLOWED_METHODS = OdooReader._ALLOWED_METHODS | {
-        "create",
-        "write",
-        "unlink",
-        "copy",
-        "action_confirm",
-        "action_cancel",
-        "action_done",
-        "button_confirm",
-        "button_cancel",
-        "toggle_active",
-    }
+    # Seule écriture permise : `write`, utilisée par `update()`.
+    _ALLOWED_METHODS = OdooReader._ALLOWED_METHODS | {"write"}
 
     def __init__(self, config: dict[str, str], sim: bool = False, **kwargs: Any) -> None:
         """
@@ -71,36 +60,6 @@ class OdooWriter(OdooReader):
         """
         super().__init__(config, **kwargs)
         self._sim = sim
-
-    def create(self, model: str, records: list[dict[Hashable, Any]]) -> list[int]:
-        """
-        Crée des enregistrements dans Odoo.
-
-        Args:
-            model: Modèle Odoo
-            records: Liste des enregistrements à créer
-
-        Returns:
-            List[int]: Liste des IDs créés
-        """
-        if self._sim:
-            logger.info(f"# {len(records)} {model} creation called. [simulated]")
-            return []
-
-        # Nettoyer les données pour XML-RPC
-        clean_records = []
-        for record in records:
-            clean_record = {}
-            for k, v in record.items():
-                if v is not None and not (hasattr(v, "__len__") and len(v) == 0):
-                    clean_record[k] = v
-            clean_records.append(clean_record)
-
-        result = self.execute(model, "create", [clean_records])
-        created_ids = result if isinstance(result, list) else [result]
-
-        logger.info(f"{model} #{created_ids} created in Odoo db.")
-        return created_ids
 
     def update(self, model: str, records: list[dict[Hashable, Any]]) -> RapportEcriture:
         """
