@@ -16,7 +16,7 @@ cta` → `pl.DataFrame`) importait polars **en tête de module** et vivait sous 
 revendiquait le package entier — deux wheels ne peuvent pas tous deux livrer ce fichier sans
 se marcher dessus.
 
-Un document de conception antérieur (`docs/electricore-client-design.md`) proposait une
+Un document de conception antérieur (`docs/spikes/archives/electricore-client-design.md`) proposait une
 réponse en **JSON enveloppé + pagination** (`{mois|grain, contract_version, filters,
 pagination, data}`) et des modèles redéfinis côté client. Cette conception est **supersédée**
 ici : aucun consommateur de production ne dépendait de l'enveloppe, et la pagination +
@@ -112,7 +112,7 @@ Accepté — implémenté par #406 (squelette + transport + workspace + pureté)
 (meta-periodes JSONL), #408 (chronologie JSONL union discriminée), #409 (turpe_variable POST
 RPC + déménagement modèles), #410 (extra `[arrow]`), #411 (CI/CD + ce document).
 
-Supersède la conception enveloppée de `docs/electricore-client-design.md` (réécrit en
+Supersède la conception enveloppée de `docs/spikes/archives/electricore-client-design.md` (réécrit en
 conséquence). S'appuie sur ADR-0034 (kWh entiers), ADR-0038 (relevés imbriqués), ADR-0027
 (« Odoo tire »), ADR-0030 (calculateur TURPE variable), ADR-0039/0041 (chronologie),
 ADR-0016 (core ERP-agnostique).

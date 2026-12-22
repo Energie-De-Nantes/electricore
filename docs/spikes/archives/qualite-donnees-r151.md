@@ -1,5 +1,7 @@
 # Problèmes de qualité des données R151
 
+> **Archive** : rapport d'analyse daté du 07/10/2025, non maintenu. Les chiffres et les pointeurs de code sont d'époque (#608).
+
 ## Résumé
 
 Les flux R151 d'Enedis contiennent des relevés avec des index aberrants qui génèrent des énergies calculées irréalistes (plusieurs centaines de MWh/jour pour des PDL résidentiels). Ces anomalies impactent la validation TURPE variable avec des écarts de +40% par rapport aux factures Enedis.
@@ -162,7 +164,7 @@ Liste des PDL à exclure de la validation :
 ## Références
 
 - Glossaire métier : [CONTEXT-MAP.md](https://github.com/Energie-De-Nantes/electricore/blob/main/CONTEXT-MAP.md) (vocabulaire ingestion/flux dans [`electricore/ingestion/CONTEXT.md`](https://github.com/Energie-De-Nantes/electricore/blob/main/electricore/ingestion/CONTEXT.md))
-- Conventions de dates : [docs/conventions-dates-enedis.md](conventions-dates-enedis.md)
+- Conventions de dates : [docs/conventions-dates-enedis.md](../../conventions-dates-enedis.md)
 - Calendriers distributeur Enedis :
   - `DI000001` : Base (tarif simple)
   - `DI000002` : HP/HC (heures pleines/creuses)

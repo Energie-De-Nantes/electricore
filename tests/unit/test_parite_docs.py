@@ -5,7 +5,7 @@ linter de prose ni seam par page (cf. #560) :
 
 1. **Parité nav** : tout `.md` sous `docs/` est soit référencé dans la nav de
    `mkdocs.yml`, soit dans la liste d'exclusions EXPLICITE ci-dessous (ADRs, spikes,
-   registres agent, docs techniques en attente d'affectation #557). Un doc ajouté
+   registres agent). Un doc ajouté
    hors nav sans y être ajouté ici fait échouer le test — pas d'orphelin silencieux.
 2. **Fraîcheur** : toute page EN NAV porte un front-matter `fraicheur: YYYY-MM-DD`
    (convention du chantier #555/#560). Un check minimal liste (sans échouer) les
@@ -43,24 +43,14 @@ MKDOCS_YML = REPO_ROOT / "mkdocs.yml"
 # Répertoires entiers hors périmètre de la parité nav.
 _PREFIXES_EXCLUS = (
     "adr/",  # registre immuable, publié hors nav — indexé par #559
-    "spikes/",  # archives de spikes (répertoire vide pour l'instant)
+    "spikes/",  # archives : spikes et docs datées non maintenues
     "agents/",  # registres agent (CLAUDE.md-adjacent), hors chemin doc-par-rôles
 )
-
-# Docs techniques à la racine de docs/, jugés périmés ou à fusionner par la passe
-# de lecture #557 — chacun a son issue fille de mise à jour ; un doc remis à jour
-# entre en nav et sort de cette liste (elle a vocation à fondre).
-_FICHIERS_EN_ATTENTE_557 = {
-    "electricore-client-design.md",  # à fusionner (note de conception ADR-0043) — issue fille #611
-    "qualite-donnees-r151.md",  # rapport daté, candidat archives — issue fille #608
-}
 
 _AGE_MAX_FRAICHEUR_JOURS = 365
 
 
 def _est_exclu(chemin_relatif: str) -> bool:
-    if chemin_relatif in _FICHIERS_EN_ATTENTE_557:
-        return True
     return any(chemin_relatif.startswith(prefixe) for prefixe in _PREFIXES_EXCLUS)
 
 

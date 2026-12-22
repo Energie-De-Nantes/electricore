@@ -1,8 +1,10 @@
 # Conception — paquet `electricore-client` distribué séparément
 
+> **Archive** : note de conception historique, figée avant le client 0.4 et non maintenue (#611). À jour : le [README du paquet](https://github.com/Energie-De-Nantes/electricore/blob/main/packages/electricore-client/README.md) et l'ADR-0043.
+
 > Client léger (httpx + pydantic) que `souscriptions_odoo` (Odoo 19, Python 3.12, AGPL-3)
 > consomme pour les endpoints facturiste d'electricore, **sans** tirer polars/duckdb/fastapi.
-> Lecture seule (ADR-0012). **La décision est consignée dans [ADR-0043](adr/0043-electricore-client-paquet-separe.md)** ; ce document en est la note de conception.
+> Lecture seule (ADR-0012). **La décision est consignée dans [ADR-0043](../../adr/0043-electricore-client-paquet-separe.md)** ; ce document en est la note de conception.
 
 > ⚠️ Ce document a été **réécrit** (#411). La version antérieure décrivait une réponse en
 > **JSON enveloppé + pagination** + des modèles redéfinis côté client : cette conception est
