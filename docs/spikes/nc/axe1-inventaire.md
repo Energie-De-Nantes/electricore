@@ -1,6 +1,6 @@
 # Axe 1 — inventaire du parc non-communicant
 
-> Généré par `docs/spikes/nc/axe1_inventaire.py` le 2026-07-03 — issue [#544](https://github.com/Energie-De-Nantes/electricore/issues/544), PRD [#542](https://github.com/Energie-De-Nantes/electricore/issues/542).
+> Généré par [`axe1_inventaire.py`](https://github.com/Energie-De-Nantes/electricore/blob/5f1de2e/docs/spikes/nc/axe1_inventaire.py) (retiré du dépôt, lien vers l'historique git) le 2026-07-03 — issue [#544](https://github.com/Energie-De-Nantes/electricore/issues/544), PRD [#542](https://github.com/Energie-De-Nantes/electricore/issues/542).
 >
 > Uniquement des agrégats anonymes — aucun PDL, RSC ni num_compteur. Le détail par PDL est une sortie locale non committée (`sorties-locales/axe1_parc_nc.csv`).
 

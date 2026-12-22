@@ -19,8 +19,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Install (uv)
 uv sync                          # core + API + bot (runtime production)
 uv sync --extra ingestion --extra dbt  # + pipeline d'ingestion SFTP (dlt + dbt)
-uv sync --extra viz              # + libs notebooks (marimo, altair, plotly…)
-uv sync --extra ingestion --extra dbt --extra viz  # tout (dev local complet)
+uv sync --extra notebooks        # + notebooks opérateur (marimo)
+uv sync --extra ingestion --extra dbt --extra notebooks  # tout (dev local complet)
 
 # Run tests
 uv run --group test pytest -q
@@ -70,8 +70,7 @@ electricore/
 │   ├── models/                # Pandera validation schemas (Enedis only)
 │   ├── loaders/               # Data loading & query builders
 │   │   └── duckdb/            # DuckDBQuery builder (c15, r151, releves, etc.)
-│   ├── sante/                 # Signalement + vérifications de donnée (ADR-0060)
-│   └── writers/               # Data export (ERP-agnostique, vide pour l'instant)
+│   └── sante/                 # Signalement + vérifications de donnée (ADR-0060)
 │
 ├── integrations/              # 🔌 INTEGRATIONS - Adaptateurs ERP (ADR-0016)
 │   └── odoo/                  # OdooReader, OdooQuery, OdooWriter, helpers, transforms

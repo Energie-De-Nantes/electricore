@@ -277,7 +277,6 @@ from electricore.core.pipelines.turpe import (
     expr_calculer_turpe_fixe_annuel,      # Calcul annuel C4/C5
     expr_calculer_turpe_fixe_journalier,  # Proratisation journalière
     expr_calculer_turpe_fixe_periode,     # Montant période
-    expr_valider_puissances_croissantes_c4,  # Validation P₁≤P₂≤P₃≤P₄
 )
 ```
 
@@ -540,11 +539,10 @@ result2 = ajouter_turpe_fixe(periodes2)  # recharge les règles
 ### 3. Validation des données C4
 
 ```python
-from electricore.core.pipelines.turpe import expr_valider_puissances_croissantes_c4
-
-# Toujours valider la contrainte P₁ ≤ P₂ ≤ P₃ ≤ P₄
+# Le moteur ne vérifie pas la contrainte P₁ ≤ P₂ ≤ P₃ ≤ P₄ : à valider en amont
+hph, hch, hpb, hcb = (pl.col(f"puissance_souscrite_{c}_kva") for c in ("hph", "hch", "hpb", "hcb"))
 periodes_c4 = periodes_c4.with_columns(
-    expr_valider_puissances_croissantes_c4().alias("contrainte_ok")
+    ((hph <= hch) & (hch <= hpb) & (hpb <= hcb)).alias("contrainte_ok")
 )
 
 # Filtrer les lignes invalides

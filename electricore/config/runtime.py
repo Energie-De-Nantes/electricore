@@ -222,7 +222,7 @@ class Api(BaseSettings):
     """Domaine api : identité de l'instance et trousseau de clés des consommateurs.
 
     Trousseau étiqueté `API__TROUSSEAU__<consommateur>__KEY` (ADR-0046 §4, calqué sur
-    le trousseau AES) : une clé par consommateur → révocation ciblée + attribution.
+    le trousseau AES) : une clé par consommateur → révocation ciblée.
     """
 
     model_config = SettingsConfigDict(
@@ -246,15 +246,6 @@ class Api(BaseSettings):
         if not cle:
             return False
         return any(_secrets.compare_digest(cle, valide) for valide in self.cles_valides())
-
-    def consommateur_pour(self, cle: str) -> str | None:
-        """Label du consommateur dont la clé matche (attribution, ADR-0046 §4), sinon None."""
-        if not cle:
-            return None
-        for label, consommateur in self.trousseau.items():
-            if consommateur.key and _secrets.compare_digest(cle, consommateur.key):
-                return label
-        return None
 
 
 _DEFAUT_BASE_RELAIS = Path(__file__).parents[1] / "ingestion" / "relais" / "relais.duckdb"
@@ -365,15 +356,6 @@ def valider(*accessors) -> None:
                 manquantes.setdefault(domaine, []).extend(noms)
     if manquantes:
         raise ConfigurationManquante(manquantes)
-
-
-def odoo_est_configure() -> bool:
-    """L'instance a-t-elle un ERP ? (no-ERP servi, ADR-0022)."""
-    try:
-        odoo()
-    except ConfigurationManquante:
-        return False
-    return True
 
 
 def bot_est_configure() -> bool:

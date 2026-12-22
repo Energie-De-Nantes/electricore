@@ -69,7 +69,7 @@ uvx ruff check --fix
 # Format
 uvx ruff format
 
-# Type-checking (scope étroit : core/loaders, core/writers, core/builds)
+# Type-checking (scope étroit : core/loaders, core/builds)
 uv run --group typecheck mypy
 ```
 

@@ -74,8 +74,8 @@ cd electricore
 
 uv sync                                   # runtime : core + API + bot
 uv sync --extra ingestion --extra dbt     # + ingestion SFTP (dlt + dbt)
-uv sync --extra viz                        # + libs notebooks (marimo, altair, plotly)
-uv sync --extra ingestion --extra dbt --extra viz   # dev local complet
+uv sync --extra notebooks                  # + notebooks opérateur (marimo)
+uv sync --extra ingestion --extra dbt --extra notebooks   # dev local complet
 ```
 
 ### 1. Ingérer les flux Enedis → DuckDB

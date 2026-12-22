@@ -231,37 +231,6 @@ class OdooReader:
 
         return df
 
-    def read(self, model: str, ids: list[int], fields: list[str] | None = None) -> pl.DataFrame:
-        """
-        Lit des enregistrements par ID, retourne un DataFrame Polars.
-
-        Args:
-            model: Modèle Odoo
-            ids: Liste des IDs à lire
-            fields: Champs à récupérer
-
-        Returns:
-            pl.DataFrame: DataFrame Polars avec les résultats
-
-        Example:
-            >>> df = odoo.read('res.partner', [1, 2, 3], fields=['name', 'email'])
-        """
-        if not ids:
-            schema: dict[str, type[pl.DataType]] = (
-                {field: pl.Utf8 for field in fields} | {"id": pl.Int64} if fields else {"id": pl.Int64}
-            )
-            return pl.DataFrame(schema=schema)
-
-        kwargs = {"fields": fields} if fields else {}
-        response = self.execute(model, "read", [ids], kwargs)
-
-        df = self._normalize_for(response)
-        # Renommer la colonne id pour éviter les conflits
-        if "id" in df.columns:
-            df = df.rename({"id": f"{model.replace('.', '_')}_id"})
-
-        return df
-
     def get_field_info(self, model: str, field_name: str) -> dict | None:
         """
         Récupère les métadonnées d'un champ avec cache.

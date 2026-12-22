@@ -220,7 +220,6 @@ class TestDomaineOdoo:
         """Odoo absent (no-ERP, ADR-0022) : non configuré + manquantes listées en ODOO__*."""
         for champ in ("URL", "DB", "USERNAME", "PASSWORD"):
             monkeypatch.delenv(f"ODOO__{champ}", raising=False)
-        assert runtime.odoo_est_configure() is False
         with pytest.raises(runtime.ConfigurationManquante) as exc:
             runtime.odoo()
         assert "ODOO__URL" in str(exc.value)
@@ -255,15 +254,6 @@ class TestDomaineApi:
         api = runtime.api()
         assert api.cle_valide("k-librewatt-xxxxxxxxxxxxxxxxxxxx")
         assert "k-librewatt-xxxxxxxxxxxxxxxxxxxx" in api.cles_valides()
-
-    def test_attribution_du_consommateur(self, monkeypatch):
-        """ADR-0046 §4 : la clé entrante est attribuée à son consommateur (label)."""
-        monkeypatch.setenv("API__TROUSSEAU__librewatt__KEY", "k-librewatt-xxxxxxxxxxxxxxxxxxxxxxx")
-        monkeypatch.setenv("API__TROUSSEAU__odoo__KEY", "k-odoo-xxxxxxxxxxxxxxxxxxxxxxxxxxx")
-        api = runtime.api()
-        assert api.consommateur_pour("k-librewatt-xxxxxxxxxxxxxxxxxxxxxxx") == "librewatt"
-        assert api.consommateur_pour("k-odoo-xxxxxxxxxxxxxxxxxxxxxxxxxxx") == "odoo"
-        assert api.consommateur_pour("inconnue") is None
 
     def test_revocation_ciblee_d_un_consommateur(self, monkeypatch):
         """ADR-0046 §4 : retirer la clé d'un consommateur ne touche pas les autres."""
@@ -428,17 +418,6 @@ class TestAccessors:
     def test_mis_en_cache(self, monkeypatch):
         monkeypatch.setenv("SFTP__URL", "sftp://x")
         assert runtime.sftp() is runtime.sftp()
-
-    def test_odoo_est_configure(self, monkeypatch):
-        for var in ("ODOO__URL", "ODOO__DB", "ODOO__USERNAME", "ODOO__PASSWORD"):
-            monkeypatch.delenv(var, raising=False)
-        assert not runtime.odoo_est_configure()
-        monkeypatch.setenv("ODOO__URL", "https://x")
-        monkeypatch.setenv("ODOO__DB", "d")
-        monkeypatch.setenv("ODOO__USERNAME", "u")
-        monkeypatch.setenv("ODOO__PASSWORD", "p")
-        runtime.vider_cache()
-        assert runtime.odoo_est_configure()
 
 
 # ── Parité de frontière (ADR-0046) ──────────────────────────────────────────

@@ -18,7 +18,6 @@ electricore/ingestion/
 │   ├── sftp_enedis_brut.py # Source DLT « brut » (landing JSON, ADR-0020) — production
 │   └── sftp_enedis.py      # Brique SFTP partagée (listing incrémental, mouvement)
 ├── tools/
-│   ├── reset_incremental_state.py   # Reset curseurs DLT
 │   ├── check_incremental_state.py   # Inspecte les curseurs incrémentaux par namespace
 │   └── diagnostic_flux.py           # Diagnostic SFTP read-only (que livre Enedis ?)
 ├── config/
@@ -89,17 +88,13 @@ job à `failed` (escalade per-flux) → la surveillance bot alerte.
 
 ## Reset de l'état incrémental
 
-DLT stocke l'état dans deux endroits (fichier local + DuckDB). Pour réinitialiser :
-
 ```bash
-# Reset complet (supprime données et état, repart de zéro)
+# Un ou plusieurs flux : purge leur curseur et relit tous leurs fichiers, la table brute est
+# conservée (le merge sur file_name dédoublonne)
+uv run --extra ingestion --extra dbt python -m electricore.ingestion r64 --resync
+
+# Tous les flux : purge données et état, re-télécharge tout (exceptionnel)
 uv run --extra ingestion --extra dbt python -m electricore.ingestion resync
-
-# Reset des curseurs uniquement (conserve les données)
-uv run --extra ingestion python -m electricore.ingestion.tools.reset_incremental_state --clear
-
-# Recul à une date précise (retraite les fichiers depuis cette date)
-uv run --extra ingestion python -m electricore.ingestion.tools.reset_incremental_state 2026-03-17
 ```
 
 ## Vérification de l'état

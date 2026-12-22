@@ -9,6 +9,18 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### 🗑️ Retiré
+
+- **Extra `viz`** : `altair`, `plotly`, `vegafusion` et `vl-convert-python` n'étaient importés
+  nulle part. `uv sync --extra notebooks` installe marimo.
+- **`ingestion.tools.reset_incremental_state`** : remplacé par `ingestion <flux> --resync` et
+  `ingestion resync`. Le recul à une date précise disparaît.
+- **`OdooWriter.create()` et `OdooReader.read()`**, sans appelant. `OdooWriter` n'autorise plus
+  que `write` (ni `unlink`, ni `copy`, ni les actions).
+- **`expr_valider_puissances_croissantes_c4`**, `runtime.odoo_est_configure()` et
+  `Api.consommateur_pour()`, sans appelant ; package vide `core/writers/` ; notebook
+  `turpe_cta_complet.py` ; scripts des spikes (les constats restent).
+
 ## [3.13.0] - 2026-12-21
 
 Les flux C12, F12, R15 ACC et affaires X12/X13 sont lus plus complètement ; le bot lit

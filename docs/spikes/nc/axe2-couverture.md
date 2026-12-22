@@ -5,10 +5,10 @@ F15 / C15 / R67** : un premier lot de la campagne M023
 [#543](https://github.com/Energie-De-Nantes/electricore/issues/543) a été landé (22/25 NC),
 ce qui permet le **verdict V2 définitif** (section 7).
 
-Script rejouable : [`axe2_couverture.py`](axe2_couverture.py) (`uv run python
+Script rejouable (retiré du dépôt, `git checkout 5f1de2e -- docs/spikes/nc` pour le reprendre) : [`axe2_couverture.py`](https://github.com/Energie-De-Nantes/electricore/blob/5f1de2e/docs/spikes/nc/axe2_couverture.py) (`uv run python
 docs/spikes/nc/axe2_couverture.py`), lecture seule DuckDB, invariants inline. Il s'adapte à
 la présence du R67 : verdict définitif si `flux_r67` est landé, provisoire sinon. Le landing
-d'un ZIP M023 se fait via [`lander_r67_m023.py`](lander_r67_m023.py) puis `uv run python -m
+d'un ZIP M023 se fait via [`lander_r67_m023.py`](https://github.com/Energie-De-Nantes/electricore/blob/5f1de2e/docs/spikes/nc/lander_r67_m023.py) puis `uv run python -m
 electricore.ingestion rebuild`. Base locale au 2026-07-03 : données jusqu'au 2026-06-17.
 Détail par PDL en sortie locale non committée (`sorties-locales/axe2_couverture_nc.csv`) —
 RGPD : ce rapport ne contient que des agrégats.
@@ -64,7 +64,7 @@ RGPD : ce rapport ne contient que des agrégats.
 
 ## 4. R67 — mesures facturantes (campagne M023 #543 landée)
 
-Un lot M023 a été landé (via [`lander_r67_m023.py`](lander_r67_m023.py) → `flux_r67`,
+Un lot M023 a été landé (via [`lander_r67_m023.py`](https://github.com/Energie-De-Nantes/electricore/blob/5f1de2e/docs/spikes/nc/lander_r67_m023.py) → `flux_r67`,
 [ADR-0047](../../adr/0047-flux-r67-energie-par-periode-distributeur-hors-releves.md)).
 
 - **Couverture : 22/25 PDL NC**, 403 fenêtres (une mesure d'énergie par période, déjà

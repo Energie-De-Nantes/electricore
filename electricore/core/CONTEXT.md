@@ -399,14 +399,11 @@ Transformation pure. `core/pipelines/`. Prend N frames Pandera-typés (souvent d
 _Éviter_ : confondre avec « pipeline » au sens DAG scheduling (Airflow, Dagster jobs) — ici un pipeline est une *suite d'opérations composables*, pas un graphe planifié.
 
 **Build** :
-Producteur de livrable. `core/builds/`. Compose pipelines + loaders pour produire un *bundle dataclass* (`RapportTaxe`, `ContexteMensuel`) ou un side-effect via writer. **Ne peut pas importer `integrations/`** — les sources ERP sont injectées par le caller (typiquement `api/services/`). Anciennement `core/orchestrations/` (renommé pour éviter la collision avec le sens industriel de « orchestration » = scheduling).
+Producteur de livrable. `core/builds/`. Compose pipelines + loaders pour produire un *bundle dataclass* (`RapportTaxe`, `ContexteMensuel`). **Ne peut pas importer `integrations/`** — les sources ERP sont injectées par le caller (typiquement `api/services/`). Anciennement `core/orchestrations/` (renommé pour éviter la collision avec le sens industriel de « orchestration » = scheduling).
 _Éviter_ : orchestration (mot réservé pour le jour où un vrai scheduler est ajouté).
 
 **Santé** (`core/sante/`) :
 Le type `Signalement`, **toutes** les *vérifications* (fonctions pures, donnée comme exploitation) et leur liste unique (section *Santé*, [ADR-0060](../../docs/adr/0060-signalements-faits-sans-gravite-ni-memoire.md)). Chaque vérification dit ce qu'elle lit et sur quel type de sujet elle porte ; ce qu'elle lit lui est fourni par qui la joue. Ne lit ni n'écrit rien elle-même. Aucun autre rôle du cœur ne l'importe.
-
-**Writer** :
-Sink interne (DuckDB, fichiers). `core/writers/`. Symétrique de loader côté écriture. Aucune logique métier.
 
 **Integration** (`integrations/<erp>/`) :
 Source et sink ERP. Expose des fonctions qui retournent des `LazyFrame[Schema core]` (lecture) ou consomment des `DataFrame` (écriture). **Pas d'assemblage de livrable, pas d'orchestration métier** — un fichier comme `integrations/odoo/taxes.py` qui produirait un `RapportTaxe` est une violation : l'assemblage descend en `core/builds/`.

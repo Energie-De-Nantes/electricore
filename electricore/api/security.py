@@ -8,14 +8,11 @@ from fastapi.security import APIKeyHeader
 
 from electricore.config import runtime
 
-# Endpoints publics (sans authentification) — constante, pas de la config env (ADR-0025).
-PUBLIC_ENDPOINTS = ["/", "/health", "/docs", "/redoc", "/openapi.json"]
-
 # Schéma de sécurité unique
 api_key_header = APIKeyHeader(name="X-API-Key", description="Clé API dans le header X-API-Key")
 
 
-def get_api_key(api_key: str | None = Security(api_key_header)) -> str:
+def get_current_api_key(api_key: str | None = Security(api_key_header)) -> str:
     """
     Extrait et valide la clé API du header X-API-Key.
 
@@ -41,7 +38,3 @@ def get_api_key(api_key: str | None = Security(api_key_header)) -> str:
         )
 
     return api_key
-
-
-# Alias pour la compatibilité
-get_current_api_key = get_api_key

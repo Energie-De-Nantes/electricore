@@ -137,7 +137,7 @@ procédure : [docs/deploiement.md](deploiement.md).
 
 | fichier | rôle |
 |---|---|
-| `pyproject.toml` | dépendances + extras (`ingestion`, `dbt`, `viz`), ruff, mypy (périmètre strict), pytest (markers), coverage |
+| `pyproject.toml` | dépendances + extras (`ingestion`, `dbt`, `notebooks`), ruff, mypy (périmètre strict), pytest (markers), coverage |
 | `.pre-commit-config.yaml` | ruff check/format + détection de secrets (et pytest en pre-push) |
 | `.github/workflows/ci.yml` | lint, typecheck, tests py3.12/3.13 avec extras `ingestion`+`dbt` |
 
