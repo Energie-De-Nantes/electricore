@@ -5,8 +5,8 @@ linter de prose ni seam par page (cf. #560) :
 
 1. **Parité nav** : tout `.md` sous `docs/` est soit référencé dans la nav de
    `mkdocs.yml`, soit dans la liste d'exclusions EXPLICITE ci-dessous (ADRs, spikes,
-   registres agent). Un doc ajouté
-   hors nav sans y être ajouté ici fait échouer le test — pas d'orphelin silencieux.
+   registres agent). Un doc ajouté hors nav sans y être ajouté ici fait échouer le
+   test — pas d'orphelin silencieux.
 2. **Fraîcheur** : toute page EN NAV porte un front-matter `fraicheur: YYYY-MM-DD`
    (convention du chantier #555/#560). Un check minimal liste (sans échouer) les
    pages de plus de 12 mois — pas de machinerie de rapport, juste un print.
