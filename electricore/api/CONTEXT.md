@@ -54,7 +54,7 @@ Modèle pydantic du paquet `electricore_client` (`PrestationF15`, `RapportProvis
 *Le modèle vit là où vit son consommateur le plus externe.* Endpoint bot-only → *contrat de wire interne* (`api.models`) ; endpoint déjà consommé hors du dépôt → *contrat publié* (`electricore_client`). Jamais trois déclarations du même wire.
 
 **Endpoint sécurisé** :
-Endpoint nécessitant la clé `X-API-Key` (header) ou `?api_key=` (query). Tous les endpoints sont sécurisés sauf `/`, `/health`, `/docs`, `/redoc`.
+Endpoint nécessitant la clé `X-API-Key` (header). Tous les endpoints sont sécurisés sauf `/`, `/health`, `/docs`, `/redoc`.
 
 **`/health`** :
 Endpoint public qui retourne l'état de l'API, de la base DuckDB (accessible, dernière écriture, comptes par table) et du bot. Utilisé pour les checks de déploiement et le monitoring externe.

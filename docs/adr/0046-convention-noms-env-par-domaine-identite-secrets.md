@@ -172,6 +172,7 @@ Termes **ops/infra**, pas du vocabulaire métier electricore → définis ici, p
 
 ## Addendum (22 décembre 2026) — attribution non branchée
 
-Le helper `consommateur_pour(cle)` (§4, Conséquences) n'a jamais eu d'appelant : aucun log ne
-porte le label du consommateur. Il est retiré. La révocation ciblée, elle, tient toujours. Si
+Le helper `consommateur_pour(cle)` (§4, Conséquences) ne servait qu'à `GET /admin/api-keys`,
+retiré par #511 ; il est sans appelant depuis, et aucun log n'a jamais porté le label du
+consommateur. Il est retiré. La révocation ciblée, elle, tient toujours. Si
 l'attribution devient utile, elle se branchera dans `get_current_api_key`.

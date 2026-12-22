@@ -9,14 +9,11 @@ session. Ce document synthétise ce qu'un·e déployeur·euse doit savoir pour p
 et faire tourner des clés ; le détail code (`security.py`, modèles Pydantic) reste dans le
 [README de l'API](https://github.com/Energie-De-Nantes/electricore/blob/main/electricore/api/README.md).
 
-## Deux méthodes de transport
+## Transmettre la clé
 
 ```bash
-# Header (recommandé)
+# Header uniquement : une clé dans l'URL est ignorée (401)
 curl -H "X-API-Key: $API_KEY" "https://<slug>.electricore.fr/flux/r151"
-
-# Query parameter (dépannage / clients qui ne posent pas de header custom)
-curl "https://<slug>.electricore.fr/flux/r151?api_key=$API_KEY"
 ```
 
 Endpoints publics (aucune clé requise) : `GET /`, `GET /health`, `GET /docs`, `GET /redoc`,
@@ -42,13 +39,12 @@ pour la procédure d'édition chiffrée (même geste `sops <fichier>`, transpos�
 Labeller par **consommateur** (pas par environnement ni par date) permet une **révocation
 ciblée** : retirer la ligne `API__TROUSSEAU__bot__KEY` du `secrets.env`, commit, push,
 `reconfigure` — seul le bot perd l'accès, les autres clés restent valides. Les logs
-d'authentification portent le label, donc l'attribution d'un appel à son consommateur est
-immédiate.
+n'indiquent pas quel consommateur appelle : après une fuite, c'est le label dans `secrets.env`
+qui dit quelle clé retirer.
 
 ## Bonnes pratiques
 
-- **Une clé par consommateur**, jamais de clé partagée — révocation ciblée, attribution
-  dans les logs.
+- **Une clé par consommateur**, jamais de clé partagée — révocation ciblée.
 - **≥ 32 caractères**, générée aléatoirement (`secrets.token_urlsafe(32)`), jamais
   hard-codée dans le code.
 - **HTTPS en production** (Caddy + Let's Encrypt, cf. [guide de déploiement](../deploiement.md)) —
@@ -61,16 +57,17 @@ immédiate.
 ## Vérifier une clé
 
 ```bash
-curl -H "X-API-Key: $API_KEY" "https://<slug>.electricore.fr/admin/api-keys"
+curl -H "X-API-Key: $API_KEY" "https://<slug>.electricore.fr/taxes/millesimes"   # 200 = clé valide
 ```
 
 ## Dépannage — 401 Unauthorized
 
 ```json
-{"detail": "Clé API requise. Utilisez le header 'X-API-Key' ou le paramètre '?api_key='"}
+{"detail": "Not authenticated"}   // header X-API-Key absent
+{"detail": "Clé API invalide"}    // clé inconnue du trousseau
 ```
 
-- Vérifier que la clé est bien fournie (header ou query param).
+- Vérifier que la clé est bien fournie dans le header `X-API-Key` (jamais dans l'URL).
 - Vérifier qu'elle correspond à une entrée du trousseau `secrets.env` déchiffré côté box
   (`docker compose exec api env | grep API__TROUSSEAU` pour un diagnostic in-container).
 - Une clé retirée du trousseau (rotation) cesse immédiatement de fonctionner — pas de

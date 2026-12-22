@@ -231,7 +231,6 @@ que le writer DuckDB relâche le verrou.
 | **`GET /facturation/chronologie`** | Frise facturiste d'un `pdl` ou `rsc` (faits + verdicts, **sans montant**) |
 | **`POST /facturation/turpe-variable`** | Calculateur TURPE variable (RPC typé, l'appelant fournit l'assiette) |
 | `GET /facturation/rapport.xlsx` · `documents.xlsx` · `check/odoo` | Rapports & contrôles pré-facturation — *requiert Odoo* |
-| `GET /admin/api-keys` | Configuration des clés API |
 
 Les routes **JSONL** (`meta-periodes`, `chronologie`) répondent une ligne JSON par objet, **sans
 enveloppe ni pagination** ; les métadonnées (version de contrat, mois, grain) voyagent en en-têtes
